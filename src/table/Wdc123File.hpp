@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -13,7 +14,9 @@ namespace wxl_db2
     class Wdc123File
     {
     public:
-        explicit Wdc123File(uint32_t rowSize) : m_rowSize(rowSize) {}
+        /// `stringSlots`: where the row's string fields sit (`offsetof(Row, name)`); it must outlive the table.
+        Wdc123File(uint32_t rowSize, std::span<const uint32_t> stringSlots)
+            : m_rowSize(rowSize), m_stringSlots(stringSlots) {}
 
         /// Loads "DBFilesClient\<fileName>", a loose file first. Logs and returns false on any error.
         bool Load(const char* fileName);
@@ -21,13 +24,14 @@ namespace wxl_db2
         uint32_t RowCount() const { return static_cast<uint32_t>(m_ids.size()); }
         const void* RowById(int32_t id) const;
         const void* RowByIndex(uint32_t index) const;
-        /// The string at a string-table offset; "" when out of range.
+        /// The text of a string slot's value; "" when out of range.
         const char* Str(uint32_t offset) const;
 
     private:
         bool LoadBytes(const uint8_t* data, uint32_t size, const char* nameForLog);
 
         uint32_t m_rowSize; // the decoded record size the row type expects
+        std::span<const uint32_t> m_stringSlots;
         bool m_loaded = false;
         std::vector<char> m_records;
         std::vector<int32_t> m_ids;
@@ -40,7 +44,7 @@ namespace wxl_db2
     class Wdc123Table : public Wdc123File
     {
     public:
-        Wdc123Table() : Wdc123File(sizeof(Row)) {}
+        explicit Wdc123Table(std::span<const uint32_t> stringSlots = {}) : Wdc123File(sizeof(Row), stringSlots) {}
 
         const Row* Find(int32_t id) const { return static_cast<const Row*>(RowById(id)); }
         const Row* At(uint32_t index) const { return static_cast<const Row*>(RowByIndex(index)); }

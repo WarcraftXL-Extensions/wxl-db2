@@ -35,7 +35,7 @@ namespace wxl_db2
         }
 
         wdc123::Decoded decoded;
-        if (!wdc123::Decode(data, size, decoded, nullptr, 0))
+        if (!wdc123::Decode(data, size, decoded, m_stringSlots))
         {
             wxl::Log(WXL_LOG_ERROR, "DB2: %s is not a supported DB2 (WDC1/2/3) / malformed", nameForLog);
             return false;

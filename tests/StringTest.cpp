@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Reads the string fields of small WDC5 tables built in memory.
+// Reads the string fields of small WDC5 and WDC3 tables built in memory.
 
+#include "decode/Wdc123Decode.hpp"
+#include "decode/Wdc123Format.hpp"
 #include "decode/Wdc5Format.hpp"
 #include "table/Db2Table.hpp"
 
 #include "TestFile.hpp"
 
+#include <cstddef>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -125,11 +128,162 @@ namespace
         WXL_CHECK(table.String(*one, "Missing") == nullptr);
         WXL_CHECK(table.Value(*one, "Value") == 42);
     }
+
+    // WDC3 path tables: {ID, Path} in two sections, then {ID, Path, Value} with an offset map.
+    struct PathRow
+    {
+        uint32_t id;
+        uint32_t path;
+    };
+
+    struct SparseRow
+    {
+        uint32_t id;
+        uint32_t path;
+        uint16_t value;
+    };
+
+    constexpr uint32_t kPathRowSlots[] = { offsetof(PathRow, path) };
+    constexpr uint32_t kSparseRowSlots[] = { offsetof(SparseRow, path) };
+    constexpr uint32_t kPathRecordBytes = 8;
+    const char kPaths0[] = "\0a.blp\0b.m2"; // "a.blp" at 1, "b.m2" at 7
+    const char kPaths1[] = "\0c.blp";        // "c.blp" at 1
+
+    size_t PutWdc3Header(Bytes& b, uint32_t fieldCount, uint32_t recordSize, uint16_t flags, uint32_t sections)
+    {
+        wdc123::Wdc23Header header{};
+        header.magic = wdc123::kMagicWdc3;
+        header.fieldCount = header.totalFieldCount = fieldCount;
+        header.recordSize = recordSize;
+        header.flags = flags;
+        header.fieldStorageInfoSize = fieldCount * sizeof(wdc123::FieldStorageInfo);
+        header.sectionCount = sections;
+        return b.Put(header);
+    }
+
+    void PutUncompressedField(Bytes& b, uint16_t offsetBits, uint16_t sizeBits)
+    {
+        const auto none = static_cast<uint32_t>(wdc123::StorageType::None);
+        b.Put(wdc123::FieldStorageInfo{ offsetBits, sizeBits, 0, none, 0, 0, 0 });
+    }
+
+    /// A path record: the distance from its Path field to `target` in the all-sections blob, 0 for none.
+    void PutPathRecord(Bytes& b, uint32_t record, uint32_t id, uint32_t target)
+    {
+        b.Put(id);
+        b.Put(target ? target - (record * kPathRecordBytes + sizeof(uint32_t)) : 0u);
+    }
+
+    std::vector<uint8_t> BuildWdc3Paths()
+    {
+        constexpr uint32_t kRecords = 3;
+        const uint32_t paths1At = kRecords * kPathRecordBytes + static_cast<uint32_t>(sizeof(kPaths0));
+        Bytes b;
+        PutWdc3Header(b, 2, kPathRecordBytes, 0, 2);
+        wdc123::Wdc3Section first{};
+        first.recordCount = 2;
+        first.stringTableSize = sizeof(kPaths0);
+        wdc123::Wdc3Section second{};
+        second.recordCount = 1;
+        second.stringTableSize = sizeof(kPaths1);
+        const size_t firstAt = b.Put(first);
+        const size_t secondAt = b.Put(second);
+        b.Put(wdc123::FieldStructure{ 0, 0 });
+        b.Put(wdc123::FieldStructure{ 0, 4 });
+        PutUncompressedField(b, 0, 32);
+        PutUncompressedField(b, 32, 32);
+
+        first.fileOffset = b.Size();
+        b.PutAt(firstAt, first);
+        PutPathRecord(b, 0, 10, kRecords * kPathRecordBytes + 7);
+        PutPathRecord(b, 1, 11, 0);
+        b.PutBytes(kPaths0, sizeof(kPaths0));
+        second.fileOffset = b.Size();
+        b.PutAt(secondAt, second);
+        PutPathRecord(b, 2, 12, paths1At + 1);
+        b.PutBytes(kPaths1, sizeof(kPaths1));
+        return b.data;
+    }
+
+    std::vector<uint8_t> BuildWdc3Sparse()
+    {
+        const char first[] = "\x05\0\0\0x\\one.m2\0\x34\x12";  // id 5, "x\one.m2", 0x1234
+        const char second[] = "\x06\0\0\0\0\x78\x56";             // id 6, "", 0x5678
+        Bytes b;
+        PutWdc3Header(b, 3, 0, wdc123::kFlagOffsetMap, 1);
+        wdc123::Wdc3Section section{};
+        section.offsetMapIdCount = 2;
+        const size_t sectionAt = b.Put(section);
+        b.Put(wdc123::FieldStructure{ 0, 0 });
+        b.Put(wdc123::FieldStructure{ 0, 4 });
+        b.Put(wdc123::FieldStructure{ 16, 8 });
+        PutUncompressedField(b, 0, 32);
+        PutUncompressedField(b, 32, 32);
+        PutUncompressedField(b, 64, 16);
+
+        section.fileOffset = b.Size();
+        const uint32_t firstAt = b.Size();
+        b.PutBytes(first, sizeof(first) - 1);
+        const uint32_t secondAt = b.Size();
+        b.PutBytes(second, sizeof(second) - 1);
+        section.offsetRecordsEnd = b.Size();
+        b.PutAt(sectionAt, section);
+        b.Put(firstAt); // offset map: file offset, size
+        b.Put(static_cast<uint16_t>(sizeof(first) - 1));
+        b.Put(secondAt);
+        b.Put(static_cast<uint16_t>(sizeof(second) - 1));
+        b.Put(uint32_t{ 5 }); // offset-map ids
+        b.Put(uint32_t{ 6 });
+        return b.data;
+    }
+
+    template <class Row>
+    const Row* RowOf(const wdc123::Decoded& decoded, size_t index)
+    {
+        return decoded.rowSize == sizeof(Row) && index < decoded.ids.size()
+                   ? reinterpret_cast<const Row*>(decoded.records.data() + index * sizeof(Row))
+                   : nullptr;
+    }
+
+    void TestWdc3Strings()
+    {
+        const std::vector<uint8_t> bytes = BuildWdc3Paths();
+        wdc123::Decoded decoded;
+        WXL_CHECK(wdc123::Decode(bytes.data(), static_cast<uint32_t>(bytes.size()), decoded, kPathRowSlots));
+        const PathRow* rows[] = { RowOf<PathRow>(decoded, 0), RowOf<PathRow>(decoded, 1), RowOf<PathRow>(decoded, 2) };
+        WXL_CHECK(rows[0] && rows[1] && rows[2]);
+        if (!rows[0] || !rows[1] || !rows[2]) return;
+        WXL_CHECK(rows[0]->id == 10 && std::string(decoded.strings.data() + rows[0]->path) == "b.m2");
+        WXL_CHECK(rows[1]->id == 11 && std::string(decoded.strings.data() + rows[1]->path).empty());
+        WXL_CHECK(rows[2]->id == 12 && std::string(decoded.strings.data() + rows[2]->path) == "c.blp");
+    }
+
+    void TestWdc3InlineStrings()
+    {
+        const std::vector<uint8_t> bytes = BuildWdc3Sparse();
+        wdc123::Decoded decoded;
+        WXL_CHECK(wdc123::Decode(bytes.data(), static_cast<uint32_t>(bytes.size()), decoded, kSparseRowSlots));
+        const SparseRow* first = RowOf<SparseRow>(decoded, 0);
+        const SparseRow* second = RowOf<SparseRow>(decoded, 1);
+        WXL_CHECK(first && second);
+        if (!first || !second) return;
+        WXL_CHECK(first->id == 5 && std::string(decoded.strings.data() + first->path) == "x\\one.m2");
+        WXL_CHECK(first->value == 0x1234);
+        WXL_CHECK(second->id == 6 && std::string(decoded.strings.data() + second->path).empty());
+        WXL_CHECK(second->value == 0x5678);
+
+        std::vector<uint8_t> unterminated = bytes;
+        unterminated[unterminated.size() - 2 * sizeof(uint32_t) - 2] = 4; // the second record ends inside its string
+        const auto size = static_cast<uint32_t>(unterminated.size());
+        WXL_CHECK(!wdc123::Decode(unterminated.data(), size, decoded, kSparseRowSlots));
+    }
 }
 
 int main()
 {
     TestWdc5Strings();
+    TestWdc3Strings();
+    TestWdc3InlineStrings();
     std::printf("strings: %d failure(s)\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

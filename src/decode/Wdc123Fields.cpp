@@ -97,6 +97,15 @@ namespace wxl_db2::wdc123
             }
         }
 
+        /// Bytes one element of an uncompressed field occupies in the record.
+        uint32_t ElementDiskBytes(const FieldMeta& field)
+        {
+            const uint32_t bytes = field.fieldSizeBits && field.elementCount
+                                       ? field.fieldSizeBits / kBitsPerByte / field.elementCount
+                                       : field.elementBytes;
+            return bytes ? bytes : field.elementBytes;
+        }
+
         /// The scalar value of one field, for an id stored inline.
         int32_t ReadScalar(const FieldMeta& field, const Parsed& parsed, const uint8_t* record)
         {
@@ -181,16 +190,8 @@ namespace wxl_db2::wdc123
         switch (field.storageType)
         {
             case StorageType::None:
-            {
-                uint32_t diskBytes = field.fieldSizeBits && field.elementCount
-                                         ? field.fieldSizeBits / kBitsPerByte / field.elementCount
-                                         : field.elementBytes;
-                if (diskBytes == 0) diskBytes = field.elementBytes;
-                const uint8_t* src = record + field.fieldOffsetBits / kBitsPerByte;
-                for (uint32_t e = 0; e < field.elementCount; ++e)
-                    WriteValue(dst + e * field.elementBytes, field.elementBytes, ReadBytes(src + e * diskBytes, diskBytes));
+                DecodeUncompressed(field, record + field.fieldOffsetBits / kBitsPerByte, decoded);
                 break;
-            }
             case StorageType::Bitpacked:
             {
                 const uint64_t v = ReadBits(record, field.fieldOffsetBits, field.fieldSizeBits);
@@ -220,6 +221,16 @@ namespace wxl_db2::wdc123
                 break;
             }
         }
+    }
+
+    uint32_t UncompressedBytes(const FieldMeta& field) { return ElementDiskBytes(field) * field.elementCount; }
+
+    void DecodeUncompressed(const FieldMeta& field, const uint8_t* source, char* decoded)
+    {
+        const uint32_t diskBytes = ElementDiskBytes(field);
+        char* dst = decoded + field.outByteOffset;
+        for (uint32_t e = 0; e < field.elementCount; ++e)
+            WriteValue(dst + e * field.elementBytes, field.elementBytes, ReadBytes(source + e * diskBytes, diskBytes));
     }
 
     int32_t ResolveId(const Parsed& parsed, const std::vector<FieldMeta>& fields, const Section& sec,

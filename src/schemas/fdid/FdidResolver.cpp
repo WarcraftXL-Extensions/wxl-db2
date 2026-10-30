@@ -9,6 +9,7 @@
 #include "wxl/Extension.hpp"
 
 #include <cctype>
+#include <cstddef>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -25,6 +26,7 @@ namespace wxl_db2::fdid
             uint32_t id;
             int32_t path;
         };
+        constexpr uint32_t kPathSlots[] = { offsetof(PathRow, path) };
 
         constexpr Field kTextureFileDataFields[] = {
             { "ID" }, { "UsageType" }, { "MaterialResourcesID" },
@@ -38,8 +40,8 @@ namespace wxl_db2::fdid
         using UsageList = std::vector<std::pair<uint32_t, uint32_t>>; // usage type, FileDataID
         using StemMap = std::unordered_map<std::string, uint32_t, TransparentStringHash, std::equal_to<>>;
 
-        Wdc123Table<PathRow> g_texturePaths;
-        Wdc123Table<PathRow> g_modelPaths;
+        Wdc123Table<PathRow> g_texturePaths{kPathSlots};
+        Wdc123Table<PathRow> g_modelPaths{kPathSlots};
         Table g_textureData;
         std::unordered_map<uint32_t, UsageList> g_texturesByMaterial;
         StemMap g_modelIdByStem;

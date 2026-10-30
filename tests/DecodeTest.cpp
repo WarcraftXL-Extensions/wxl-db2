@@ -8,6 +8,7 @@
 
 #include "TestFile.hpp"
 
+#include <cstddef>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -209,9 +210,9 @@ namespace
     void TestWdc3Decode()
     {
         const std::vector<uint8_t> bytes = BuildWdc3();
-        const uint32_t stringColumns[] = { 0 };
+        const uint32_t stringSlots[] = { offsetof(PathRecord, path) };
         wdc123::Decoded decoded;
-        WXL_CHECK(wdc123::Decode(bytes.data(), static_cast<uint32_t>(bytes.size()), decoded, stringColumns, 1));
+        WXL_CHECK(wdc123::Decode(bytes.data(), static_cast<uint32_t>(bytes.size()), decoded, stringSlots));
         WXL_CHECK(decoded.rowSize == sizeof(PathRecord));
         WXL_CHECK(!decoded.hasRelationship);
         WXL_CHECK((decoded.ids == std::vector<int32_t>{ 10, 20, 30 }));
@@ -227,7 +228,7 @@ namespace
 
         wdc123::Decoded refused;
         const uint8_t notATable[] = { 'W', 'D', 'C', '9', 0, 0, 0, 0 };
-        WXL_CHECK(!wdc123::Decode(notATable, sizeof(notATable), refused, nullptr, 0));
+        WXL_CHECK(!wdc123::Decode(notATable, sizeof(notATable), refused));
     }
 }
 

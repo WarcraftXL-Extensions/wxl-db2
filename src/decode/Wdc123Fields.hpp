@@ -24,6 +24,7 @@ namespace wxl_db2::wdc123
         bool signExtend = false;    // Bitpacked
         uint32_t outByteOffset = 0; // in the decoded record
         bool isInlineId = false;    // carried by the record's leading id slot instead
+        bool isString = false;      // holds a string: an offset into the decoded string table
         std::unordered_map<uint32_t, uint32_t> common; // CommonData: id -> value
     };
 
@@ -40,6 +41,12 @@ namespace wxl_db2::wdc123
 
     /// Writes one field of the on-disk record `record` into `decoded`.
     void DecodeField(const FieldMeta& field, const Parsed& parsed, const uint8_t* record, int32_t id, char* decoded);
+
+    /// Bytes an uncompressed field occupies in the record, all elements together.
+    uint32_t UncompressedBytes(const FieldMeta& field);
+
+    /// Writes an uncompressed field whose first byte is at `source` into `decoded`.
+    void DecodeUncompressed(const FieldMeta& field, const uint8_t* source, char* decoded);
 
     /// A record's id: from the section's id list, else from the id field, else its index.
     int32_t ResolveId(const Parsed& parsed, const std::vector<FieldMeta>& fields, const Section& sec,

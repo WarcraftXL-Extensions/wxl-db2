@@ -4,12 +4,13 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace wxl_db2::wdc123
 {
     /// Records are [id u32][fields in file order][relationship u32 when present], naturally aligned,
-    /// so a plain struct mirrors one; string fields hold offsets into `strings`.
+    /// so a plain struct mirrors one; string fields hold offsets into `strings`, 0 for none.
     struct Decoded
     {
         uint32_t rowSize = 0;
@@ -19,9 +20,9 @@ namespace wxl_db2::wdc123
         bool hasRelationship = false;
     };
 
-    /// `stringColumns` lists the field indices holding string offsets; WDC2+ and multi-section files
-    /// store them relative to the field, so they are rebased onto `strings`. False when the data is
-    /// not a WDC1/2/3 table or holds no record.
-    bool Decode(const uint8_t* data, uint32_t size, Decoded& out, const uint32_t* stringColumns,
-                uint32_t stringColumnCount);
+    /// `stringSlots` lists where the string fields land in the decoded record (`offsetof(Row, name)`).
+    /// Whether the file stores a string as an offset from the string table (WDC1), from the field
+    /// itself (WDC2+), or inline in an offset-map record, the slot ends up an offset into `strings`.
+    /// False when the data is not a WDC1/2/3 table, holds no record, or has a malformed inline record.
+    bool Decode(const uint8_t* data, uint32_t size, Decoded& out, std::span<const uint32_t> stringSlots = {});
 }
