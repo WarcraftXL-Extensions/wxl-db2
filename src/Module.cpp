@@ -1,6 +1,6 @@
 // wxl-db2: retail DB2 table reading, published as three services other extensions consume through
 // WXL_Api::GetInterface -- "wxl.db2" (declarative table loading, see include/wxl/Db2Api.h),
-// "wxl.fdid" (FileDataID -> path resolution, see include/wxl/FdidApi.h), and "wxl.light" (the
+// "wxl.fdid" (FileDataID -> path resolution, see src/api/FdidApi.h), and "wxl.light" (the
 // retail lighting tables, see include/wxl/LightApi.h).
 // Copyright (C) 2026 WarcraftXL
 //
@@ -28,7 +28,7 @@
 
 #include "api/AppearanceApi.h"
 #include "api/Db2Api.h"
-#include "wxl/FdidApi.h"
+#include "api/FdidApi.h"
 #include "api/LightApi.h"
 #include "api/ModelDataApi.h"
 #include "wxl/PluginApi.h"
