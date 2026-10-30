@@ -9,3 +9,6 @@ wxl_add_extension(wxl-db2
     MANIFEST wxl.json
     LINK WarcraftXL::game)
 target_include_directories(wxl-db2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+enable_testing()
+wxl_add_load_test(wxl-db2)
