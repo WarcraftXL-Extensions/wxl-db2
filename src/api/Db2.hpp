@@ -1,5 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Declarative retail DB2 loading for runtime scripts.
-// Copyright (C) 2026 WarcraftXL. GPLv3.
 
 #pragma once
 

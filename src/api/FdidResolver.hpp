@@ -1,8 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // FileDataID -> path resolution, backed by the client's own TextureFilePath/ModelFilePath/
 // TextureFileData DB2 tables (same WDC1/2/3 decode as DB2File.hpp/Db2Decode.hpp), read through the
 // client's own storage seam -- every table this needs is already in the client's own archive set
 // (see DB2File::Load).
-// Copyright (C) 2026 WarcraftXL. GPLv3.
 
 #pragma once
 

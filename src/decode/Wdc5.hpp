@@ -1,5 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Minimal WDC5 reader used by the retail DB2 compatibility layer.
-// Copyright (C) 2026 WarcraftXL. GPLv3.
 
 #pragma once
 

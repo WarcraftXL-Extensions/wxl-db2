@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WarcraftXL. GPLv3.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "FdidResolver.hpp"
 

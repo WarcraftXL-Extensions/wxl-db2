@@ -1,19 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Model appearance recipes, resolved from the retail tables.
-// Copyright (C) 2026 WarcraftXL
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
-//
 // EVERY COLUMN IS DECLARED, unknown ones included: a column nobody understands yet is still data,
 // and discarding it is how a loader rots. Recipe surfaces what the model side needs; Get() reaches
 // the rest. The declarations below were not written by hand -- tools/db2-layout/bdbd.py reads the
