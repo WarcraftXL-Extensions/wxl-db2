@@ -19,6 +19,7 @@
 
 #include "api/Db2.hpp"
 #include "ExtensionApi.hpp"
+#include "wxl/Service.hpp"
 #include "api/FdidResolver.hpp"
 #include "decode/Wdc5.hpp"
 #include "schemas/AppearanceStore.hpp"
@@ -428,34 +429,16 @@ namespace
     };
 }
 
-const WXL_PluginInfo* __cdecl WXL_Query(void)
+WXL_DECLARE_EXTENSION("wxl-db2", 1)
+
+void AddScripts()
 {
-    static const WXL_PluginInfo info = {
-        sizeof(WXL_PluginInfo),
-        WXL_API_VERSION,
-        "wxl-db2",
-        1,
-        WXL_CLIENT_BUILD,
-    };
-    return &info;
-}
-
-int __cdecl WXL_Load(const WXL_Api* api)
-{
-    if (!api || api->apiVersion != WXL_API_VERSION) return 0;
-
-    wxl_db2::g_api = api;
-
-    api->PublishInterface("wxl.db2", WXL_DB2_API_VERSION, const_cast<WXL_Db2Api*>(&g_db2Api));
-    api->PublishInterface("wxl.fdid", WXL_FDID_API_VERSION, const_cast<WXL_FdidApi*>(&g_fdidApi));
-    api->PublishInterface("wxl.light", WXL_LIGHT_API_VERSION, const_cast<WXL_LightApi*>(&g_lightApi));
-    api->PublishInterface("wxl.modeldata", WXL_MODEL_DATA_API_VERSION,
-                          const_cast<WXL_ModelDataApi*>(&g_modelDataApi));
-    api->PublishInterface("wxl.appearance", WXL_APPEARANCE_API_VERSION,
-                          const_cast<WXL_AppearanceApi*>(&g_appearanceApi));
+    wxl::Publish("wxl.db2", WXL_DB2_API_VERSION, &g_db2Api);
+    wxl::Publish("wxl.fdid", WXL_FDID_API_VERSION, &g_fdidApi);
+    wxl::Publish("wxl.light", WXL_LIGHT_API_VERSION, &g_lightApi);
+    wxl::Publish("wxl.modeldata", WXL_MODEL_DATA_API_VERSION, &g_modelDataApi);
+    wxl::Publish("wxl.appearance", WXL_APPEARANCE_API_VERSION, &g_appearanceApi);
     wxl_db2::InstallLightStore();
-    api->Log(WXL_LOG_INFO, "wxl-db2",
-             "DB2 table service + FileDataID resolver + lighting tables + ModelFileData"
-             " + appearance recipes published");
-    return 1;
+    wxl::Log(WXL_LOG_INFO, "DB2 table service + FileDataID resolver + lighting tables + ModelFileData"
+                           " + appearance recipes published");
 }

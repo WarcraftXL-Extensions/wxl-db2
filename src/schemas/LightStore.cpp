@@ -30,6 +30,7 @@
 #include "../api/Db2.hpp"
 
 #include "wxl/Events.hpp"
+#include "wxl/Script.hpp"
 #include "wxl/game/Binding.hpp"
 #include "wxl/offsets/engine/Sky.hpp"
 #include "wxl/offsets/game/World.hpp"
@@ -486,10 +487,20 @@ namespace wxl::runtime::db2::light
 
 namespace wxl_db2
 {
+    namespace
+    {
+        /// The light at the camera, refreshed once per frame.
+        class LightRefresh final : public wxl::RenderScript
+        {
+            void OnFrame(void*) override { wxl::runtime::db2::light::RefreshCurrent(nullptr, nullptr); }
+        };
+
+        LightRefresh g_refresh;
+    }
+
     bool InstallLightStore()
     {
-        g_api->Subscribe(static_cast<uint32_t>(wxl::events::Event::OnFrame),
-                         &wxl::runtime::db2::light::RefreshCurrent, nullptr);
+        wxl::ScriptMgr::Add(&g_refresh);
         return true;
     }
 }
