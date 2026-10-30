@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The appearance tables: declarations (every physical field, in file order), loading and indexing.
+
+#include "AppearanceTables.hpp"
+
+#include "wxl/Extension.hpp"
+
+#include <algorithm>
+#include <mutex>
+
+namespace wxl_db2::appearance
+{
+    namespace
+    {
+        constexpr Field kChrRaceXChrModelFields[] = {
+            { "ChrRacesID" }, { "ChrModelID" }, { "Sex" }, { "AllowedTransmogSlots" },
+        };
+        constexpr Definition kChrRaceXChrModel{
+            "chrracexchrmodel", "DBFilesClient\\chrracexchrmodel.db2", 0xA203BC29u, kChrRaceXChrModelFields,
+        };
+
+        constexpr Field kChrModelFields[] = {
+            { "FaceCustomizationOffset", 3 }, { "CustomizeOffset", 3 }, { "ID" }, { "Sex" },
+            { "DisplayID" }, { "CharComponentTextureLayoutID" }, { "Flags" },
+            { "SkeletonFileDataID" }, { "ModelFallbackChrModelID" }, { "TextureFallbackChrModelID" },
+            { "HelmVisFallbackChrModelID" }, { "CustomizeScale" }, { "CustomizeFacing" },
+            { "CameraDistanceOffset" }, { "BarberShopCameraOffsetScale" },
+            { "BarberShopCameraRotationFacing" }, { "BarberShopCameraRotationOffset" },
+        };
+        constexpr Definition kChrModel{
+            "chrmodel", "DBFilesClient\\chrmodel.db2", 0x03FAB755u, kChrModelFields,
+        };
+
+        constexpr Field kChrCustomizationOptionFields[] = {
+            { "Name_lang" }, { "ID" }, { "SecondaryID" }, { "Flags" }, { "ChrModelID" },
+            { "OrderIndex" }, { "ChrCustomizationCategoryID" }, { "OptionType" },
+            { "BarberShopCostModifier" }, { "ChrCustomizationID" }, { "Requirement" },
+            { "SecondaryOrderIndex" }, { "AddedInPatch" },
+        };
+        constexpr Definition kChrCustomizationOption{
+            "chrcustomizationoption", "DBFilesClient\\chrcustomizationoption.db2", 0xDCC2A86Eu,
+            kChrCustomizationOptionFields,
+        };
+
+        constexpr Field kChrCustomizationChoiceFields[] = {
+            { "Name_lang" }, { "ID" }, { "ChrCustomizationOptionID" }, { "ChrCustomizationReqID" },
+            { "ChrCustomizationVisReqID" }, { "OrderIndex" }, { "UiOrderIndex" }, { "Flags" },
+            { "AddedInPatch" }, { "SoundKitID" }, { "SwatchColor", 2 },
+        };
+        constexpr Definition kChrCustomizationChoice{
+            "chrcustomizationchoice", "DBFilesClient\\chrcustomizationchoice.db2", 0x9559C358u,
+            kChrCustomizationChoiceFields,
+        };
+
+        constexpr Field kChrCustomizationElementFields[] = {
+            { "ChrCustomizationChoiceID" }, { "RelatedChrCustomizationChoiceID" },
+            { "ChrCustomizationGeosetID" }, { "ChrCustomizationSkinnedModelID" },
+            { "ChrCustomizationMaterialID" }, { "ChrCustomizationBoneSetID" },
+            { "ChrCustomizationCondModelID" }, { "ChrCustomizationDisplayInfoID" },
+            { "ChrCustItemGeoModifyID" }, { "ChrCustomizationVoiceID" }, { "AnimKitID" },
+            { "ParticleColorID" }, { "ChrCustGeoComponentLinkID" },
+        };
+        constexpr Definition kChrCustomizationElement{
+            "chrcustomizationelement", "DBFilesClient\\chrcustomizationelement.db2", 0x6483C37Eu,
+            kChrCustomizationElementFields,
+        };
+
+        constexpr Field kChrCustomizationGeosetFields[] = {
+            { "GeosetType" }, { "GeosetID" }, { "Modifier" },
+        };
+        constexpr Definition kChrCustomizationGeoset{
+            "chrcustomizationgeoset", "DBFilesClient\\chrcustomizationgeoset.db2", 0xBF55F2FBu,
+            kChrCustomizationGeosetFields,
+        };
+
+        constexpr Field kChrCustomizationSkinnedModelFields[] = {
+            { "CollectionsFileDataID" }, { "GeosetType" }, { "GeosetID" }, { "Modifier" }, { "Flags" },
+        };
+        constexpr Definition kChrCustomizationSkinnedModel{
+            "chrcustomizationskinnedmodel", "DBFilesClient\\chrcustomizationskinnedmodel.db2", 0x4C32AA8Au,
+            kChrCustomizationSkinnedModelFields,
+        };
+
+        constexpr Field kChrCustomizationMaterialFields[] = {
+            { "ChrModelTextureTargetID" }, { "MaterialResourcesID" },
+        };
+        constexpr Definition kChrCustomizationMaterial{
+            "chrcustomizationmaterial", "DBFilesClient\\chrcustomizationmaterial.db2", 0xBE9767E9u,
+            kChrCustomizationMaterialFields,
+        };
+
+        // Also a relation target of ChrModelTextureLayer: the set does not validate without it.
+        constexpr Field kCharComponentTextureLayoutsFields[] = {
+            { "Width" }, { "Height" },
+        };
+        constexpr Definition kCharComponentTextureLayouts{
+            "charcomponenttexturelayouts", "DBFilesClient\\charcomponenttexturelayouts.db2", 0x0B9AF134u,
+            kCharComponentTextureLayoutsFields,
+        };
+
+        constexpr Field kChrModelTextureLayerFields[] = {
+            { "TextureType" }, { "Layer" }, { "Flags" }, { "BlendMode" },
+            { "TextureSectionTypeBitMask" }, { "TextureSectionTypeBitMask2" },
+            { "Field_9_0_1_34365_006", 3 }, { "ChrModelTextureTargetID", 2 },
+        };
+        constexpr Relation kChrModelTextureLayerRelations[] = {
+            { "CharComponentTextureLayoutsID", RelationSource::ParentId, {}, 0, "charcomponenttexturelayouts" },
+        };
+        constexpr Definition kChrModelTextureLayer{
+            "chrmodeltexturelayer", "DBFilesClient\\chrmodeltexturelayer.db2", 0xD0583FB4u,
+            kChrModelTextureLayerFields, kChrModelTextureLayerRelations,
+        };
+
+        constexpr Field kCreatureDisplayInfoFields[] = {
+            { "ID" }, { "ModelID" }, { "SoundID" }, { "SizeClass" }, { "CreatureModelScale" },
+            { "CreatureModelAlpha" }, { "BloodID" }, { "ExtendedDisplayInfoID" }, { "NPCSoundID" },
+            { "ParticleColorID" }, { "PortraitCreatureDisplayInfoID" },
+            { "PortraitTextureFileDataID" }, { "ObjectEffectPackageID" }, { "AnimReplacementSetID" },
+            { "Flags" }, { "StateSpellVisualKitID" }, { "PlayerOverrideScale" },
+            { "PetInstanceScale" }, { "UnarmedWeaponType" }, { "MountPoofSpellVisualKitID" },
+            { "DissolveEffectID" }, { "Gender" }, { "DissolveOutEffectID" },
+            { "CreatureModelMinLod" }, { "ConditionalCreatureModelID" }, { "MountMaxBankingAngle" },
+            { "Field_11_0_0_54210_026" }, { "TextureVariationFileDataID", 4 },
+        };
+        constexpr Definition kCreatureDisplayInfo{
+            "creaturedisplayinfo", "DBFilesClient\\creaturedisplayinfo.db2", 0x7275F5F6u, kCreatureDisplayInfoFields,
+        };
+
+        constexpr Field kCreatureModelDataFields[] = {
+            { "GeoBox", 6 }, { "Flags" }, { "FileDataID" }, { "WalkSpeed" }, { "RunSpeed" },
+            { "BloodID" }, { "FootprintTextureID" }, { "FootprintTextureLength" },
+            { "FootprintTextureWidth" }, { "FootprintParticleScale" }, { "FoleyMaterialID" },
+            { "FootstepCameraEffectID" }, { "DeathThudCameraEffectID" }, { "SoundID" },
+            { "SizeClass" }, { "CollisionWidth" }, { "CollisionHeight" }, { "WorldEffectScale" },
+            { "CreatureGeosetDataID" }, { "HoverHeight" }, { "AttachedEffectScale" },
+            { "ModelScale" }, { "MissileCollisionRadius" }, { "MissileCollisionPush" },
+            { "MissileCollisionRaise" }, { "MountHeight" }, { "OverrideLootEffectScale" },
+            { "OverrideNameScale" }, { "OverrideSelectionRadius" }, { "TamedPetBaseScale" },
+            { "MountScaleOtherIndex" }, { "MountScaleSelf" }, { "Field_11_0_0_54210_032" },
+            { "MountScaleOther", 2 },
+        };
+        constexpr Definition kCreatureModelData{
+            "creaturemodeldata", "DBFilesClient\\creaturemodeldata.db2", 0x0F5449F8u, kCreatureModelDataFields,
+        };
+
+        constexpr Field kCreatureDisplayInfoGeosetDataFields[] = {
+            { "GeosetIndex" }, { "GeosetValue" },
+        };
+        constexpr Relation kCreatureDisplayInfoGeosetDataRelations[] = {
+            { "CreatureDisplayInfoID", RelationSource::ParentId, {}, 0, "creaturedisplayinfo" },
+        };
+        constexpr Definition kCreatureDisplayInfoGeosetData{
+            "creaturedisplayinfogeosetdata", "DBFilesClient\\creaturedisplayinfogeosetdata.db2", 0x5E539080u,
+            kCreatureDisplayInfoGeosetDataFields, kCreatureDisplayInfoGeosetDataRelations,
+        };
+
+        // Field order read from the file's values: field 0 repeats the layout id, field 1 runs 0..14,
+        // and the next four tile each layout exactly (layout 1 covers 1024x1024).
+        constexpr Field kCharComponentTextureSectionsFields[] = {
+            { "CharComponentTextureLayoutID" }, { "SectionType" },
+            { "X" }, { "Y" }, { "Width" }, { "Height" }, { "OverlapSectionMask" },
+        };
+        constexpr Relation kCharComponentTextureSectionsRelations[] = {
+            { "LayoutID", RelationSource::ParentId, {}, 0, "charcomponenttexturelayouts" },
+        };
+        constexpr Definition kCharComponentTextureSections{
+            "charcomponenttexturesections", "DBFilesClient\\charcomponenttexturesections.db2", 0x2173BA71u,
+            kCharComponentTextureSectionsFields, kCharComponentTextureSectionsRelations,
+        };
+
+        constexpr Definition kDefinitions[] = {
+            kChrRaceXChrModel, kChrModel, kChrCustomizationOption, kChrCustomizationChoice,
+            kChrCustomizationElement, kChrCustomizationGeoset, kChrCustomizationSkinnedModel,
+            kChrCustomizationMaterial, kChrModelTextureLayer, kCreatureDisplayInfo,
+            kCreatureModelData, kCreatureDisplayInfoGeosetData, kCharComponentTextureLayouts,
+            kCharComponentTextureSections,
+        };
+
+        StoreStatus g_status;
+        AppearanceTables g_tables;
+        std::once_flag g_loadOnce;
+
+        bool LoadTables()
+        {
+            AppearanceTables& t = g_tables;
+            StoreStatus& s = g_status;
+            const struct
+            {
+                Table* table;
+                uint32_t* rows;
+            } loads[] = {
+                { &t.raceModel, &s.raceModels },        { &t.chrModel, &s.chrModels },
+                { &t.option, &s.options },              { &t.choice, &s.choices },
+                { &t.element, &s.elements },            { &t.geoset, &s.geosets },
+                { &t.skinnedModel, &s.skinnedModels },  { &t.material, &s.materials },
+                { &t.textureLayer, &s.textureLayers },  { &t.displayInfo, &s.displayInfos },
+                { &t.modelData, &s.modelData },         { &t.creatureGeoset, &s.creatureGeosets },
+                { &t.textureLayout, &s.textureLayouts }, { &t.textureSection, &s.textureSections },
+            };
+            static_assert(std::size(loads) == std::size(kDefinitions));
+
+            bool allOk = true;
+            for (size_t i = 0; i < std::size(loads); ++i)
+            {
+                std::string tableError;
+                if (loads[i].table->Load(kDefinitions[i], &tableError))
+                {
+                    *loads[i].rows = static_cast<uint32_t>(loads[i].table->Rows().size());
+                    continue;
+                }
+                allOk = false;
+                if (!s.error.empty()) s.error += " | ";
+                s.error += std::string(kDefinitions[i].name) + ": " + tableError;
+            }
+            return allOk;
+        }
+
+        /// Ties on OrderIndex break on row id, so an index means the same row every run.
+        void SortByOrderIndex(RowIndex& index, const Table& table)
+        {
+            const size_t order = table.FieldIndex("OrderIndex");
+            for (auto& [key, rows] : index)
+                std::sort(rows.begin(), rows.end(), [&table, order](const wdc5::Row* a, const wdc5::Row* b) {
+                    const uint32_t oa = table.Value(*a, order);
+                    const uint32_t ob = table.Value(*b, order);
+                    return oa != ob ? oa < ob : a->id < b->id;
+                });
+        }
+
+        void BuildIndexes()
+        {
+            AppearanceTables& t = g_tables;
+            for (const wdc5::Row& row : t.raceModel.Rows())
+                t.modelByRaceSex[RaceSexKey(t.raceModel.Value(row, "ChrRacesID"), t.raceModel.Value(row, "Sex"))] =
+                    t.raceModel.Value(row, "ChrModelID");
+            for (const wdc5::Row& row : t.element.Rows())
+                t.elementsByChoice[t.element.Value(row, "ChrCustomizationChoiceID")].push_back(&row);
+            for (const wdc5::Row& row : t.textureLayer.Rows()) t.layersByLayout[row.parentId].push_back(&row);
+            for (const wdc5::Row& row : t.creatureGeoset.Rows()) t.geosetsByDisplay[row.parentId].push_back(&row);
+            // Filed under the layout the section states, its relationship parent when it states none.
+            for (const wdc5::Row& row : t.textureSection.Rows())
+            {
+                const uint32_t layout = t.textureSection.Value(row, "CharComponentTextureLayoutID");
+                t.sectionsByLayout[layout ? layout : row.parentId].push_back(&row);
+            }
+
+            for (const wdc5::Row& row : t.option.Rows())
+                t.optionsByModel[t.option.Value(row, "ChrModelID")].push_back(&row);
+            for (const wdc5::Row& row : t.choice.Rows())
+                t.choicesByOption[t.choice.Value(row, "ChrCustomizationOptionID")].push_back(&row);
+            SortByOrderIndex(t.optionsByModel, t.option);
+            SortByOrderIndex(t.choicesByOption, t.choice);
+        }
+
+        void Load()
+        {
+            std::string error;
+            if (!ValidateDefinitions(kDefinitions, &error))
+            {
+                g_status.failed = true;
+                g_status.error = error;
+                wxl::Log(WXL_LOG_WARN, "appearance: %s", error.c_str());
+                return;
+            }
+
+            const bool ok = LoadTables();
+            g_status.loaded = ok;
+            g_status.failed = !ok;
+            if (!ok)
+            {
+                wxl::Log(WXL_LOG_WARN, "appearance: %s", g_status.error.c_str());
+                return;
+            }
+
+            BuildIndexes();
+            wxl::Log(WXL_LOG_INFO,
+                     "appearance: %u chr model(s) over %u race/sex pair(s), %u option(s) and"
+                     " %u choice(s) expanding to %u element(s), %u creature display(s) |"
+                     " %u sheet layout(s) tiled by %u section(s)",
+                     g_status.chrModels, static_cast<unsigned>(g_tables.modelByRaceSex.size()), g_status.options,
+                     g_status.choices, g_status.elements, g_status.displayInfos, g_status.textureLayouts,
+                     g_status.textureSections);
+        }
+    }
+
+    const StoreStatus& Status()
+    {
+        LoadedTables();
+        return g_status;
+    }
+
+    const AppearanceTables* LoadedTables()
+    {
+        std::call_once(g_loadOnce, Load);
+        return g_status.loaded ? &g_tables : nullptr;
+    }
+}

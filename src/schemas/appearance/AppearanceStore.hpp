@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Appearance recipes: which geosets show, which textures are painted, which models are worn.
+
+#pragma once
+
+#include "api/AppearanceApi.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace wxl_db2::appearance
+{
+    /// One appearance, built from either the character or the creature tables. Its lists use the
+    /// published types, since the service hands them out as they are.
+    struct Recipe
+    {
+        uint32_t modelFileDataId = 0;
+        uint32_t skeletonFileDataId = 0; // 0 when the model has no separate skeleton
+        uint32_t textureLayoutId = 0;    // the sheet layout `layers` address
+
+        std::vector<uint16_t> geosets; // final submesh ids: group * 100 + value
+        std::vector<WXL_TextureLayer> layers;
+        std::vector<WXL_AttachedModel> attached;
+
+        /// Empties the lists but keeps their storage for the next recipe.
+        void Clear()
+        {
+            modelFileDataId = skeletonFileDataId = textureLayoutId = 0;
+            geosets.clear();
+            layers.clear();
+            attached.clear();
+        }
+    };
+
+    struct StoreStatus
+    {
+        bool loaded = false; // every table decoded
+        bool failed = false;
+        std::string error;
+        uint32_t chrModels = 0, raceModels = 0, options = 0, choices = 0;
+        uint32_t elements = 0, geosets = 0;
+        uint32_t materials = 0, skinnedModels = 0, textureLayers = 0, textureLayouts = 0;
+        uint32_t textureSections = 0;
+        uint32_t displayInfos = 0, modelData = 0, creatureGeosets = 0;
+    };
+
+    /// How the load went; the first call to any function here loads the tables.
+    const StoreStatus& Status();
+
+    /// A player character from race, sex (0 or 1) and ChrCustomizationChoice ids in any order. `out`
+    /// is cleared first; false when the tables pair the race and sex with no model.
+    bool BuildForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
+                           Recipe& out);
+
+    /// A creature from its CreatureDisplayInfo id; false when the entry or its model is absent.
+    bool BuildForCreature(uint32_t creatureDisplayInfoId, Recipe& out);
+
+    /// The ChrModel of a race and sex, 0 when none.
+    uint32_t ChrModelForRace(uint32_t chrRaceId, uint32_t sex);
+
+    /// A ChrModel's customization options, ordered by OrderIndex then id.
+    uint32_t OptionCount(uint32_t chrModelId);
+    bool OptionAt(uint32_t chrModelId, uint32_t index, WXL_ChrOption& out);
+
+    /// One option's choices, ordered by OrderIndex then id.
+    uint32_t ChoiceCount(uint32_t chrCustomizationOptionId);
+    bool ChoiceAt(uint32_t chrCustomizationOptionId, uint32_t index, WXL_ChrChoice& out);
+
+    /// The texture layout of a ChrModel, 0 when none.
+    uint32_t LayoutForModel(uint32_t chrModelId);
+
+    /// The sheet size of a layout; false when the layout is absent or states no size.
+    bool LayoutSize(uint32_t layoutId, uint32_t& outWidth, uint32_t& outHeight);
+
+    /// The sections tiling a layout, in table order.
+    uint32_t SectionCount(uint32_t layoutId);
+    bool SectionAt(uint32_t layoutId, uint32_t index, WXL_TextureSection& out);
+}

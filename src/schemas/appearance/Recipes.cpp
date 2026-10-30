@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Building a recipe: a character from its race, sex and choices, a creature from its display entry.
+
+#include "AppearanceTables.hpp"
+
+#include <algorithm>
+
+namespace wxl_db2::appearance
+{
+    namespace
+    {
+        constexpr uint32_t kGeosetGroupStride = 100;
+
+        /// A geoset group and value as the one id a submesh carries. For a creature the group is
+        /// CreatureDisplayInfoGeosetData's GeosetIndex, taken as the group itself (not checked on a model).
+        constexpr uint16_t GeosetId(uint32_t group, uint32_t value)
+        {
+            return static_cast<uint16_t>(group * kGeosetGroupStride + value);
+        }
+
+        uint32_t ModelFileFromDisplay(const AppearanceTables& t, uint32_t displayId)
+        {
+            const wdc5::Row* display = t.displayInfo.Find(displayId);
+            if (!display) return 0;
+            const wdc5::Row* model = t.modelData.Find(t.displayInfo.Value(*display, "ModelID"));
+            return model ? t.modelData.Value(*model, "FileDataID") : 0;
+        }
+
+        void AddMaterialLayers(const AppearanceTables& t, uint32_t materialId, uint32_t layoutId, Recipe& out)
+        {
+            const wdc5::Row* material = t.material.Find(materialId);
+            if (!material) return;
+            const RowList* layers = RowsOf(t.layersByLayout, layoutId);
+            if (!layers) return;
+
+            const uint32_t target = t.material.Value(*material, "ChrModelTextureTargetID");
+            const uint32_t resource = t.material.Value(*material, "MaterialResourcesID");
+            for (const wdc5::Row* layer : *layers)
+            {
+                if (t.textureLayer.Value(*layer, "ChrModelTextureTargetID") != target) continue;
+                out.layers.push_back({
+                    t.textureLayer.Value(*layer, "TextureType"),
+                    t.textureLayer.Value(*layer, "Layer"),
+                    t.textureLayer.Value(*layer, "BlendMode"),
+                    t.textureLayer.Value(*layer, "TextureSectionTypeBitMask"),
+                    resource,
+                });
+            }
+        }
+
+        bool Contains(const uint32_t* ids, uint32_t count, uint32_t id) { return std::find(ids, ids + count, id) != ids + count; }
+
+        /// What one choice adds. An element naming a related choice applies only when that choice is
+        /// taken too (a hair style lists one element per hair colour).
+        void AddChoice(const AppearanceTables& t, uint32_t choiceId, uint32_t layoutId, const uint32_t* selected,
+                       uint32_t selectedCount, Recipe& out)
+        {
+            const RowList* elements = RowsOf(t.elementsByChoice, choiceId);
+            if (!elements) return;
+
+            for (const wdc5::Row* element : *elements)
+            {
+                const uint32_t needs = t.element.Value(*element, "RelatedChrCustomizationChoiceID");
+                if (needs && !Contains(selected, selectedCount, needs)) continue;
+
+                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationGeosetID"))
+                    if (const wdc5::Row* geoset = t.geoset.Find(id))
+                        out.geosets.push_back(GeosetId(t.geoset.Value(*geoset, "GeosetType"), t.geoset.Value(*geoset, "GeosetID")));
+                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationSkinnedModelID"))
+                    if (const wdc5::Row* skinned = t.skinnedModel.Find(id))
+                        out.attached.push_back({
+                            t.skinnedModel.Value(*skinned, "CollectionsFileDataID"),
+                            GeosetId(t.skinnedModel.Value(*skinned, "GeosetType"), t.skinnedModel.Value(*skinned, "GeosetID")),
+                        });
+                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationMaterialID"))
+                    AddMaterialLayers(t, id, layoutId, out);
+            }
+        }
+    }
+
+    bool BuildForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
+                           Recipe& out)
+    {
+        out.Clear();
+        const AppearanceTables* t = LoadedTables();
+        if (!t) return false;
+        const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
+        if (pair == t->modelByRaceSex.end()) return false;
+        const wdc5::Row* model = t->chrModel.Find(pair->second);
+        if (!model) return false;
+
+        out.skeletonFileDataId = t->chrModel.Value(*model, "SkeletonFileDataID");
+        out.textureLayoutId = t->chrModel.Value(*model, "CharComponentTextureLayoutID");
+        out.modelFileDataId = ModelFileFromDisplay(*t, t->chrModel.Value(*model, "DisplayID"));
+        for (uint32_t i = 0; i < choiceCount; ++i) AddChoice(*t, choiceIds[i], out.textureLayoutId, choiceIds, choiceCount, out);
+
+        std::stable_sort(out.layers.begin(), out.layers.end(),
+                         [](const WXL_TextureLayer& a, const WXL_TextureLayer& b) { return a.layer < b.layer; });
+        return out.modelFileDataId != 0;
+    }
+
+    bool BuildForCreature(uint32_t creatureDisplayInfoId, Recipe& out)
+    {
+        out.Clear();
+        const AppearanceTables* t = LoadedTables();
+        if (!t) return false;
+        out.modelFileDataId = ModelFileFromDisplay(*t, creatureDisplayInfoId);
+        if (!out.modelFileDataId) return false;
+
+        if (const RowList* geosets = RowsOf(t->geosetsByDisplay, creatureDisplayInfoId))
+            for (const wdc5::Row* row : *geosets)
+                out.geosets.push_back(GeosetId(t->creatureGeoset.Value(*row, "GeosetIndex"),
+                                               t->creatureGeoset.Value(*row, "GeosetValue")));
+        return true;
+    }
+}
