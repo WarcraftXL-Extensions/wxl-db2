@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// wxl.appearance: recipes and customization options for other extensions.
+
+#include "Services.hpp"
+
+#include "api/AppearanceApi.h"
+#include "schemas/appearance/AppearanceStore.hpp"
+
+#include "wxl/Service.hpp"
+
+namespace wxl_db2
+{
+    namespace
+    {
+        // The arrays a published recipe points at; they live until the thread's next build.
+        thread_local appearance::Recipe t_recipe;
+
+        int PublishRecipe(const appearance::Recipe& recipe, WXL_Recipe* out)
+        {
+            out->modelFileDataId = recipe.modelFileDataId;
+            out->skeletonFileDataId = recipe.skeletonFileDataId;
+            out->textureLayoutId = recipe.textureLayoutId;
+            out->geosets = recipe.geosets.data();
+            out->geosetCount = static_cast<uint32_t>(recipe.geosets.size());
+            out->layers = recipe.layers.data();
+            out->layerCount = static_cast<uint32_t>(recipe.layers.size());
+            out->attached = recipe.attached.data();
+            out->attachedCount = static_cast<uint32_t>(recipe.attached.size());
+            return 1;
+        }
+
+        int __cdecl BuildForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds,
+                                      uint32_t choiceCount, WXL_Recipe* out)
+        {
+            if (!out || !appearance::BuildForCharacter(chrRaceId, sex, choiceIds, choiceCount, t_recipe)) return 0;
+            return PublishRecipe(t_recipe, out);
+        }
+
+        int __cdecl BuildForCreature(uint32_t creatureDisplayInfoId, WXL_Recipe* out)
+        {
+            if (!out || !appearance::BuildForCreature(creatureDisplayInfoId, t_recipe)) return 0;
+            return PublishRecipe(t_recipe, out);
+        }
+
+        uint32_t __cdecl ChrModelForRace(uint32_t chrRaceId, uint32_t sex) { return appearance::ChrModelForRace(chrRaceId, sex); }
+        uint32_t __cdecl OptionCount(uint32_t chrModelId) { return appearance::OptionCount(chrModelId); }
+
+        int __cdecl OptionAt(uint32_t chrModelId, uint32_t index, WXL_ChrOption* out)
+        {
+            return out && appearance::OptionAt(chrModelId, index, *out) ? 1 : 0;
+        }
+
+        uint32_t __cdecl ChoiceCount(uint32_t optionId) { return appearance::ChoiceCount(optionId); }
+
+        int __cdecl ChoiceAt(uint32_t optionId, uint32_t index, WXL_ChrChoice* out)
+        {
+            return out && appearance::ChoiceAt(optionId, index, *out) ? 1 : 0;
+        }
+
+        uint32_t __cdecl LayoutForModel(uint32_t chrModelId) { return appearance::LayoutForModel(chrModelId); }
+
+        int __cdecl LayoutSize(uint32_t layoutId, uint32_t* outWidth, uint32_t* outHeight)
+        {
+            uint32_t width = 0, height = 0;
+            if (!appearance::LayoutSize(layoutId, width, height)) return 0;
+            if (outWidth) *outWidth = width;
+            if (outHeight) *outHeight = height;
+            return 1;
+        }
+
+        uint32_t __cdecl SectionCount(uint32_t layoutId) { return appearance::SectionCount(layoutId); }
+
+        int __cdecl SectionAt(uint32_t layoutId, uint32_t index, WXL_TextureSection* out)
+        {
+            return out && appearance::SectionAt(layoutId, index, *out) ? 1 : 0;
+        }
+
+        // OptionName and ChoiceName stay null: the Name_lang string columns are not decoded.
+        const WXL_AppearanceApi g_api = {
+            sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
+            &BuildForCharacter, &BuildForCreature, &ChrModelForRace, &OptionCount, &OptionAt,
+            &ChoiceCount, &ChoiceAt, &LayoutForModel, &LayoutSize, &SectionCount, &SectionAt,
+        };
+    }
+
+    void PublishAppearance() { wxl::Publish("wxl.appearance", WXL_APPEARANCE_API_VERSION, &g_api); }
+}
