@@ -32,8 +32,9 @@
 #include "wxl/Events.hpp"
 #include "wxl/Script.hpp"
 #include "wxl/game/Binding.hpp"
-#include "wxl/offsets/engine/Sky.hpp"
-#include "wxl/offsets/game/World.hpp"
+#include "wxl/offsets/DayNight.hpp"
+#include "wxl/offsets/World.hpp"
+#include "wxl/offsets/free/S.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -46,8 +47,11 @@
 namespace
 {
     using namespace wxl::runtime::db2;
-    namespace world = wxl::offsets::game::world;
-    namespace sky   = wxl::offsets::engine::sky;
+    namespace off = wxl::offsets;
+
+    // DayNight::DNInfo: the day's progress (0..1) at +0x4; light rows are keyed in half-minutes.
+    constexpr size_t kDayProgressField = 0x4;
+    constexpr float  kDayHalfMinutes   = 2880.0f;
 
     // ---- declarations: the full physical field list of each table, in file order ------------
 
@@ -456,22 +460,22 @@ namespace wxl::runtime::db2::light
     float WorldTimeHalfMinutes()
     {
         const auto* info = reinterpret_cast<const uint8_t*>(
-            wxl::game::Native<sky::DayNightGetInfoFn>(sky::kDayNightGetInfo)());
+            wxl::game::Native<off::DayNight::GetInfoFn>(off::DayNight::GetInfo)());
         if (!info) return 0.0f;
         float fraction = 0.0f;
-        std::memcpy(&fraction, info + sky::kInfoDayFraction, 4);
-        return fraction * sky::kDayHalfMinutes;
+        std::memcpy(&fraction, info + kDayProgressField, 4);
+        return fraction * kDayHalfMinutes;
     }
 
     void RefreshCurrent(void*, const void*)
     {
-        const int liveMap = *reinterpret_cast<const int*>(world::kCurrentMapId);
+        const int liveMap = *reinterpret_cast<const int*>(off::s_mapId);
         if (liveMap < 0) { g_current = LightState{}; return; }
 
         const float pos[3] = {
-            *reinterpret_cast<const float*>(world::kFocusPosX),
-            *reinterpret_cast<const float*>(world::kFocusPosY),
-            *reinterpret_cast<const float*>(world::kFocusPosZ),
+            *reinterpret_cast<const float*>(off::World::s_currentWorldPos),
+            *reinterpret_cast<const float*>(off::World::s_currentWorldPos + 4),
+            *reinterpret_cast<const float*>(off::World::s_currentWorldPos + 8),
         };
         const float time = (g_timeOverride >= 0.0f) ? g_timeOverride : WorldTimeHalfMinutes();
         g_current = Evaluate(g_mapOverride >= 0 ? g_mapOverride : liveMap, pos, time);
