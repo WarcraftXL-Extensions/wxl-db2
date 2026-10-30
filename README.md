@@ -1,50 +1,77 @@
 # wxl-db2
 
-**Reads modern client database tables, and resolves assets by FileDataID.**
+A WarcraftXL extension that reads modern DB2 tables (WDC1, WDC2, WDC3 and WDC5) from the client's
+archives and publishes what other extensions need from them. Nothing is converted or written to disk.
 
-A [WarcraftXL](https://github.com/WarcraftXL/wxl-core) extension. Modern content stopped naming most
-assets by path a long time ago; a texture or a model is just a number (a FileDataID) that a database
-table maps to a real file. The stock client has no such table and no reader for the modern database
-format. This module reads it directly, through the client's own archive set, with no conversion step and
-no intermediate file.
+## Services
 
-See [`store/description.md`](store/description.md) for the full write-up (the two table formats it reads,
-and what it publishes for other extensions to use).
+| Service | Version | Header | What it answers |
+|---|---|---|---|
+| `wxl.db2` | 1 | `src/api/Db2Api.h` | Load any WDC5 table from a declaration (fields, relations) and read its rows by field name |
+| `wxl.fdid` | 2 | `src/api/FdidApi.h` | FileDataID or MaterialResourcesID to client path (TextureFilePath, ModelFilePath, TextureFileData) |
+| `wxl.light` | 1 | `src/api/LightApi.h` | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame |
+| `wxl.modeldata` | 1 | `src/api/ModelDataApi.h` | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
+| `wxl.appearance` | 2 | `src/api/AppearanceApi.h` | Character and creature appearance recipes: geosets, texture layers, attached models, customization options |
 
-## Highlights
+A consumer copies the header it uses and asks for the service:
 
-- **Direct native read**: WDC1 through WDC5, the full modern database family, decoded straight from the
-  client's own archives.
-- **FileDataID resolution**: `wxl.fdid`, published for every other extension to turn an id into a client
-  path, backed by the game's own texture/model path tables.
-- **Declarative table loading**: `wxl.db2`, published so a script can describe a table (name, fields,
-  relations) and get typed rows back, without hand-rolling a decoder per table.
-- **Retail lighting tables**: `wxl.light`, a schema built on `wxl.db2` itself that answers "what's the
-  light here, right now" for any map position and time of day, day-curve blending included.
-- **Crash-safe**: malformed or missing tables are a logged failure, never a crash; nothing downstream ever
-  sees a null it didn't ask for.
+```cpp
+static wxl::Service<WXL_FdidApi> g_fdid("wxl.fdid", WXL_FDID_API_VERSION);
+const char* path = g_fdid ? g_fdid->ResolveTexture(fileDataId) : nullptr;
+```
+
+Tables load on first use. A missing or refused table is logged and the calls that need it answer
+"not found". `wxl.db2`'s `String` and `wxl.appearance`'s `OptionName`/`ChoiceName` are NULL in this
+version.
 
 ## Requirements
 
-WarcraftXL on a 3.3.5a client, build 12340.
+- The 3.3.5a client (build 12340) with WarcraftXL 1.3.
+- The DB2 files in the client's archives under `DBFilesClient\`, or loose beside the client
+  (`DBFilesClient\<name>.db2`, `Data\Patch-Z.MPQ\DBFilesClient\<name>.db2`).
 
-## Building
+## Build
 
-This extension builds against [wxl-core](https://github.com/WarcraftXL/wxl-core) (branch `v1.1`), which
-auto-discovers any folder dropped into its `extensions/` directory, so there's no project file of its own
-needed here. See `.github/workflows/release.yml` for the exact steps; every push to `main` builds
-`wxl-db2.dll` and publishes it as a release.
+Against an installed WarcraftXL SDK, as a Win32 (x86) DLL:
 
-## Project layout
+```sh
+cmake -S . -B build -A Win32 -DCMAKE_PREFIX_PATH=<sdk-prefix>   # find_package(WarcraftXL 1.3)
+cmake --build build --config Release
+```
+
+From Linux, use the xwin x86 toolchain (`-DCMAKE_TOOLCHAIN_FILE=.../windows-x86.cmake -G Ninja`).
+
+## Test
+
+```sh
+ctest --test-dir build -C Release
+```
+
+- `wxl-db2-load` loads the DLL in the SDK's fake host and checks what it publishes.
+- `wxl-db2-decode` decodes WDC5 and WDC3 tables built in memory and checks the lookups.
+
+Cross-compiled, set `CMAKE_CROSSCOMPILING_EMULATOR` to a wine runner.
+
+## Install
+
+`cmake --install build --prefix <client>` puts `wxl-db2.dll` and `wxl.json` in
+`<client>/Extensions/wxl-db2/`, where the core loads them. `-DCLIENT_PATH=<client>` copies them there
+after each build.
+
+## Layout
 
 ```
 src/
-├── ExtensionApi.hpp/.cpp, Module.cpp   entry points, publishes wxl.db2, wxl.fdid and wxl.light
-├── decode/                             the raw table decoders: WDC1/2/3 and WDC5
-├── api/                                the declarative table API and the FileDataID resolver
-└── schemas/                            declared tables built on top of wxl.db2 itself (e.g. lighting)
+├── Module.cpp       the extension entry: publishes the services, starts the light refresh
+├── api/             the published service headers
+├── services/        one file per service: the C tables over the stores
+├── decode/          WDC5 and WDC1/2/3 decoders (no client code)
+├── table/           declared tables (Db2Table) and fixed-record tables (Wdc123File)
+├── io/              whole-file reads from disk and from the client's archives
+└── schemas/         the stores: fdid, model, light, appearance
+tests/               the decoder test
 ```
 
 ## License
 
-GPL-3.0-or-later. See the license header in every source file.
+GPL-3.0-or-later.

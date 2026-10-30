@@ -35,6 +35,11 @@ nothing here assumes a table is stored the simple way.
   its parameter set walked and blended across the day, ready to hand a consumer every colour and fog
   figure it needs. Built entirely on `wxl.db2` itself, as the first declared schema of the kind other
   extensions can add under their own name.
+- **`wxl.modeldata`** reads the per-model facts kept beside a model (how many reduced detail levels it
+  ships, its bounds, its resources), by FileDataID or by model path.
+- **`wxl.appearance`** builds a model's appearance from the customization and creature tables: which
+  parts show, which textures are painted where, which extra models are worn, and the options a
+  character model offers.
 
 ### Lighting, worked out from the tables alone
 
@@ -54,4 +59,4 @@ treats that as "asset not found" rather than a fault.
 
 ## Requirements
 
-WarcraftXL on a 3.3.5a client, build **12340**.
+WarcraftXL 1.3 on a 3.3.5a client, build **12340**.

@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// wxl-db2's retail lighting-table service, published for other extensions to consume via
-// WXL_Api::GetInterface("wxl.light", WXL_LIGHT_API_VERSION).
+// The "wxl.light" service: the lighting the retail tables give a place and time, and the camera.
 
 #ifndef WXL_LIGHT_API_H
 #define WXL_LIGHT_API_H
 
 #include <stdint.h>
-
-// The complete lighting the game's own tables prescribe for one place and one moment, mirroring
-// wxl_db2::light::LightState field for field. Plain C, POD only (no STL types cross the boundary),
-// same reasoning as every other published interface in this SDK.
 
 #ifdef __cplusplus
 extern "C" {
@@ -66,37 +61,32 @@ typedef struct WXL_LightApi
     uint32_t structSize;
     uint32_t apiVersion;
 
-    /// True once every required table (light/lightdata/lightparams) decoded; lightskybox is optional.
+    /// 1 once light, lightdata and lightparams decoded (lightskybox is optional).
     int(__cdecl* StatusLoaded)(void);
-    /// True once a load was attempted and a required table refused. Mutually exclusive with Loaded.
+    /// 1 once a required table refused to load.
     int(__cdecl* StatusFailed)(void);
-    /// The decoder's own words when StatusFailed is true; stable for the process, empty otherwise.
+    /// Why the load failed; "" otherwise.
     const char*(__cdecl* StatusError)(void);
     void(__cdecl* StatusCounts)(uint32_t* lights, uint32_t* data, uint32_t* params, uint32_t* skyboxes);
 
-    /// The state at (map, world position, day time in half-minutes 0..2880). First call triggers the
-    /// load. Returns 0 (out untouched beyond a zeroed valid field) when the tables carry nothing for
-    /// the map.
+    /// The state at (map, world position, time in half-minutes 0..2880); the first call loads the
+    /// tables. @return 0, out zeroed, when they hold nothing for the map.
     int(__cdecl* Evaluate)(int mapId, const float worldPos[3], float timeHalfMinutes, WXL_LightState* out);
 
-    /// What the light IS: the state where the camera stands, at the world's own time of day,
-    /// recomputed once a frame. Returns 0 before the first frame of a world, or whenever Evaluate
-    /// would.
+    /// The state at the camera at the world's time of day, refreshed once a frame. @return 0 before
+    /// the first frame in a world, or when Evaluate would.
     int(__cdecl* Current)(WXL_LightState* out);
 
-    /// Evaluates as another map id, for a world built from a retail map's terrain: the tables key on
-    /// the RETAIL id, which a custom map does not carry. Negative (the default) follows the live map.
-    /// Applies to Current, not to Evaluate.
+    /// Current evaluates as this map id instead of the live one (negative, the default: the live map),
+    /// for a custom map built on a retail map's terrain.
     void(__cdecl* SetMapOverride)(int mapId);
     int(__cdecl* MapOverride)(void);
 
-    /// Holds Current at one moment of the day instead of following the world clock. Negative (the
-    /// default) follows it. In half-minutes, same scale as Evaluate.
+    /// Current holds this time of day in half-minutes (negative, the default: the world clock).
     void(__cdecl* SetTimeOverride)(float timeHalfMinutes);
     float(__cdecl* TimeOverride)(void);
 
-    /// How far the world's own day has run, in those same half-minutes. What Current follows unless
-    /// a time override holds it.
+    /// The world's time of day in half-minutes.
     float(__cdecl* WorldTimeHalfMinutes)(void);
 } WXL_LightApi;
 
