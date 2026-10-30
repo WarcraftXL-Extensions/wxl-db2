@@ -67,6 +67,10 @@ namespace wxl_db2::appearance
     uint32_t ChoiceCount(uint32_t chrCustomizationOptionId);
     bool ChoiceAt(uint32_t chrCustomizationOptionId, uint32_t index, WXL_ChrChoice& out);
 
+    /// The UI name (Name_lang) of an option or a choice: "" when it has none, null when the id is unknown.
+    const char* OptionName(uint32_t chrCustomizationOptionId);
+    const char* ChoiceName(uint32_t chrCustomizationChoiceId);
+
     /// The texture layout of a ChrModel, 0 when none.
     uint32_t LayoutForModel(uint32_t chrModelId);
 

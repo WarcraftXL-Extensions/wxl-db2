@@ -65,6 +65,20 @@ namespace wxl_db2::appearance
         return true;
     }
 
+    const char* OptionName(uint32_t chrCustomizationOptionId)
+    {
+        const AppearanceTables* t = LoadedTables();
+        const wdc5::Row* row = t ? t->option.Find(chrCustomizationOptionId) : nullptr;
+        return row ? t->option.String(*row, "Name_lang") : nullptr;
+    }
+
+    const char* ChoiceName(uint32_t chrCustomizationChoiceId)
+    {
+        const AppearanceTables* t = LoadedTables();
+        const wdc5::Row* row = t ? t->choice.Find(chrCustomizationChoiceId) : nullptr;
+        return row ? t->choice.String(*row, "Name_lang") : nullptr;
+    }
+
     uint32_t LayoutForModel(uint32_t chrModelId)
     {
         const AppearanceTables* t = LoadedTables();

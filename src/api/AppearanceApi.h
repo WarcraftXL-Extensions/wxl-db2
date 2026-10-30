@@ -110,9 +110,10 @@ typedef struct WXL_AppearanceApi
     uint32_t(__cdecl* SectionCount)(uint32_t layoutId);
     int(__cdecl* SectionAt)(uint32_t layoutId, uint32_t index, WXL_TextureSection* out);
 
-    /// The UI name of an option ("Hair Style"). NULL in this version: check before calling.
+    /// The UI name of an option ("Hair Style") in the client's locale; "" when it has none, NULL when
+    /// the id is unknown. Valid for the process.
     const char*(__cdecl* OptionName)(uint32_t chrCustomizationOptionId);
-    /// The UI name of a choice ("Bald"). NULL in this version: check before calling.
+    /// The UI name of a choice ("Bald"), as OptionName.
     const char*(__cdecl* ChoiceName)(uint32_t chrCustomizationChoiceId);
 } WXL_AppearanceApi;
 

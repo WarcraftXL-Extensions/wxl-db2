@@ -21,7 +21,7 @@ const char* path = g_fdid ? g_fdid->ResolveTexture(fileDataId) : nullptr;
 ```
 
 Tables load on first use. A missing or refused table is logged and the calls that need it answer
-"not found". `wxl.appearance`'s `OptionName`/`ChoiceName` are NULL in this version.
+"not found".
 
 ## Requirements
 

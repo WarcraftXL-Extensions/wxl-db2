@@ -75,11 +75,14 @@ namespace wxl_db2
             return out && appearance::SectionAt(layoutId, index, *out) ? 1 : 0;
         }
 
-        // OptionName and ChoiceName stay null: the Name_lang string columns are not decoded.
+        const char* __cdecl OptionName(uint32_t optionId) { return appearance::OptionName(optionId); }
+        const char* __cdecl ChoiceName(uint32_t choiceId) { return appearance::ChoiceName(choiceId); }
+
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
             &BuildForCharacter, &BuildForCreature, &ChrModelForRace, &OptionCount, &OptionAt,
             &ChoiceCount, &ChoiceAt, &LayoutForModel, &LayoutSize, &SectionCount, &SectionAt,
+            &OptionName, &ChoiceName,
         };
     }
 
