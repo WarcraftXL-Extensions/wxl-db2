@@ -94,6 +94,12 @@ namespace wxl_db2
         return index == kMissingField ? 0 : m_table.ElementCount(index);
     }
 
+    const char* Table::String(const wdc5::Row& row, std::string_view field, size_t element) const noexcept
+    {
+        const size_t index = FieldIndex(field);
+        return index == kMissingField ? nullptr : m_table.String(row, index, element);
+    }
+
     uint32_t Table::RelationKey(const wdc5::Row& row, std::string_view relation) const noexcept
     {
         const auto it = m_relations.find(relation);

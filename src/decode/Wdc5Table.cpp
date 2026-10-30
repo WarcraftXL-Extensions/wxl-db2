@@ -13,6 +13,7 @@ namespace wxl_db2::wdc5
     namespace
     {
         constexpr uint32_t kIdBytes = 4;
+        constexpr uint32_t kStringBytes = 4; // a string field is an uncompressed 32-bit distance
 
         bool CheckHeader(const Header& header, size_t shapeCount, uint32_t expectedLayoutHash, std::string* error)
         {
@@ -32,6 +33,7 @@ namespace wxl_db2::wdc5
         struct SectionData
         {
             const uint8_t* records = nullptr;
+            const char* strings = nullptr; // the section's string block, right after its records
             std::vector<uint32_t> ids;
             std::unordered_map<uint32_t, uint32_t> parentByKey; // record index or row id -> parent id
         };
@@ -64,8 +66,9 @@ namespace wxl_db2::wdc5
             if (cursor.Position() > cursor.Size() || recordBytes > cursor.Size() - cursor.Position())
                 return Fail(error, "WDC5: truncated record block");
             out.records = cursor.Data() + cursor.Position();
-            if (!cursor.Skip(recordBytes) || !cursor.Skip(section.stringTableSize))
-                return Fail(error, "WDC5: truncated record/string block");
+            if (!cursor.Skip(recordBytes)) return Fail(error, "WDC5: truncated record/string block");
+            out.strings = reinterpret_cast<const char*>(cursor.Data() + cursor.Position());
+            if (!cursor.Skip(section.stringTableSize)) return Fail(error, "WDC5: truncated record/string block");
 
             if (section.idListSize % kIdBytes != 0 || !cursor.ReadArray(out.ids, section.idListSize / kIdBytes))
                 return Fail(error, "WDC5: truncated id list");
@@ -103,9 +106,11 @@ namespace wxl_db2::wdc5
             m_fieldOffsets[i + 1] = m_fieldOffsets[i] + std::max<uint16_t>(1, shapes[i].elements);
         m_layoutHash = header.layoutHash;
         m_tableHash = header.tableHash;
+        m_recordSize = header.recordSize;
 
         Metadata meta;
         if (!ReadMetadata(cursor, header, meta, error)) return false;
+        ReadStringShapes(meta, header.fieldCount);
 
         const bool inlineId = (header.flags & kFlagNonInlineId) == 0;
         const bool keyedById = (header.flags & kFlagSecondaryKey) != 0;
@@ -115,10 +120,12 @@ namespace wxl_db2::wdc5
         {
             SectionData data;
             if (!ReadSection(cursor, header, section, data, copies, error)) return false;
+            m_strings.insert(m_strings.end(), data.strings, data.strings + section.stringTableSize);
 
             for (uint32_t i = 0; i < section.recordCount; ++i)
             {
                 Row row;
+                row.record = static_cast<uint32_t>(m_rows.size());
                 row.values.resize(m_fieldOffsets.back());
                 BitReader bits(data.records + static_cast<size_t>(i) * header.recordSize, header.recordSize);
 
@@ -145,9 +152,22 @@ namespace wxl_db2::wdc5
             }
         }
 
+        m_recordBytes = static_cast<uint64_t>(m_rows.size()) * m_recordSize;
+        m_strings.push_back('\0'); // a damaged last string still ends inside the table
         AppendCopies(copies);
         BuildIndex();
         return true;
+    }
+
+    void Table::ReadStringShapes(const Metadata& meta, size_t fieldCount)
+    {
+        m_stringOffsets.assign(fieldCount, kNotString);
+        for (size_t i = 0; i < fieldCount; ++i)
+        {
+            const bool uncompressed = static_cast<Compression>(meta.columns[i].compression) == Compression::None;
+            const bool fullWidth = meta.fields[i].bits == 0; // bits stores 32 - the width
+            if (uncompressed && fullWidth) m_stringOffsets[i] = meta.fields[i].offset;
+        }
     }
 
     // Each copy duplicates the first row carrying its source id, earlier copies included.
@@ -192,5 +212,19 @@ namespace wxl_db2::wdc5
     size_t Table::ElementCount(size_t field) const noexcept
     {
         return field + 1 < m_fieldOffsets.size() ? m_fieldOffsets[field + 1] - m_fieldOffsets[field] : 0;
+    }
+
+    // Records and string blocks read as one blob: every section's records, then every section's
+    // strings. A string field holds the distance from its own position in that blob to the string.
+    const char* Table::String(const Row& row, size_t field, size_t element) const noexcept
+    {
+        if (field >= m_stringOffsets.size() || m_stringOffsets[field] == kNotString || element >= ElementCount(field))
+            return nullptr;
+        const uint32_t distance = Value(row, field, element);
+        if (distance == 0) return "";
+        const uint64_t position = static_cast<uint64_t>(row.record) * m_recordSize + m_stringOffsets[field] +
+                                  element * kStringBytes + distance;
+        if (position < m_recordBytes || position - m_recordBytes >= m_strings.size()) return nullptr;
+        return m_strings.data() + (position - m_recordBytes);
     }
 }

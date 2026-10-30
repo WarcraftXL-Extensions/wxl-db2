@@ -82,7 +82,8 @@ typedef struct WXL_Db2Api
     uint32_t(__cdecl* LayoutHash)(void* table);
     uint32_t(__cdecl* TableHash)(void* table);
 
-    /// An inline string field by name. NULL in this version: check before calling.
+    /// A string field's text by name, valid until Release: "" when the row holds no string, NULL when
+    /// the field is unknown or not an uncompressed 32-bit column, or the element or offset is out of range.
     const char*(__cdecl* String)(void* table, const void* row, const char* field, uint32_t element);
 } WXL_Db2Api;
 

@@ -31,3 +31,11 @@ set_target_properties(wxl-db2-decode-test PROPERTIES
     CXX_STANDARD_REQUIRED ON
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_test(NAME wxl-db2-decode COMMAND wxl-db2-decode-test)
+
+add_executable(wxl-db2-string-test tests/StringTest.cpp)
+target_link_libraries(wxl-db2-string-test PRIVATE wxl-db2-decode)
+set_target_properties(wxl-db2-string-test PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_test(NAME wxl-db2-string COMMAND wxl-db2-string-test)

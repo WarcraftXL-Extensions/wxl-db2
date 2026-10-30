@@ -104,11 +104,15 @@ namespace wxl_db2
         uint32_t __cdecl LayoutHash(void* table) { return table ? AsTable(table)->LayoutHash() : 0; }
         uint32_t __cdecl TableHash(void* table) { return table ? AsTable(table)->TableHash() : 0; }
 
-        // String stays null: string columns of WDC5 tables are not decoded.
+        const char* __cdecl String(void* table, const void* row, const char* field, uint32_t element)
+        {
+            return table && row && field ? AsTable(table)->String(AsRow(row), field, element) : nullptr;
+        }
+
         const WXL_Db2Api g_api = {
             sizeof(WXL_Db2Api), WXL_DB2_API_VERSION,
             &Load, &Release, &RowCount, &RowAt, &FindRow, &RowId, &RowParentId,
-            &Value, &FieldIndex, &ElementCount, &RelationKey, &LayoutHash, &TableHash,
+            &Value, &FieldIndex, &ElementCount, &RelationKey, &LayoutHash, &TableHash, &String,
         };
     }
 

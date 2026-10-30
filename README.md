@@ -21,8 +21,7 @@ const char* path = g_fdid ? g_fdid->ResolveTexture(fileDataId) : nullptr;
 ```
 
 Tables load on first use. A missing or refused table is logged and the calls that need it answer
-"not found". `wxl.db2`'s `String` and `wxl.appearance`'s `OptionName`/`ChoiceName` are NULL in this
-version.
+"not found". `wxl.appearance`'s `OptionName`/`ChoiceName` are NULL in this version.
 
 ## Requirements
 
@@ -49,6 +48,7 @@ ctest --test-dir build -C Release
 
 - `wxl-db2-load` loads the DLL in the SDK's fake host and checks what it publishes.
 - `wxl-db2-decode` decodes WDC5 and WDC3 tables built in memory and checks the lookups.
+- `wxl-db2-string` reads the string fields of tables built in memory.
 
 Cross-compiled, set `CMAKE_CROSSCOMPILING_EMULATOR` to a wine runner.
 
@@ -69,7 +69,7 @@ src/
 ├── table/           declared tables (Db2Table) and fixed-record tables (Wdc123File)
 ├── io/              whole-file reads from disk and from the client's archives
 └── schemas/         the stores: fdid, model, light, appearance
-tests/               the decoder test
+tests/               the decoder and string tests
 ```
 
 ## License

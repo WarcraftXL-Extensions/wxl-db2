@@ -79,6 +79,8 @@ namespace wxl_db2
         /// The field's position, kMissingField when it was not declared.
         size_t FieldIndex(std::string_view field) const noexcept;
         size_t ElementCount(std::string_view field) const noexcept;
+        /// A string field's text: "" when it holds none, null when the field cannot hold strings.
+        const char* String(const wdc5::Row& row, std::string_view field, size_t element = 0) const noexcept;
         uint32_t RelationKey(const wdc5::Row& row, std::string_view relation) const noexcept;
 
         uint32_t LayoutHash() const noexcept { return m_table.LayoutHash(); }
