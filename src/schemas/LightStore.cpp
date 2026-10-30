@@ -29,10 +29,10 @@
 #include "../ExtensionApi.hpp"
 #include "../api/Db2.hpp"
 
-#include "engine/events/Event.hpp"
-#include "game/Binding.hpp"
-#include "offsets/engine/Sky.hpp"
-#include "offsets/game/World.hpp"
+#include "wxl/Events.hpp"
+#include "wxl/game/Binding.hpp"
+#include "wxl/offsets/engine/Sky.hpp"
+#include "wxl/offsets/game/World.hpp"
 
 #include <algorithm>
 #include <bit>

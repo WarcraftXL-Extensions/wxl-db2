@@ -18,7 +18,7 @@
 
 // The lists are built directly as the published types rather than as private twins copied out at the
 // boundary: this store IS what publishes them, so a second shape would only be a chance to disagree.
-#include "wxl/AppearanceApi.h"
+#include "api/AppearanceApi.h"
 
 #include <cstdint>
 #include <string>

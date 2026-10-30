@@ -25,11 +25,11 @@
 #include "schemas/LightStore.hpp"
 #include "schemas/ModelStore.hpp"
 
-#include "wxl/AppearanceApi.h"
-#include "wxl/Db2Api.h"
+#include "api/AppearanceApi.h"
+#include "api/Db2Api.h"
 #include "wxl/FdidApi.h"
-#include "wxl/LightApi.h"
-#include "wxl/ModelDataApi.h"
+#include "api/LightApi.h"
+#include "api/ModelDataApi.h"
 #include "wxl/PluginApi.h"
 
 #include <cstring>

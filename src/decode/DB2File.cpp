@@ -17,7 +17,7 @@
 #include "Db2Decode.hpp"
 #include "../ExtensionApi.hpp"
 
-#include "game/Io.hpp"
+#include "wxl/game/Io.hpp"
 
 #include <fstream>
 #include <iterator>
