@@ -24,18 +24,9 @@ wxl_add_extension(wxl-db2
 enable_testing()
 wxl_add_load_test(wxl-db2)
 
-add_executable(wxl-db2-decode-test tests/DecodeTest.cpp)
-target_link_libraries(wxl-db2-decode-test PRIVATE wxl-db2-decode)
-set_target_properties(wxl-db2-decode-test PROPERTIES
-    CXX_STANDARD 20
-    CXX_STANDARD_REQUIRED ON
-    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-add_test(NAME wxl-db2-decode COMMAND wxl-db2-decode-test)
-
-add_executable(wxl-db2-string-test tests/StringTest.cpp)
-target_link_libraries(wxl-db2-string-test PRIVATE wxl-db2-decode)
-set_target_properties(wxl-db2-string-test PROPERTIES
-    CXX_STANDARD 20
-    CXX_STANDARD_REQUIRED ON
-    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-add_test(NAME wxl-db2-string COMMAND wxl-db2-string-test)
+wxl_add_unit_test(wxl-db2-decode-test SOURCES tests/DecodeTest.cpp LINK wxl-db2-decode)
+wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-decode)
+wxl_add_abi_lock(wxl-db2-abi
+    LOCK abi.lock
+    INCLUDE src
+    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h)

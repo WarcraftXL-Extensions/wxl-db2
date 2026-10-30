@@ -47,8 +47,10 @@ ctest --test-dir build -C Release
 ```
 
 - `wxl-db2-load` loads the DLL in the SDK's fake host and checks what it publishes.
-- `wxl-db2-decode` decodes WDC5 and WDC3 tables built in memory and checks the lookups.
-- `wxl-db2-string` reads the string fields of tables built in memory.
+- `wxl-db2-decode-test` decodes WDC5 and WDC3 tables built in memory and checks the lookups.
+- `wxl-db2-string-test` reads the string fields of tables built in memory.
+- `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
+  clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.
 
 Cross-compiled, set `CMAKE_CROSSCOMPILING_EMULATOR` to a wine runner.
 

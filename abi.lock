@@ -1,0 +1,271 @@
+# The C ABI these headers publish; checked by ctest. Do not edit: regenerate with cmake --build <tree> --target wxl-db2-abi-update.
+define WXL_APPEARANCE_API_VERSION 2
+define WXL_DB2_API_VERSION 1
+define WXL_DB2_RELATION_FIELD 0
+define WXL_DB2_RELATION_PARENT_ID 2
+define WXL_DB2_RELATION_ROW_ID 1
+define WXL_FDID_API_VERSION 2
+define WXL_LIGHT_API_VERSION 1
+define WXL_MODEL_DATA_API_VERSION 1
+struct WXL_AppearanceApi size=60 align=4
+  0 | uint32_t structSize
+  4 | uint32_t apiVersion
+  8 | int (*)(uint32_t, uint32_t, const uint32_t *, uint32_t, WXL_Recipe *) __attribute__((cdecl)) BuildForCharacter
+  12 | int (*)(uint32_t, WXL_Recipe *) __attribute__((cdecl)) BuildForCreature
+  16 | uint32_t (*)(uint32_t, uint32_t) __attribute__((cdecl)) ChrModelForRace
+  20 | uint32_t (*)(uint32_t) __attribute__((cdecl)) OptionCount
+  24 | int (*)(uint32_t, uint32_t, WXL_ChrOption *) __attribute__((cdecl)) OptionAt
+  28 | uint32_t (*)(uint32_t) __attribute__((cdecl)) ChoiceCount
+  32 | int (*)(uint32_t, uint32_t, WXL_ChrChoice *) __attribute__((cdecl)) ChoiceAt
+  36 | uint32_t (*)(uint32_t) __attribute__((cdecl)) LayoutForModel
+  40 | int (*)(uint32_t, uint32_t *, uint32_t *) __attribute__((cdecl)) LayoutSize
+  44 | uint32_t (*)(uint32_t) __attribute__((cdecl)) SectionCount
+  48 | int (*)(uint32_t, uint32_t, WXL_TextureSection *) __attribute__((cdecl)) SectionAt
+  52 | const char *(*)(uint32_t) __attribute__((cdecl)) OptionName
+  56 | const char *(*)(uint32_t) __attribute__((cdecl)) ChoiceName
+struct WXL_AttachedModel size=8 align=4
+  0 | uint32_t fileDataId
+  4 | uint32_t geoset
+struct WXL_ChrChoice size=20 align=4
+  0 | uint32_t id
+  4 | uint32_t orderIndex
+  8 | uint32_t uiOrderIndex
+  12 | uint32_t flags
+  16 | uint32_t swatchColor
+struct WXL_ChrOption size=16 align=4
+  0 | uint32_t id
+  4 | uint32_t optionType
+  8 | uint32_t orderIndex
+  12 | uint32_t flags
+struct WXL_Db2Api size=64 align=4
+  0 | uint32_t structSize
+  4 | uint32_t apiVersion
+  8 | void *(*)(const WXL_Db2Definition *, char *, size_t) __attribute__((cdecl)) Load
+  12 | void (*)(void *) __attribute__((cdecl)) Release
+  16 | uint32_t (*)(void *) __attribute__((cdecl)) RowCount
+  20 | const void *(*)(void *, uint32_t) __attribute__((cdecl)) RowAt
+  24 | const void *(*)(void *, uint32_t) __attribute__((cdecl)) FindRow
+  28 | uint32_t (*)(const void *) __attribute__((cdecl)) RowId
+  32 | uint32_t (*)(const void *) __attribute__((cdecl)) RowParentId
+  36 | uint32_t (*)(void *, const void *, const char *, uint32_t) __attribute__((cdecl)) Value
+  40 | size_t (*)(void *, const char *) __attribute__((cdecl)) FieldIndex
+  44 | size_t (*)(void *, const char *) __attribute__((cdecl)) ElementCount
+  48 | uint32_t (*)(void *, const void *, const char *) __attribute__((cdecl)) RelationKey
+  52 | uint32_t (*)(void *) __attribute__((cdecl)) LayoutHash
+  56 | uint32_t (*)(void *) __attribute__((cdecl)) TableHash
+  60 | const char *(*)(void *, const void *, const char *, uint32_t) __attribute__((cdecl)) String
+struct WXL_Db2Definition size=32 align=4
+  0 | const char * name
+  4 | const char * filename
+  8 | uint32_t layoutHash
+  12 | const WXL_Db2Field * fields
+  16 | uint32_t fieldCount
+  20 | const WXL_Db2Relation * relations
+  24 | uint32_t relationCount
+  28 | int required
+struct WXL_Db2Field size=8 align=4
+  0 | const char * name
+  4 | uint16_t elements
+struct WXL_Db2Relation size=24 align=4
+  0 | const char * name
+  4 | uint32_t source
+  8 | const char * sourceField
+  12 | uint16_t sourceElement
+  16 | const char * targetTable
+  20 | const char * targetField
+struct WXL_FdidApi size=20 align=4
+  0 | uint32_t structSize
+  4 | uint32_t apiVersion
+  8 | const char *(*)(uint32_t) __attribute__((cdecl)) ResolveTexture
+  12 | const char *(*)(uint32_t) __attribute__((cdecl)) ResolveModel
+  16 | const char *(*)(uint32_t, uint32_t) __attribute__((cdecl)) ResolveMaterialTexture
+struct WXL_LightApi size=52 align=4
+  0 | uint32_t structSize
+  4 | uint32_t apiVersion
+  8 | int (*)(void) __attribute__((cdecl)) StatusLoaded
+  12 | int (*)(void) __attribute__((cdecl)) StatusFailed
+  16 | const char *(*)(void) __attribute__((cdecl)) StatusError
+  20 | void (*)(uint32_t *, uint32_t *, uint32_t *, uint32_t *) __attribute__((cdecl)) StatusCounts
+  24 | int (*)(int, const float *, float, WXL_LightState *) __attribute__((cdecl)) Evaluate
+  28 | int (*)(WXL_LightState *) __attribute__((cdecl)) Current
+  32 | void (*)(int) __attribute__((cdecl)) SetMapOverride
+  36 | int (*)(void) __attribute__((cdecl)) MapOverride
+  40 | void (*)(float) __attribute__((cdecl)) SetTimeOverride
+  44 | float (*)(void) __attribute__((cdecl)) TimeOverride
+  48 | float (*)(void) __attribute__((cdecl)) WorldTimeHalfMinutes
+struct WXL_LightRgb size=12 align=4
+  0 | float r
+  4 | float g
+  8 | float b
+struct WXL_LightState size=492 align=4
+  0 | int valid
+  4 | uint32_t lightId
+  8 | uint32_t paramsId
+  12 | struct WXL_LightRgb direct
+  12 |   float r
+  16 |   float g
+  20 |   float b
+  24 | struct WXL_LightRgb ambient
+  24 |   float r
+  28 |   float g
+  32 |   float b
+  36 | struct WXL_LightRgb skyTop
+  36 |   float r
+  40 |   float g
+  44 |   float b
+  48 | struct WXL_LightRgb skyMiddle
+  48 |   float r
+  52 |   float g
+  56 |   float b
+  60 | struct WXL_LightRgb skyBand1
+  60 |   float r
+  64 |   float g
+  68 |   float b
+  72 | struct WXL_LightRgb skyBand2
+  72 |   float r
+  76 |   float g
+  80 |   float b
+  84 | struct WXL_LightRgb skySmog
+  84 |   float r
+  88 |   float g
+  92 |   float b
+  96 | struct WXL_LightRgb skyFog
+  96 |   float r
+  100 |   float g
+  104 |   float b
+  108 | struct WXL_LightRgb sunColor
+  108 |   float r
+  112 |   float g
+  116 |   float b
+  120 | struct WXL_LightRgb cloudSunColor
+  120 |   float r
+  124 |   float g
+  128 |   float b
+  132 | struct WXL_LightRgb cloudEmissive
+  132 |   float r
+  136 |   float g
+  140 |   float b
+  144 | struct WXL_LightRgb cloudLayer1Ambient
+  144 |   float r
+  148 |   float g
+  152 |   float b
+  156 | struct WXL_LightRgb cloudLayer2Ambient
+  156 |   float r
+  160 |   float g
+  164 |   float b
+  168 | struct WXL_LightRgb oceanClose
+  168 |   float r
+  172 |   float g
+  176 |   float b
+  180 | struct WXL_LightRgb oceanFar
+  180 |   float r
+  184 |   float g
+  188 |   float b
+  192 | struct WXL_LightRgb riverClose
+  192 |   float r
+  196 |   float g
+  200 |   float b
+  204 | struct WXL_LightRgb riverFar
+  204 |   float r
+  208 |   float g
+  212 |   float b
+  216 | struct WXL_LightRgb horizonAmbient
+  216 |   float r
+  220 |   float g
+  224 |   float b
+  228 | struct WXL_LightRgb groundAmbient
+  228 |   float r
+  232 |   float g
+  236 |   float b
+  240 | struct WXL_LightRgb endFogColor
+  240 |   float r
+  244 |   float g
+  248 |   float b
+  252 | struct WXL_LightRgb sunFogColor
+  252 |   float r
+  256 |   float g
+  260 |   float b
+  264 | struct WXL_LightRgb fogHeightColor
+  264 |   float r
+  268 |   float g
+  272 |   float b
+  276 | struct WXL_LightRgb endFogHeightColor
+  276 |   float r
+  280 |   float g
+  284 |   float b
+  288 | float shadowOpacity
+  292 | float fogEnd
+  296 | float fogScaler
+  300 | float fogDensity
+  304 | float fogHeight
+  308 | float fogHeightScaler
+  312 | float fogHeightDensity
+  316 | float fogZScalar
+  320 | float mainFogStartDist
+  324 | float mainFogEndDist
+  328 | float sunFogAngle
+  332 | float sunFogStrength
+  336 | float cloudDensity
+  340 | float endFogColorDistance
+  344 | float fogStartOffset
+  348 | float[4] fogHeightCoefficients
+  364 | float[4] mainFogCoefficients
+  380 | float[4] heightDensityFogCoeff
+  396 | uint32_t colorGradingFdid
+  400 | uint32_t darkerColorGradingFdid
+  404 | uint32_t lightSkyboxId
+  408 | uint32_t cloudTypeId
+  412 | uint32_t paramsFlags
+  416 | float glow
+  420 | float highlightSky
+  424 | float waterShallowAlpha
+  428 | float waterDeepAlpha
+  432 | float oceanShallowAlpha
+  436 | float oceanDeepAlpha
+  440 | float sunPolar
+  444 | float sunAzimuth
+  448 | float sunAttenuationStart
+  452 | float sunAttenuationEnd
+  456 | float[3] overrideSunPosition
+  468 | float[3] overrideCelestialSphere
+  480 | uint32_t skyboxFdid
+  484 | uint32_t celestialSkyboxFdid
+  488 | uint32_t skyboxFlags
+struct WXL_ModelDataApi size=32 align=4
+  0 | uint32_t structSize
+  4 | uint32_t apiVersion
+  8 | int (*)(void) __attribute__((cdecl)) Loaded
+  12 | const char *(*)(void) __attribute__((cdecl)) Error
+  16 | uint32_t (*)(void) __attribute__((cdecl)) RowCount
+  20 | uint32_t (*)(const char *) __attribute__((cdecl)) FileDataIdForPath
+  24 | int (*)(uint32_t, WXL_ModelFileData *) __attribute__((cdecl)) Lookup
+  28 | int (*)(const char *, WXL_ModelFileData *) __attribute__((cdecl)) LookupByPath
+struct WXL_ModelFileData size=40 align=4
+  0 | uint32_t fileDataId
+  4 | uint32_t flags
+  8 | uint32_t lodCount
+  12 | uint32_t modelResourcesId
+  16 | float[6] geoBox
+struct WXL_Recipe size=36 align=4
+  0 | uint32_t modelFileDataId
+  4 | uint32_t skeletonFileDataId
+  8 | uint32_t textureLayoutId
+  12 | const uint16_t * geosets
+  16 | uint32_t geosetCount
+  20 | const WXL_TextureLayer * layers
+  24 | uint32_t layerCount
+  28 | const WXL_AttachedModel * attached
+  32 | uint32_t attachedCount
+struct WXL_TextureLayer size=20 align=4
+  0 | uint32_t textureType
+  4 | uint32_t layer
+  8 | uint32_t blendMode
+  12 | uint32_t sectionMask
+  16 | uint32_t materialResourceId
+struct WXL_TextureSection size=24 align=4
+  0 | uint32_t sectionType
+  4 | uint32_t x
+  8 | uint32_t y
+  12 | uint32_t width
+  16 | uint32_t height
+  20 | uint32_t overlapMask
