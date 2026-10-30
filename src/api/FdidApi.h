@@ -26,8 +26,8 @@ typedef struct WXL_FdidApi
     /// Model FileDataID (MDDF/MODF) -> backslash path, or NULL when unresolved.
     const char*(__cdecl* ResolveModel)(uint32_t fileDataId);
 
-    /// MaterialResourcesID -> texture path, or NULL. Picks the file of `usageHint`, else the default
-    /// usage, else the first listed.
+    /// MaterialResourcesID -> texture path, or NULL. Picks the file of `usageHint` (TextureFileData
+    /// UsageType: 0 base, 1 specular, 2 emissive), else the emissive one, else the first listed.
     const char*(__cdecl* ResolveMaterialTexture)(uint32_t materialResourcesId, uint32_t usageHint);
 } WXL_FdidApi;
 

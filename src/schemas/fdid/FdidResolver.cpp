@@ -35,7 +35,8 @@ namespace wxl_db2::fdid
             "texturefiledata", "DBFilesClient\\texturefiledata.db2", 0xBD7C74C2u, kTextureFileDataFields,
         };
 
-        constexpr uint32_t kDefaultUsageType = 2; // tried when the hinted usage type is absent
+        // TextureFileData.UsageType: 0 a material's base texture, 1 its specular map (_s), 2 its emissive map (_e).
+        constexpr uint32_t kEmissiveUsageType = 2; // tried when the hinted usage type is absent
 
         using UsageList = std::vector<std::pair<uint32_t, uint32_t>>; // usage type, FileDataID
         using StemMap = std::unordered_map<std::string, uint32_t, TransparentStringHash, std::equal_to<>>;
@@ -128,7 +129,7 @@ namespace wxl_db2::fdid
         {
             const auto it = g_texturesByMaterial.find(materialResourcesId);
             if (it == g_texturesByMaterial.end()) return 0;
-            for (uint32_t usage : { usageHint, kDefaultUsageType })
+            for (uint32_t usage : { usageHint, kEmissiveUsageType })
                 for (const auto& [type, fileDataId] : it->second)
                     if (type == usage) return fileDataId;
             return it->second[0].second;
