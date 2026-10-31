@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -41,6 +42,30 @@ namespace wxl_db2::stockfiles
         return k;
     }
 
+    /// `rel` (lower case, '/') under `dir` as the disk spells it, each part matched without case; "" when absent.
+    inline std::string Spelled(const std::string& dir, const std::string& rel)
+    {
+        namespace fs = std::filesystem;
+        fs::path at = dir;
+        std::error_code ec;
+        for (size_t from = 0; from <= rel.size();)
+        {
+            const size_t slash = std::min(rel.find('/', from), rel.size());
+            const std::string part = rel.substr(from, slash - from);
+            bool found = false;
+            for (const auto& entry : fs::directory_iterator(at, ec))
+                if (Key(entry.path().filename().string().c_str()) == part)
+                {
+                    at = entry.path(), found = true;
+                    break;
+                }
+            if (!found || ec)
+                return {};
+            from = slash + 1;
+        }
+        return at.string();
+    }
+
     inline bool Find(const char* name, std::vector<uint8_t>& out)
     {
         const std::string key = Key(name);
@@ -51,6 +76,8 @@ namespace wxl_db2::stockfiles
         for (const std::string& dir : g_folders)
         {
             std::ifstream in(dir + "/" + rel, std::ios::binary);
+            if (!in)
+                in.open(Spelled(dir, rel), std::ios::binary);
             if (in)
                 return out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()), true;
         }
