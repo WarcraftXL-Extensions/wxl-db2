@@ -20,9 +20,7 @@ namespace wxl_db2::wdc123
         bool hasRelationship = false;
     };
 
-    /// `stringSlots` lists where the string fields land in the decoded record (`offsetof(Row, name)`).
-    /// Whether the file stores a string as an offset from the string table (WDC1), from the field
-    /// itself (WDC2+), or inline in an offset-map record, the slot ends up an offset into `strings`.
-    /// False when the data is not a WDC1/2/3 table, holds no record, or has a malformed inline record.
+    /// Decodes a WDC1/2/3 table; each `stringSlots` field (`offsetof(Row, name)`) ends up an offset into `strings`.
+    /// False when it is not such a table, holds no record, or has a malformed inline record (wxl-db2-decode-test).
     bool Decode(const uint8_t* data, uint32_t size, Decoded& out, std::span<const uint32_t> stringSlots = {});
 }
