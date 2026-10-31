@@ -1,0 +1,198 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Writes a table's binding: which client record field each retail column fills, from a .dbd, the file's layout
+-- and the client's record layout.
+--
+--   luajit tools/bindings/bind.lua --map tools/bindings/maps/LiquidType.lua --dbd <dir or file.dbd>
+--          (--db2 <file.db2> | --layout <hex>) [--types src/gen/Types.gen.hpp] [--out <file>] [--check]
+--
+-- A record field takes the column of its name by rule (`MaxDarkenDepth` fills `m_maxDarkenDepth`), or the map's
+-- name; arrays bind element by element up to the shorter. A record field without a column, or whose column the
+-- map marks as meaning something else in the client, keeps the record constructor's value; a column no field
+-- takes is never decoded. Both are listed in the output.
+
+local here = (arg[0]:match("^(.*)[/\\]") or ".")
+package.path = here .. "/?.lua;" .. package.path
+local dbd = require("dbd")
+local rec = require("rec")
+
+local function usage(why)
+    io.stderr:write("bind: " .. why .. "\n")
+    os.exit(2)
+end
+
+local opts = { types = "src/gen/Types.gen.hpp" }
+local i = 1
+while i <= #arg do
+    local a = arg[i]
+    if a == "--check" then
+        opts.check = true
+    elseif a:match("^%-%-") then
+        opts[a:sub(3)] = arg[i + 1] or usage(a .. " needs a value")
+        i = i + 1
+    else
+        usage("unexpected " .. a)
+    end
+    i = i + 1
+end
+if not opts.map then usage("--map is required") end
+local map = dofile(opts.map)
+
+local function layoutOf(path)
+    local f = assert(io.open(path, "rb"))
+    local head = f:read(160)
+    f:close()
+    if not head or #head < 160 or head:sub(1, 3) ~= "WDC" then usage(path .. " is not a WDC file") end
+    local b1, b2, b3, b4 = head:byte(157, 160)
+    return ((b4 * 256 + b3) * 256 + b2) * 256 + b1
+end
+
+local layout = opts.layout and tonumber(opts.layout, 16) or (opts.db2 and layoutOf(opts.db2))
+if not layout then usage("--db2 or --layout is required") end
+if not opts.dbd then usage("--dbd is required") end
+local dbdPath = opts.dbd:match("%.dbd$") and opts.dbd or (opts.dbd .. "/" .. map.table .. ".dbd")
+local def = dbd.Read(dbdPath, layout)
+local record = rec.Read(opts.types, map.record)
+
+local function ruleName(column)
+    return "m_" .. column:sub(1, 1):lower() .. column:sub(2)
+end
+
+-- Physical fields: the record's columns in file order (a non-inline id or relation is not in the record).
+local physical, idColumn = {}, nil
+for _, f in ipairs(def.fields) do
+    if f.id then idColumn = f.name end
+    if not f.noninline then
+        f.index = #physical
+        physical[#physical + 1] = f
+    end
+end
+
+local byField = {}
+for _, f in ipairs(record.fields) do byField[f.name] = f end
+
+local function cast(f)
+    if f.type == "int" and not f.unsigned and f.bits == 8 then return "Sign8" end
+    if f.type == "int" and not f.unsigned and f.bits == 16 then return "Sign16" end
+    return "Copy"
+end
+
+local bound, untranslated, unread, filled = {}, {}, {}, {}
+local idField = map.id or "m_id"
+if byField[idField] then
+    bound[#bound + 1] = { offset = byField[idField].offset, kind = "Id", field = 0, element = 0, cast = "Copy",
+                          what = idField .. " <- " .. (idColumn or "the row id") }
+    filled[idField] = { [0] = true }
+end
+for _, f in ipairs(physical) do
+    if f.id then goto continue end
+    local name = (map.names or {})[f.name] or ruleName(f.name)
+    local target = byField[name]
+    local why = (map.untranslated or {})[f.name]
+    if why and target then
+        untranslated[#untranslated + 1] = { offset = target.offset, field = f.index, column = f.name, rec = name, why = why }
+    elseif not target then
+        unread[#unread + 1] = { column = f.name, from = 0, to = f.count, why = "no field in " .. record.name }
+    else
+        local want = (f.type == "locstring") and "string" or f.type
+        if want ~= target.type then
+            error(string.format("bind: %s is a %s column, %s::%s a %s", f.name, f.type, record.name, name, target.ctype))
+        end
+        local n = math.min(f.count, target.count)
+        filled[name] = {}
+        for e = 0, n - 1 do
+            bound[#bound + 1] = {
+                offset = target.offset + e * 4, kind = want == "string" and "String" or (want == "float" and "Float" or "Int"),
+                field = f.index, element = e, cast = cast(f),
+                what = string.format("%s%s <- %s%s", name, target.count > 1 and ("[" .. e .. "]") or "", f.name,
+                                     f.count > 1 and ("[" .. e .. "]") or ""),
+            }
+            filled[name][e] = true
+        end
+        if f.count > n then
+            unread[#unread + 1] = { column = f.name, from = n, to = f.count, why = record.name .. "::" .. name ..
+                                    " holds " .. target.count }
+        end
+    end
+    ::continue::
+end
+
+-- Record fields (or their tail elements) no column fills: the constructor's value.
+local unbound = {}
+for _, f in ipairs(record.fields) do
+    for e = 0, f.count - 1 do
+        if not (filled[f.name] and filled[f.name][e]) then
+            unbound[#unbound + 1] = { offset = f.offset + e * 4,
+                                      what = f.name .. (f.count > 1 and ("[" .. e .. "]") or "") }
+        end
+    end
+end
+
+local out = {}
+local function w(s, ...) out[#out + 1] = string.format(s, ...) end
+local N = map.table
+w("// SPDX-License-Identifier: GPL-3.0-or-later")
+w("// %s (layout %08X) bound to the client's %s. Generated by tools/bindings: do not edit.", N, layout, record.name)
+w("")
+w("#pragma once")
+w("")
+w('#include "tables/Binding.hpp"')
+w("")
+w("namespace wxl_db2::bindings")
+w("{")
+w("    using namespace wxl_db2::tables;")
+w("")
+w("    // Elements of each physical field, in file order.")
+local shapes = {}
+for _, f in ipairs(physical) do shapes[#shapes + 1] = tostring(f.count) end
+w("    inline constexpr uint16_t k%sShapes[] = {%s};", N, table.concat(shapes, ", "))
+w("")
+w("    // Record offset, kind, physical field, element, cast.")
+w("    inline constexpr Bound k%sBound[] = {", N)
+for _, b in ipairs(bound) do
+    w("        {0x%03X, Kind::%s, %d, %d, Cast::%s}, // %s", b.offset, b.kind, b.field, b.element, b.cast, b.what)
+end
+w("    };")
+w("")
+if #untranslated > 0 then
+    w("    // Columns whose ids mean something else in the client: the field keeps the constructor's value, the")
+    w("    // column is decoded only to count the rows that carry one.")
+    w("    inline constexpr Untranslated k%sUntranslated[] = {", N)
+    for _, u in ipairs(untranslated) do
+        w('        {0x%03X, %d, "%s", "%s"}, // %s', u.offset, u.field, u.column, u.rec, u.why)
+    end
+    w("    };")
+    w("")
+end
+w("    // Record fields no column fills (the constructor's value):%s", #unbound == 0 and " none" or "")
+for _, u in ipairs(unbound) do w("    //   0x%03X %s", u.offset, u.what) end
+w("    // Columns never decoded:%s", #unread == 0 and " none" or "")
+local function span(u)
+    if u.from == 0 and u.to == 1 then return "" end
+    return u.to - u.from == 1 and string.format("[%d]", u.from) or string.format("[%d..%d]", u.from, u.to - 1)
+end
+for _, u in ipairs(unread) do w("    //   %s%s: %s", u.column, span(u), u.why) end
+w("")
+w("    inline constexpr TableBinding k%s = {", N)
+w('        "%s", "%s", 0x%08X, 0x%X,', N, (map.file:gsub("\\", "\\\\")), layout, record.size)
+w("        k%sShapes, k%sBound, %s,", N, N, #untranslated > 0 and ("k" .. N .. "Untranslated") or "{}")
+w("    };")
+w("}")
+local text = table.concat(out, "\n") .. "\n"
+
+if not opts.out then
+    io.write(text)
+elseif opts.check then
+    local f = io.open(opts.out, "rb")
+    local old = f and f:read("*a"):gsub("\r\n", "\n")
+    if f then f:close() end
+    if old ~= text then
+        io.stderr:write("bind --check: " .. opts.out .. " is not what the definition gives\n")
+        os.exit(1)
+    end
+    print("bind --check: " .. opts.out .. " current")
+else
+    local f = assert(io.open(opts.out, "wb"))
+    f:write(text)
+    f:close()
+    print("bind: wrote " .. opts.out)
+end
