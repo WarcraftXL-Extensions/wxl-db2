@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The liquid tables' tests on the stock image: table objects, Wow.exe's own load, and comparing two loaded tables.
+
+#pragma once
+
+#include "StockImage.hpp"
+#include "gen/Types.gen.hpp"
+#include "native/Natives.hpp"
+#include "tables/StockFiles.hpp"
+
+#include "wxl/offsets/WowClientDB.hpp"
+#include "wxl/offsets/WowClientDB_Common.hpp"
+
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace test
+{
+    namespace off = wxl::offsets;
+    namespace files = wxl_db2::stockfiles;
+    using wxl::stock::Check;
+
+    /// A WowClientDB<T> as the client's static constructor leaves it, its LoadRecords Wow.exe's.
+    template <class Db>
+    struct Table
+    {
+        void* slots[8] = {};
+        Db db{};
+
+        explicit Table(uintptr_t loadRecords)
+        {
+            slots[3] = reinterpret_cast<void*>(loadRecords);
+            static_cast<wxl_db2::gen::WowClientDB_Base&>(db).vftable = slots;
+            db.m_maxID = -1;
+            db.m_minID = 0xFFFFFFF;
+        }
+        ~Table()
+        {
+            files::Free(db.m_records, nullptr, 0, 0);
+            files::Free(db.m_recordsById, nullptr, 0, 0);
+            files::Free(const_cast<char*>(db.m_strings), nullptr, 0, 0);
+        }
+        Table(const Table&) = delete;
+        Table& operator=(const Table&) = delete;
+        size_t Kept(size_t stringBytes) const
+        {
+            return db.m_loaded ? sizeof(*db.m_records) * db.m_numRecords + 4u * (db.m_maxID - db.m_minID + 1) + stringBytes : 0;
+        }
+    };
+
+    using TypeTable = Table<wxl_db2::gen::WowClientDB_LiquidTypeRec>;
+    using MaterialTable = Table<wxl_db2::gen::WowClientDB_LiquidMaterialRec>;
+
+    inline TypeTable* NewType() { return new TypeTable(off::WowClientDB_LiquidTypeRec::LoadRecords); }
+    inline MaterialTable* NewMaterial() { return new MaterialTable(off::WowClientDB_LiquidMaterialRec::LoadRecords); }
+
+    inline void WowLoad(TypeTable& t)
+    {
+        reinterpret_cast<off::WowClientDB_Common_LiquidTypeRec::LoadFn>(off::WowClientDB_Common_LiquidTypeRec::Load)(&t.db, nullptr, "test", 1);
+    }
+    inline void WowLoad(MaterialTable& t)
+    {
+        reinterpret_cast<off::WowClientDB_Common_LiquidMaterialRec::LoadFn>(off::WowClientDB_Common_LiquidMaterialRec::Load)(&t.db, nullptr, "test", 1);
+    }
+    inline void NativeLoad(TypeTable& t) { wxl_db2::native::WowClientDB_Common_LiquidTypeRec_Load(&t.db, nullptr, "test", 1); }
+    inline void NativeLoad(MaterialTable& t) { wxl_db2::native::WowClientDB_Common_LiquidMaterialRec_Load(&t.db, nullptr, "test", 1); }
+
+    /// Wow.exe's own GetRecord on a table (called on its IDatabase part, as the client calls it).
+    inline const void* WowGetRecord(TypeTable& t, int32_t id)
+    {
+        auto* part = static_cast<wxl_db2::gen::IDatabase_LiquidTypeRec*>(&t.db);
+        return reinterpret_cast<off::WowClientDB_LiquidTypeRec::GetRecordFn>(off::WowClientDB_LiquidTypeRec::GetRecord)(part, nullptr, id);
+    }
+
+    /// The string fields of a record type: compared as offsets into each table's string block.
+    template <class Rec>
+    bool IsString(size_t at);
+    template <>
+    inline bool IsString<wxl_db2::gen::LiquidTypeRec>(size_t at)
+    {
+        return at == offsetof(wxl_db2::gen::LiquidTypeRec, m_name) ||
+               (at >= offsetof(wxl_db2::gen::LiquidTypeRec, m_texture) && at < offsetof(wxl_db2::gen::LiquidTypeRec, m_color));
+    }
+    template <>
+    inline bool IsString<wxl_db2::gen::LiquidMaterialRec>(size_t) { return false; }
+
+    /// Two loads of one file the same: state, every record (strings at the same offsets), the index, `strings` bytes.
+    template <class T>
+    bool Same(const T& a, const T& b, size_t stringBytes, std::string& why)
+    {
+        using Rec = std::remove_pointer_t<decltype(a.db.m_records)>;
+        if (a.db.m_loaded != b.db.m_loaded || a.db.m_numRecords != b.db.m_numRecords || a.db.m_minID != b.db.m_minID ||
+            a.db.m_maxID != b.db.m_maxID)
+            return why = "table state differs", false;
+        if (!a.db.m_loaded)
+            return true;
+        if (std::memcmp(a.db.m_strings, b.db.m_strings, stringBytes))
+            return why = "string blocks differ", false;
+        for (int32_t r = 0; r < a.db.m_numRecords; ++r)
+        {
+            const auto* x = reinterpret_cast<const uint8_t*>(&a.db.m_records[r]);
+            const auto* y = reinterpret_cast<const uint8_t*>(&b.db.m_records[r]);
+            for (size_t at = 0; at < sizeof(Rec); at += 4)
+            {
+                uint32_t u, v;
+                std::memcpy(&u, x + at, 4), std::memcpy(&v, y + at, 4);
+                if (IsString<Rec>(at))
+                    u -= static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a.db.m_strings)),
+                    v -= static_cast<uint32_t>(reinterpret_cast<uintptr_t>(b.db.m_strings));
+                if (u != v)
+                    return why = "record " + std::to_string(r) + " differs at +" + std::to_string(at), false;
+            }
+        }
+        for (int32_t i = 0; i <= a.db.m_maxID - a.db.m_minID; ++i)
+        {
+            const auto ia = a.db.m_recordsById[i] ? a.db.m_recordsById[i] - a.db.m_records : -1;
+            const auto ib = b.db.m_recordsById[i] ? b.db.m_recordsById[i] - b.db.m_records : -1;
+            if (ia != ib)
+                return why = "index differs at id " + std::to_string(a.db.m_minID + i), false;
+        }
+        return true;
+    }
+
+    /// The string block size a .dbc declares.
+    inline uint32_t DbcStrings(const std::vector<uint8_t>& dbc)
+    {
+        uint32_t s = 0;
+        if (dbc.size() >= 20)
+            std::memcpy(&s, dbc.data() + 16, 4);
+        return s;
+    }
+}

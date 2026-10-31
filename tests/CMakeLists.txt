@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ctest: the replaced table loads beside Wow.exe's own (skipped without $WXL_WOW_EXE), retail files against an
+# independent reader (corpus, skipped without its folders), and the committed bindings against their definitions.
+
+file(GLOB WXL_DB2_GEN CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/gen/*.gen.cpp")
+set(WXL_DB2_STOCK_DBC "$ENV{WXL_DB2_STOCK_DBC}" CACHE PATH "A folder of the client's LiquidType/LiquidMaterial .dbc copies")
+set(WXL_DB2_DIR "$ENV{WXL_DB2_DIR}" CACHE PATH "A folder holding dbfilesclient\\ of a newer client")
+set(WXL_DB2_ORACLE "$ENV{WXL_DB2_ORACLE}" CACHE PATH "The independent reader's dump of the retail liquid tables")
+set(WXL_DBD_DIR "$ENV{WXL_DBD_DIR}" CACHE PATH "The table definitions (.dbd) the bindings were written from")
+
+wxl_add_stock_test(wxl-db2-liquid-stock SOURCES LiquidStockTest.cpp ${WXL_DB2_GEN} LINK wxl-db2-tables)
+target_include_directories(wxl-db2-liquid-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-liquid-stock PROPERTIES ENVIRONMENT "WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
+
+wxl_add_stock_test(wxl-db2-liquid-bindings SOURCES LiquidBindingsTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-liquid-bindings PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-liquid-bindings PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_DIR=${WXL_DB2_DIR};WXL_DB2_ORACLE=${WXL_DB2_ORACLE};WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
+
+find_program(WXL_LUAJIT NAMES luajit luajit-2.1)
+if(WXL_LUAJIT)
+    add_test(NAME wxl-db2-bindings COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/bindings/check.lua" "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(wxl-db2-bindings PROPERTIES SKIP_RETURN_CODE 77
+        ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_DB2_DIR=${WXL_DB2_DIR}")
+endif()

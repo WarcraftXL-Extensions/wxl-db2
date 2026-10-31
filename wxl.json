@@ -1,6 +1,8 @@
 {
   "manifest": 1,
 
+  "permissions": { "low_level": true },
+
   "extension": {
     "id": "wxl-db2",
     "version": "1.0.0",

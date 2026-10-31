@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The extension's entry: publishes its services and starts the per-frame light refresh.
+// The extension's entry: the native table loads, its services and the per-frame light refresh.
 
+#include "Db2Settings.settings.hpp"
+#include "native/Install.hpp"
 #include "schemas/light/LightStore.hpp"
 #include "services/Services.hpp"
 
@@ -10,8 +12,12 @@ using namespace wxl;
 
 class Db2 : public Extension
 {
+    Settings<Db2Settings> m_settings;
+
     void OnStart() override
     {
+        m_settings.Start();
+        wxl_db2::InstallNative(m_settings.Values());
         wxl_db2::PublishDb2();
         wxl_db2::PublishFdid();
         wxl_db2::PublishLight();

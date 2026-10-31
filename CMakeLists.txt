@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.20)
-project(wxl-db2 LANGUAGES CXX)
+project(wxl-db2 VERSION 1.0.0 LANGUAGES CXX)
 
 find_package(WarcraftXL 1.3 CONFIG REQUIRED)
 
@@ -8,21 +8,56 @@ find_package(WarcraftXL 1.3 CONFIG REQUIRED)
 file(GLOB WXL_DB2_DECODE_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/decode/*.cpp")
 list(APPEND WXL_DB2_DECODE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/table/Db2Table.cpp")
 add_library(wxl-db2-decode STATIC ${WXL_DB2_DECODE_SRC})
-target_include_directories(wxl-db2-decode PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(wxl-db2-decode PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>"
+                                                 "$<INSTALL_INTERFACE:include/wxl-db2>")
 set_target_properties(wxl-db2-decode PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# The client's tables loaded natively: the bindings, the decoder into the client's records and the replaced loads
+# (the extension installs them; the package lets a stock-image harness call them).
+file(GLOB WXL_DB2_TABLES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/tables/*.cpp"
+                                               "${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp")
+list(FILTER WXL_DB2_TABLES_SRC EXCLUDE REGEX "/Install.cpp$")
+add_library(wxl-db2-tables STATIC ${WXL_DB2_TABLES_SRC})
+target_link_libraries(wxl-db2-tables PUBLIC wxl-db2-decode WarcraftXL::game)
+set_target_properties(wxl-db2-tables PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 file(GLOB_RECURSE WXL_DB2_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-list(REMOVE_ITEM WXL_DB2_SRC ${WXL_DB2_DECODE_SRC})
+# The generated baselines are what the native copies started from and are tested against: not in the DLL.
+list(FILTER WXL_DB2_SRC EXCLUDE REGEX "/src/gen/")
+list(REMOVE_ITEM WXL_DB2_SRC ${WXL_DB2_DECODE_SRC} ${WXL_DB2_TABLES_SRC})
 wxl_add_extension(wxl-db2
     SOURCES ${WXL_DB2_SRC}
     MANIFEST wxl.json
-    LINK WarcraftXL::game wxl-db2-decode)
+    SETTINGS src/Db2Settings.hpp
+    LINK WarcraftXL::game wxl-db2-tables)
+target_include_directories(wxl-db2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+# find_package(wxl-db2-tables): the two libraries and the headers a harness names.
+include(CMakePackageConfigHelpers)
+set_target_properties(wxl-db2-decode PROPERTIES EXPORT_NAME decode)
+set_target_properties(wxl-db2-tables PROPERTIES EXPORT_NAME tables)
+install(TARGETS wxl-db2-decode wxl-db2-tables EXPORT wxl-db2-tables ARCHIVE DESTINATION lib)
+install(FILES src/tables/Binding.hpp src/tables/NativeTable.hpp src/tables/LiquidTables.hpp src/tables/StockFiles.hpp
+        DESTINATION include/wxl-db2/tables)
+install(EXPORT wxl-db2-tables NAMESPACE wxl-db2:: DESTINATION lib/cmake/wxl-db2-tables FILE wxl-db2-tablesTargets.cmake)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfig.cmake"
+     "include(CMakeFindDependencyMacro)\nfind_dependency(WarcraftXL 1.3 CONFIG)\n"
+     "include(\"\${CMAKE_CURRENT_LIST_DIR}/wxl-db2-tablesTargets.cmake\")\n")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfigVersion.cmake"
+                                 COMPATIBILITY SameMajorVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfig.cmake"
+              "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfigVersion.cmake"
+        DESTINATION lib/cmake/wxl-db2-tables)
 
 enable_testing()
 wxl_add_load_test(wxl-db2)
+wxl_add_baseline_check(wxl-db2 SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 wxl_add_unit_test(wxl-db2-decode-test SOURCES tests/DecodeTest.cpp LINK wxl-db2-decode)
 wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-decode)
@@ -30,3 +65,4 @@ wxl_add_abi_lock(wxl-db2-abi
     LOCK abi.lock
     INCLUDE src
     HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h)
+add_subdirectory(tests)

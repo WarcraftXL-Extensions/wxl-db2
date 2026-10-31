@@ -66,6 +66,14 @@ namespace wxl_db2
     public:
         BitReader(const uint8_t* data, size_t bytes) : m_data(data), m_bits(bytes * 8) {}
 
+        /// Moves to bit `bit` of the record; false past its end.
+        bool SeekBit(size_t bit)
+        {
+            if (bit > m_bits) return false;
+            m_bit = bit;
+            return true;
+        }
+
         bool Read(uint32_t count, uint64_t& out)
         {
             if (count > 64 || m_bit > m_bits || count > m_bits - m_bit) return false;
