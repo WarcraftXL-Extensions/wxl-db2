@@ -16,10 +16,13 @@
 ## ✨ What it does
 
 wxl-db2 is a [WarcraftXL](https://github.com/WarcraftXL/wxl-core) extension that reads the data
-tables (`.db2` files) of newer clients and answers other extensions' questions from them. On its own
-it changes nothing you see in game: it is what other extensions build on when they show content made
-for newer clients.
+tables (`.db2` files) of newer clients: some of the client's own tables load from them directly, and
+other extensions' questions are answered from the rest.
 
+- **The client's liquid tables.** When your data holds `DBFilesClient\LiquidType.db2` and
+  `DBFilesClient\LiquidMaterial.db2`, the client's liquid types and materials load from them, so the
+  water, lava and slime of newer maps have their own types. Without them the client's own tables load
+  as always.
 - **Asset numbers to file names.** Newer content names its textures and models by number; wxl-db2
   turns that number into the file's path.
 - **Lighting.** The light, sky and fog colours at a place and time of day, worked out from the
@@ -29,8 +32,8 @@ for newer clients.
   which extra models are worn, and the customization options a character offers.
 - **Any other table.** An extension can describe a table of its own and read its rows by field name.
 
-Nothing is converted or written to disk: the tables are read from the client's files when first
-needed.
+Nothing is converted or written to disk: the tables are read from the client's files, the liquid
+tables at start, the others when first needed.
 
 ## 📦 Install
 
@@ -53,7 +56,11 @@ World of Warcraft\
 
 ## ⚙️ Settings
 
-wxl-db2 has no settings.
+| Setting | Default | What it does |
+|---|---|---|
+| `NativeTables` | on | The liquid tables read from `.db2` files when your data holds them. Off: the client's own tables, untouched. |
+
+A change takes effect on the next launch.
 
 ## 🛠️ For developers
 
@@ -117,6 +124,11 @@ src/
 tests/               the decoder and string tests
 ```
 
+The liquid tables' loads are also installed as a static library with a CMake package:
+`find_package(wxl-db2-tables CONFIG)` gives `wxl-db2::tables`; `tables/LiquidTables.hpp` loads a client
+table object, `tables/StockFiles.hpp` serves the client's file reads from folders in a test that lays the
+stock `Wow.exe` (the SDK's stock test kit).
+
 ## ⚡ Build from source
 
 An x86 (Win32) DLL, against an installed [WarcraftXL SDK](https://github.com/WarcraftXL/wxl-sdk) 1.3
@@ -138,6 +150,12 @@ The tests, declared in the root `CMakeLists.txt`:
 - `wxl-db2-load` loads the DLL in the SDK's fake host and checks what it publishes;
 - `wxl-db2-decode-test` decodes WDC5 and WDC3 tables built in memory and checks the lookups;
 - `wxl-db2-string-test` reads the string fields of tables built in memory;
+- `wxl-db2-liquid-stock` runs the liquid tables' loads beside the stock `Wow.exe`'s own (`WXL_WOW_EXE`):
+  the client's `.dbc` files give the same tables byte for byte, made-up `.db2` files fill every field;
+- `wxl-db2-liquid-bindings` loads a newer client's liquid tables (`WXL_DB2_DIR`) and compares each row
+  with another reader's dump (`WXL_DB2_ORACLE`); `wxl-db2-bindings` checks the committed bindings
+  against the table definitions (`WXL_DBD_DIR`). Both are skipped without those folders;
+- `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
   clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.
 
