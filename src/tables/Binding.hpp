@@ -9,14 +9,19 @@
 
 namespace wxl_db2::tables
 {
-    /// What a bound field holds: the row's id, a 32-bit value, or a string the client keeps a pointer to.
+    /// What a bound field holds: the row's id, a 32-bit value, a string the client keeps a pointer to, or the
+    /// path of a FileDataID column (a string, its name given by the content packs' listfiles).
     enum class Kind : uint8_t
     {
         Id,
         Int,
         Float,
         String,
+        FileName,
     };
+
+    /// Whether a field of this kind is a pointer into the table's string block.
+    constexpr bool IsText(Kind kind) { return kind == Kind::String || kind == Kind::FileName; }
 
     /// How a column's stored bits become the field's 32 bits.
     enum class Cast : uint8_t
@@ -45,6 +50,15 @@ namespace wxl_db2::tables
         const char* member;
     };
 
+    /// A FileDataID column whose field holds a path: the id's canonical name (else "fdid\<id>.<extension>"),
+    /// relative to `folder` when the client puts that folder in front of the field and the name lies in it.
+    struct FileColumn
+    {
+        uint16_t offset;
+        const char* extension;
+        const char* folder;   // empty: the whole name
+    };
+
     struct TableBinding
     {
         const char* table;
@@ -54,5 +68,6 @@ namespace wxl_db2::tables
         std::span<const uint16_t> shapes;
         std::span<const Bound> bound;
         std::span<const Untranslated> untranslated;
+        std::span<const FileColumn> files;
     };
 }

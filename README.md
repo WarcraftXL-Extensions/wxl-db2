@@ -24,6 +24,11 @@ other extensions' questions are answered from the rest.
   own, so the water, lava and slime of newer maps have their own types. Every type the client's own
   tables already have stays exactly as they load it. Without the `.db2` files the client's own tables
   load as always.
+- **The client's ground effect tables.** When your data holds `DBFilesClient\GroundEffectTexture.db2`
+  and `DBFilesClient\GroundEffectDoodad.db2`, the ground effects (the grass, flowers and pebbles a
+  terrain texture scatters) and the doodads they add load beside the client's own, so newer maps'
+  textures find theirs. A doodad's model, named by number in the `.db2`, gets its file's path from the
+  listfiles below (a model no listfile names yet keeps the name `fdid\<number>.m2`).
 - **Asset numbers to file names.** Newer content names its textures and models by number; wxl-db2
   turns that number into the file's path, from the listfiles your content packs carry
   (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`). One index serves every extension.
@@ -35,7 +40,7 @@ other extensions' questions are answered from the rest.
 - **Any other table.** An extension can describe a table of its own and read its rows by field name.
 
 Nothing is converted or written to disk: the tables are read from the client's files, the liquid
-tables at start, the others when first needed.
+and ground effect tables at start, the others when first needed.
 
 ## 📦 Install
 
@@ -60,7 +65,7 @@ World of Warcraft\
 
 | Setting | Default | What it does |
 |---|---|---|
-| `NativeTables` | on | The liquid types and materials `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables, untouched. |
+| `NativeTables` | on | The liquid types and materials, ground effects and their doodads `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables, untouched. |
 
 A change takes effect on the next launch.
 

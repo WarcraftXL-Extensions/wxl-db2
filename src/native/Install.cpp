@@ -16,6 +16,8 @@ namespace wxl_db2
     {
         wxl::Hook<decltype(&native::WowClientDB_Common_LiquidTypeRec_Load)> g_liquidType;
         wxl::Hook<decltype(&native::WowClientDB_Common_LiquidMaterialRec_Load)> g_liquidMaterial;
+        wxl::Hook<decltype(&native::WowClientDB_Common_GroundEffectTextureRec_Load)> g_groundTexture;
+        wxl::Hook<decltype(&native::WowClientDB_Common_GroundEffectDoodadRec_Load)> g_groundDoodad;
 
         void LogLoad(bool warning, const char* text)
         {
@@ -44,5 +46,9 @@ namespace wxl_db2
                 &native::WowClientDB_Common_LiquidTypeRec_Load);
         Replace(g_liquidMaterial, "WowClientDB_Common<LiquidMaterialRec>::Load", off::WowClientDB_Common_LiquidMaterialRec::Load,
                 &native::WowClientDB_Common_LiquidMaterialRec_Load);
+        Replace(g_groundTexture, "WowClientDB_Common<GroundEffectTextureRec>::Load",
+                off::WowClientDB_Common_GroundEffectTextureRec::Load, &native::WowClientDB_Common_GroundEffectTextureRec_Load);
+        Replace(g_groundDoodad, "WowClientDB_Common<GroundEffectDoodadRec>::Load",
+                off::WowClientDB_Common_GroundEffectDoodadRec::Load, &native::WowClientDB_Common_GroundEffectDoodadRec_Load);
     }
 }

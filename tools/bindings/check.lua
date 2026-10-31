@@ -10,7 +10,7 @@ if not dbd or dbd == "" or not db2 or db2 == "" then
 end
 local lua = arg[-1] or "luajit"
 local failed = 0
-for _, t in ipairs({ "LiquidType", "LiquidMaterial" }) do
+for _, t in ipairs({ "LiquidType", "LiquidMaterial", "GroundEffectTexture", "GroundEffectDoodad" }) do
     local cmd = string.format('"%s" "%s/tools/bindings/bind.lua" --map "%s/tools/bindings/maps/%s.lua" --dbd "%s" ' ..
                               '--db2 "%s/dbfilesclient/%s.db2" --types "%s/src/gen/Types.gen.hpp" --out "%s/src/tables/gen/%sBinding.gen.hpp" --check',
                               lua, root, root, t, dbd, db2, t:lower(), root, root, t)
