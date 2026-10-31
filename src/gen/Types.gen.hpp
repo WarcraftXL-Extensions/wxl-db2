@@ -16,6 +16,14 @@ namespace wxl_db2::gen
         struct StreamRecord;
     }
 
+    struct GroundEffectDoodadRec;
+
+    struct GroundEffectTextureRec;
+
+    struct IDatabase_GroundEffectDoodadRec;
+
+    struct IDatabase_GroundEffectTextureRec;
+
     struct IDatabase_LiquidMaterialRec;
 
     struct IDatabase_LiquidTypeRec;
@@ -41,15 +49,49 @@ namespace wxl_db2::gen
         struct ARCHIVEREC;
     }
 
+    struct WowClientDB_GroundEffectDoodadRec;
+
+    struct WowClientDB_GroundEffectTextureRec;
+
     struct WowClientDB_LiquidMaterialRec;
 
     struct WowClientDB_LiquidTypeRec;
 
     struct WowClientDB_Base;
 
+    struct WowClientDB_Common_GroundEffectDoodadRec;
+
+    struct WowClientDB_Common_GroundEffectTextureRec;
+
     struct WowClientDB_Common_LiquidMaterialRec;
 
     struct WowClientDB_Common_LiquidTypeRec;
+
+    struct GroundEffectDoodadRec
+    {
+        int32_t m_id; // 0x000
+        const char * m_doodadpath; // 0x004
+        int32_t m_flags; // 0x008
+    };
+
+    struct GroundEffectTextureRec
+    {
+        int32_t m_id; // 0x000
+        int32_t m_doodadID[4]; // 0x004
+        int32_t m_doodadWeight[4]; // 0x014
+        int32_t m_density; // 0x024
+        int32_t m_sound; // 0x028
+    };
+
+    struct IDatabase_GroundEffectDoodadRec
+    {
+        void* const* vftable; // 0x000
+    };
+
+    struct IDatabase_GroundEffectTextureRec
+    {
+        void* const* vftable; // 0x000
+    };
 
     struct IDatabase_LiquidMaterialRec
     {
@@ -129,6 +171,26 @@ namespace wxl_db2::gen
         const char * m_strings; // 0x014
     };
 
+    struct WowClientDB_Common_GroundEffectDoodadRec : WowClientDB_Base
+    {
+    };
+
+    struct WowClientDB_GroundEffectDoodadRec : WowClientDB_Common_GroundEffectDoodadRec, IDatabase_GroundEffectDoodadRec
+    {
+        GroundEffectDoodadRec * m_records; // 0x01C
+        GroundEffectDoodadRec ** m_recordsById; // 0x020
+    };
+
+    struct WowClientDB_Common_GroundEffectTextureRec : WowClientDB_Base
+    {
+    };
+
+    struct WowClientDB_GroundEffectTextureRec : WowClientDB_Common_GroundEffectTextureRec, IDatabase_GroundEffectTextureRec
+    {
+        GroundEffectTextureRec * m_records; // 0x01C
+        GroundEffectTextureRec ** m_recordsById; // 0x020
+    };
+
     struct WowClientDB_Common_LiquidMaterialRec : WowClientDB_Base
     {
     };
@@ -149,6 +211,20 @@ namespace wxl_db2::gen
         LiquidTypeRec ** m_recordsById; // 0x020
     };
 
+    static_assert(offsetof(GroundEffectDoodadRec, m_id) == 0x0);
+    static_assert(offsetof(GroundEffectDoodadRec, m_doodadpath) == 0x4);
+    static_assert(offsetof(GroundEffectDoodadRec, m_flags) == 0x8);
+    static_assert(sizeof(GroundEffectDoodadRec) == 0xC);
+    static_assert(offsetof(GroundEffectTextureRec, m_id) == 0x0);
+    static_assert(offsetof(GroundEffectTextureRec, m_doodadID) == 0x4);
+    static_assert(offsetof(GroundEffectTextureRec, m_doodadWeight) == 0x14);
+    static_assert(offsetof(GroundEffectTextureRec, m_density) == 0x24);
+    static_assert(offsetof(GroundEffectTextureRec, m_sound) == 0x28);
+    static_assert(sizeof(GroundEffectTextureRec) == 0x2C);
+    static_assert(offsetof(IDatabase_GroundEffectDoodadRec, vftable) == 0x0);
+    static_assert(sizeof(IDatabase_GroundEffectDoodadRec) == 0x4);
+    static_assert(offsetof(IDatabase_GroundEffectTextureRec, vftable) == 0x0);
+    static_assert(sizeof(IDatabase_GroundEffectTextureRec) == 0x4);
     static_assert(offsetof(IDatabase_LiquidMaterialRec, vftable) == 0x0);
     static_assert(sizeof(IDatabase_LiquidMaterialRec) == 0x4);
     static_assert(offsetof(IDatabase_LiquidTypeRec, vftable) == 0x0);
@@ -203,6 +279,14 @@ namespace wxl_db2::gen
     static_assert(offsetof(WowClientDB_Base, m_minID) == 0x10);
     static_assert(offsetof(WowClientDB_Base, m_strings) == 0x14);
     static_assert(sizeof(WowClientDB_Base) == 0x18);
+    static_assert(sizeof(WowClientDB_Common_GroundEffectDoodadRec) == 0x18);
+    static_assert(offsetof(WowClientDB_GroundEffectDoodadRec, m_records) == 0x1C);
+    static_assert(offsetof(WowClientDB_GroundEffectDoodadRec, m_recordsById) == 0x20);
+    static_assert(sizeof(WowClientDB_GroundEffectDoodadRec) == 0x24);
+    static_assert(sizeof(WowClientDB_Common_GroundEffectTextureRec) == 0x18);
+    static_assert(offsetof(WowClientDB_GroundEffectTextureRec, m_records) == 0x1C);
+    static_assert(offsetof(WowClientDB_GroundEffectTextureRec, m_recordsById) == 0x20);
+    static_assert(sizeof(WowClientDB_GroundEffectTextureRec) == 0x24);
     static_assert(sizeof(WowClientDB_Common_LiquidMaterialRec) == 0x18);
     static_assert(offsetof(WowClientDB_LiquidMaterialRec, m_records) == 0x1C);
     static_assert(offsetof(WowClientDB_LiquidMaterialRec, m_recordsById) == 0x20);

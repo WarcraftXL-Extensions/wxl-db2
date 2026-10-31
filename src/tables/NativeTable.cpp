@@ -2,6 +2,7 @@
 // The retail DB2 read once, its bound columns decoded into the client's records, its index and its strings.
 
 #include "tables/NativeTable.hpp"
+#include "tables/TableTexts.hpp"
 #include "tables/Sections.hpp"
 
 #include "decode/ByteCursor.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -63,43 +65,6 @@ namespace wxl_db2::tables
             }
             io::FileClose(handle);
             return bytes;
-        }
-
-        /// Every bound string packed once into one block shaped as the client's: "" first, each text once. With a
-        /// `prefix` (the client's own block), the block starts with its bytes unchanged and the texts follow them.
-        bool PackStrings(uint8_t* records, uint32_t rows, const TableBinding& binding, const char* file, int32_t line,
-                         ClientTable const& table, Report& report, const char* prefix = nullptr, size_t prefixBytes = 0)
-        {
-            std::unordered_map<std::string_view, uint32_t> at;
-            // An empty text points at the client's own leading "" when its block has one.
-            const size_t empty = prefixBytes && !prefix[0] ? 0 : prefixBytes;
-            size_t bytes = empty == prefixBytes ? prefixBytes + 1 : prefixBytes;
-            for (uint32_t r = 0; r < rows; ++r)
-                for (const Bound& b : binding.bound)
-                    if (b.kind == Kind::String)
-                    {
-                        const char* text = *reinterpret_cast<const char**>(records + size_t(r) * binding.recordSize + b.offset);
-                        if (*text && at.emplace(text, uint32_t(bytes)).second)
-                            bytes += std::strlen(text) + 1;
-                    }
-            char* block = static_cast<char*>(Alloc(bytes, file, line));
-            if (!block)
-                return false;
-            if (prefixBytes)
-                std::memcpy(block, prefix, prefixBytes);
-            block[empty] = 0;
-            for (const auto& [text, offset] : at)
-                std::memcpy(block + offset, text.data(), text.size() + 1);
-            for (uint32_t r = 0; r < rows; ++r)
-                for (const Bound& b : binding.bound)
-                    if (b.kind == Kind::String)
-                    {
-                        auto& slot = *reinterpret_cast<const char**>(records + size_t(r) * binding.recordSize + b.offset);
-                        slot = *slot ? block + at.find(slot)->second : block + empty;
-                    }
-            *table.strings = block;
-            report.stringBytes = bytes;
-            return true;
         }
     }
 
@@ -176,6 +141,7 @@ namespace wxl_db2::tables
             report.outcome = Outcome::Refused;
             report.fileBytes = size;
             uint8_t* records = nullptr;
+            std::deque<std::string> texts;   // FileDataID columns' paths, until the strings are packed
             const bool ok = [&] {
                 if (!bytes)
                     return Fail(report, "the file cannot be read whole");
@@ -243,7 +209,14 @@ namespace wxl_db2::tables
                                 if (b.kind == Kind::Id || b.field != field)
                                     continue;
                                 const uint32_t raw = values[b.element];
-                                if (b.kind == Kind::String)
+                                if (b.kind == Kind::FileName)
+                                {
+                                    bool named = false;
+                                    const char* text = FileNameOf(FileOf(binding, b.offset), raw, texts, named);
+                                    std::memcpy(rec + b.offset, &text, sizeof text);
+                                    report.unnamed += raw && !named;
+                                }
+                                else if (b.kind == Kind::String)
                                 {
                                     const char* text = decoder.String(s, r, field, b.element, raw);
                                     if (!text)
@@ -322,7 +295,7 @@ namespace wxl_db2::tables
                 std::memcpy(joined + size_t(binding.recordSize) * stock.rows, records, size_t(binding.recordSize) * added);
                 for (uint32_t r = 0; r < stock.rows; ++r)
                     for (const Bound& b : binding.bound)
-                        if (b.kind == Kind::String)
+                        if (IsText(b.kind))
                         {
                             auto& slot = *reinterpret_cast<const char**>(joined + size_t(r) * binding.recordSize + b.offset);
                             slot = *table.strings + (slot - before);
@@ -412,6 +385,8 @@ namespace wxl_db2::tables
                 for (size_t u = 0; u < binding.untranslated.size() && u < 8 && n > 0 && size_t(n) < sizeof text; ++u)
                     n += std::snprintf(text + n, sizeof text - n, "%s %s not carried in %u rows", u ? "," : ";",
                                        binding.untranslated[u].column, report.untranslated[u]);
+                if (!binding.files.empty() && n > 0 && size_t(n) < sizeof text)
+                    n += std::snprintf(text + n, sizeof text - n, "; %u file ids no listfile names yet", report.unnamed);
                 g_log(false, text);
             }
             return report.outcome = Outcome::Loaded;

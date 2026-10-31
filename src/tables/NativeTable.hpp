@@ -43,6 +43,7 @@ namespace wxl_db2::tables
         uint32_t encryptedSections = 0;  // sections under a key
         uint32_t encryptedSkipped = 0;   // their rows left out: no key, the records are zero
         uint32_t untranslated[8] = {};   // per Untranslated column: rows holding a non-zero id
+        uint32_t unnamed = 0;            // FileDataIDs no content pack names when the table loads (fallback names)
         size_t fileBytes = 0;
         size_t recordBytes = 0;
         size_t byIdBytes = 0;

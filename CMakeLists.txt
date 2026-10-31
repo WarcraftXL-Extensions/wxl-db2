@@ -22,7 +22,7 @@ file(GLOB WXL_DB2_TABLES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/
                                                "${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp")
 list(FILTER WXL_DB2_TABLES_SRC EXCLUDE REGEX "/Install.cpp$")
 add_library(wxl-db2-tables STATIC ${WXL_DB2_TABLES_SRC})
-target_link_libraries(wxl-db2-tables PUBLIC wxl-db2-decode WarcraftXL::game)
+target_link_libraries(wxl-db2-tables PUBLIC wxl-db2-decode wxl-db2-names WarcraftXL::game)
 set_target_properties(wxl-db2-tables PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
@@ -60,7 +60,8 @@ set_target_properties(wxl-db2-names PROPERTIES EXPORT_NAME names)
 install(TARGETS wxl-db2-decode wxl-db2-tables wxl-db2-names EXPORT wxl-db2-tables ARCHIVE DESTINATION lib)
 install(FILES src/names/FdidTable.hpp DESTINATION include/wxl-db2/names)
 install(FILES src/api/FdidApi.h src/api/Fdid.hpp DESTINATION include/wxl-db2/api)
-install(FILES src/tables/Binding.hpp src/tables/NativeTable.hpp src/tables/LiquidTables.hpp src/tables/StockFiles.hpp
+install(FILES src/tables/Binding.hpp src/tables/NativeTable.hpp src/tables/LiquidTables.hpp src/tables/GroundEffectTables.hpp
+              src/tables/StockFiles.hpp
         DESTINATION include/wxl-db2/tables)
 install(EXPORT wxl-db2-tables NAMESPACE wxl-db2:: DESTINATION lib/cmake/wxl-db2-tables FILE wxl-db2-tablesTargets.cmake)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfig.cmake"

@@ -29,3 +29,15 @@ wxl_add_unit_test(wxl-db2-fdid-packs SOURCES FdidPacksTest.cpp INCLUDE "${PROJEC
 # The wxl.fdid table on the stock image: the packs' lookup order, the fallback name, the version 2 names.
 wxl_add_stock_test(wxl-db2-fdid-service SOURCES FdidServiceTest.cpp LINK wxl-db2-names)
 target_include_directories(wxl-db2-fdid-service PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+# The ground effect tables beside Wow.exe's own load (WXL_DB2_GROUND_DBC: the client's .dbc copies), and retail
+# files against the independent reader (WXL_DB2_DIR, WXL_DB2_ORACLE; skipped without).
+set(WXL_DB2_GROUND_DBC "$ENV{WXL_DB2_GROUND_DBC}" CACHE PATH "A folder of the client's GroundEffectTexture/Doodad .dbc copies")
+wxl_add_stock_test(wxl-db2-ground-stock SOURCES GroundStockTest.cpp ${WXL_DB2_GEN} LINK wxl-db2-tables)
+target_include_directories(wxl-db2-ground-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-ground-stock PROPERTIES ENVIRONMENT "WXL_DB2_GROUND_DBC=${WXL_DB2_GROUND_DBC}")
+set(WXL_DB2_PACK "$ENV{WXL_DB2_PACK}" CACHE PATH "A content pack folder holding DBFilesClient\\ (its converted .dbc files)")
+wxl_add_stock_test(wxl-db2-ground-bindings SOURCES GroundBindingsTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-ground-bindings PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-ground-bindings PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_DIR=${WXL_DB2_DIR};WXL_DB2_ORACLE=${WXL_DB2_ORACLE};WXL_DB2_GROUND_DBC=${WXL_DB2_GROUND_DBC};WXL_DB2_PACK=${WXL_DB2_PACK}")

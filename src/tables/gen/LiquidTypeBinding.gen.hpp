@@ -79,6 +79,6 @@ namespace wxl_db2::bindings
 
     inline constexpr TableBinding kLiquidType = {
         "LiquidType", "DBFilesClient\\LiquidType.db2", 0xD1ECEEC9, 0xB4,
-        kLiquidTypeShapes, kLiquidTypeBound, kLiquidTypeUntranslated,
+        kLiquidTypeShapes, kLiquidTypeBound, kLiquidTypeUntranslated, {},
     };
 }

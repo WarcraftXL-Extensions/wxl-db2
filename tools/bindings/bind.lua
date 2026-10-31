@@ -8,7 +8,8 @@
 -- A record field takes the column of its name by rule (`MaxDarkenDepth` fills `m_maxDarkenDepth`), or the map's
 -- name; arrays bind element by element up to the shorter. A record field without a column, or whose column the
 -- map marks as meaning something else in the client, keeps the record constructor's value; a column no field
--- takes is never decoded. Both are listed in the output.
+-- takes is never decoded. Both are listed in the output. A FileDataID column the map names in `files` fills a
+-- path field with the id's canonical name (its extension, and the folder the client puts in front of the field).
 
 local here = (arg[0]:match("^(.*)[/\\]") or ".")
 package.path = here .. "/?.lua;" .. package.path
@@ -76,7 +77,7 @@ local function cast(f)
     return "Copy"
 end
 
-local bound, untranslated, unread, filled = {}, {}, {}, {}
+local bound, untranslated, unread, filled, files = {}, {}, {}, {}, {}
 local idField = map.id or "m_id"
 if byField[idField] then
     bound[#bound + 1] = { offset = byField[idField].offset, kind = "Id", field = 0, element = 0, cast = "Copy",
@@ -85,10 +86,20 @@ if byField[idField] then
 end
 for _, f in ipairs(physical) do
     if f.id then goto continue end
-    local name = (map.names or {})[f.name] or ruleName(f.name)
+    local file = (map.files or {})[f.name]
+    local name = file and file.field or (map.names or {})[f.name] or ruleName(f.name)
     local target = byField[name]
     local why = (map.untranslated or {})[f.name]
-    if why and target then
+    if file then
+        if not target or target.type ~= "string" or f.type ~= "int" or f.count ~= 1 then
+            error(string.format("bind: %s is not one id column filling the path %s::%s", f.name, record.name, name))
+        end
+        bound[#bound + 1] = { offset = target.offset, kind = "FileName", field = f.index, element = 0, cast = "Copy",
+                              what = string.format("%s <- the name of %s", name, f.name) }
+        files[#files + 1] = { offset = target.offset, extension = file.extension, folder = file.folder or "",
+                              what = name .. " <- " .. f.name }
+        filled[name] = { [0] = true }
+    elseif why and target then
         untranslated[#untranslated + 1] = { offset = target.offset, field = f.index, column = f.name, rec = name, why = why }
     elseif not target then
         unread[#unread + 1] = { column = f.name, from = 0, to = f.count, why = "no field in " .. record.name }
@@ -163,6 +174,15 @@ if #untranslated > 0 then
     w("    };")
     w("")
 end
+if #files > 0 then
+    w("    // FileDataID columns filling a path: the fallback name's extension, the folder the client puts in front.")
+    w("    inline constexpr FileColumn k%sFiles[] = {", N)
+    for _, f in ipairs(files) do
+        w('        {0x%03X, "%s", "%s"}, // %s', f.offset, f.extension, (f.folder:gsub("\\", "\\\\")), f.what)
+    end
+    w("    };")
+    w("")
+end
 w("    // Record fields no column fills (the constructor's value):%s", #unbound == 0 and " none" or "")
 for _, u in ipairs(unbound) do w("    //   0x%03X %s", u.offset, u.what) end
 w("    // Columns never decoded:%s", #unread == 0 and " none" or "")
@@ -174,7 +194,8 @@ for _, u in ipairs(unread) do w("    //   %s%s: %s", u.column, span(u), u.why) e
 w("")
 w("    inline constexpr TableBinding k%s = {", N)
 w('        "%s", "%s", 0x%08X, 0x%X,', N, (map.file:gsub("\\", "\\\\")), layout, record.size)
-w("        k%sShapes, k%sBound, %s,", N, N, #untranslated > 0 and ("k" .. N .. "Untranslated") or "{}")
+w("        k%sShapes, k%sBound, %s, %s,", N, N, #untranslated > 0 and ("k" .. N .. "Untranslated") or "{}",
+  #files > 0 and ("k" .. N .. "Files") or "{}")
 w("    };")
 w("}")
 local text = table.concat(out, "\n") .. "\n"

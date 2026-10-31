@@ -24,6 +24,6 @@ namespace wxl_db2::bindings
 
     inline constexpr TableBinding kLiquidMaterial = {
         "LiquidMaterial", "DBFilesClient\\LiquidMaterial.db2", 0x98E5D7AA, 0xC,
-        kLiquidMaterialShapes, kLiquidMaterialBound, {},
+        kLiquidMaterialShapes, kLiquidMaterialBound, {}, {},
     };
 }

@@ -7,7 +7,8 @@
 
 struct WXL_SETTINGS("Db2") Db2Settings
 {
-    /// The liquid types and materials retail DB2 files add, when the archives hold them, beside the client's own
-    /// (LiquidType, LiquidMaterial), whose rows stay as the client loads them.
+    /// The liquid types and materials, ground effects and their doodads retail DB2 files add, when the archives hold
+    /// them, beside the client's own (LiquidType, LiquidMaterial, GroundEffectTexture, GroundEffectDoodad), whose
+    /// rows stay as the client loads them.
     WXL_SETTING() bool NativeTables = true;
 };
