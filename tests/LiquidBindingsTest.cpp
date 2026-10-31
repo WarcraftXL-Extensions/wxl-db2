@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <utility>
 
 namespace
 {
@@ -48,20 +49,30 @@ namespace
         return {{offsetof(R, m_id), 'i'}, {offsetof(R, m_lvf), 'i'}, {offsetof(R, m_flags), 'i'}};
     }
 
-    /// Every dumped row's record, field by field; the dump's rows are the table's.
+    /// Every dumped row's record, field by field; the dump's rows are the table's. With `stock` (the client's own
+    /// .dbc as Wow.exe loads it), the rows of the ids it holds are its own: only the others are compared.
     template <class T>
-    void Compare(const char* table, const T& t, const std::string& dump, const std::vector<Member>& members)
+    void Compare(const char* table, const T& t, const std::string& dump, const std::vector<Member>& members,
+                 const T* stock = nullptr)
     {
         std::ifstream in(dump);
         uint32_t rows = 0, fields = 0;
         std::string word, line;
         in >> word >> rows >> word >> fields;
         std::getline(in, line);
-        uint32_t equal = 0, checked = 0;
+        uint32_t equal = 0, checked = 0, owned = 0;
         std::string first;
         for (uint32_t r = 0; r < rows && std::getline(in, line); ++r)
         {
             const int32_t id = std::atoi(line.c_str() + 4);
+            if (stock && id >= stock->db.m_minID && id <= stock->db.m_maxID && stock->db.m_recordsById[id - stock->db.m_minID])
+            {
+                ++owned;
+                for (uint32_t f = 0; f < fields && std::getline(in, line); ++f)
+                {
+                }
+                continue;
+            }
             const auto& d = t.db;
             const uint8_t* rec = id >= d.m_minID && id <= d.m_maxID && d.m_recordsById[id - d.m_minID]
                                      ? reinterpret_cast<const uint8_t*>(d.m_recordsById[id - d.m_minID]) : nullptr;
@@ -95,10 +106,12 @@ namespace
             }
             equal += same;
         }
-        std::printf("     %s: %u of %u rows equal the reader's, %u fields checked%s%s\n", table, equal, rows, checked,
-                    first.empty() ? "" : "; first difference: ", first.c_str());
-        Check(rows && equal == rows && uint32_t(t.db.m_numRecords) == rows,
-              (std::string(table) + ": every retail row equals the independent reader's, field by field").c_str());
+        const uint32_t stockRows = stock ? uint32_t(stock->db.m_numRecords) : 0;
+        std::printf("     %s: %u of %u rows equal the reader's, %u fields checked, %u rows the client's own%s%s\n", table,
+                    equal, rows - owned, checked, owned, first.empty() ? "" : "; first difference: ", first.c_str());
+        Check(rows && equal == rows - owned && uint32_t(t.db.m_numRecords) == rows - owned + stockRows,
+              (std::string(table) + (stock ? ": every retail row of an id the .dbc lacks equals the independent reader's, field by field"
+                                           : ": every retail row equals the independent reader's, field by field")).c_str());
     }
 
     void Memory(const char* table, const tables::Report& r, size_t stockKept, size_t stockFile)
@@ -184,5 +197,29 @@ int main(int argc, char** argv)
 
     Memory("LiquidType", typeReport, typeStock, typeDbc.size());
     Memory("LiquidMaterial", materialReport, materialStock, materialDbc.size());
+
+    // The client's own .dbc beside the retail DB2, as the game's archives hold them: its rows kept, the DB2's others added.
+    if (!typeDbc.empty() && !materialDbc.empty())
+    {
+        std::string why;
+        files::g_files["dbfilesclient\\liquidtype.dbc"] = typeDbc;
+        files::g_files["dbfilesclient\\liquidmaterial.dbc"] = materialDbc;
+        std::unique_ptr<TypeTable> wowType(NewType()), unionType(NewType());
+        std::unique_ptr<MaterialTable> wowMaterial(NewMaterial()), unionMaterial(NewMaterial());
+        WowLoad(*wowType), WowLoad(*wowMaterial);
+        NativeLoad(*unionType);
+        const tables::Report t = tables::LiquidTypeReport();
+        NativeLoad(*unionMaterial);
+        const tables::Report m = tables::LiquidMaterialReport();
+        const bool sameType = SameStock(*wowType, *unionType, DbcStrings(typeDbc), why);
+        Check(sameType, ("union LiquidType: the .dbc's ids as Wow.exe loads them" + (why.empty() ? "" : " (" + why + ")")).c_str());
+        Check(SameStock(*wowMaterial, *unionMaterial, DbcStrings(materialDbc), why), "union LiquidMaterial: the .dbc's ids as Wow.exe loads them");
+        Compare("union LiquidType", *unionType, std::string(oracle) + "/LiquidType.txt", TypeMembers(), wowType.get());
+        Compare("union LiquidMaterial", *unionMaterial, std::string(oracle) + "/LiquidMaterial.txt", MaterialMembers(), wowMaterial.get());
+        for (const auto& [name, r] : {std::pair<const char*, const tables::Report&>{"LiquidType", t}, {"LiquidMaterial", m}})
+            std::printf("     union %s: %u rows of the .dbc kept, %u added, %u retail rows of its ids left out; kept %zu "
+                        "(records %zu + index %zu + strings %zu), peak %zu\n", name, r.stockRows, r.addedRows, r.shadowedRows,
+                        r.recordBytes + r.byIdBytes + r.stringBytes, r.recordBytes, r.byIdBytes, r.stringBytes, r.peakBytes);
+    }
     return wxl::stock::Result();
 }

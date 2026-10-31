@@ -123,6 +123,41 @@ namespace test
         return true;
     }
 
+    /// The client's own rows of `stock` (Wow.exe's load of the .dbc alone) kept in `t` as Wow.exe loaded them: the
+    /// first records the same (strings at the same offsets), the string block's first bytes, each id's record.
+    template <class T>
+    bool SameStock(const T& stock, const T& t, size_t stringBytes, std::string& why)
+    {
+        using Rec = std::remove_pointer_t<decltype(t.db.m_records)>;
+        const auto& a = stock.db;
+        const auto& b = t.db;
+        if (!a.m_loaded || !b.m_loaded || b.m_numRecords < a.m_numRecords || b.m_minID > a.m_minID || b.m_maxID < a.m_maxID)
+            return why = "table state", false;
+        if (std::memcmp(a.m_strings, b.m_strings, stringBytes))
+            return why = "the client's string bytes", false;
+        for (int32_t r = 0; r < a.m_numRecords; ++r)
+            for (size_t at = 0; at < sizeof(Rec); at += 4)
+            {
+                uint32_t u, v;
+                std::memcpy(&u, reinterpret_cast<const uint8_t*>(&a.m_records[r]) + at, 4);
+                std::memcpy(&v, reinterpret_cast<const uint8_t*>(&b.m_records[r]) + at, 4);
+                if (IsString<Rec>(at))
+                    u -= static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a.m_strings)),
+                    v -= static_cast<uint32_t>(reinterpret_cast<uintptr_t>(b.m_strings));
+                if (u != v)
+                    return why = "record " + std::to_string(r) + " at +" + std::to_string(at), false;
+            }
+        for (int32_t id = a.m_minID; id <= a.m_maxID; ++id)
+        {
+            // An id the .dbc lacks may hold an added row; each id it holds finds the same record.
+            const auto* x = a.m_recordsById[id - a.m_minID];
+            const auto* y = b.m_recordsById[id - b.m_minID];
+            if (x && (!y || x - a.m_records != y - b.m_records))
+                return why = "the index at id " + std::to_string(id), false;
+        }
+        return true;
+    }
+
     /// The string block size a .dbc declares.
     inline uint32_t DbcStrings(const std::vector<uint8_t>& dbc)
     {

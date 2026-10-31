@@ -13,7 +13,9 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <map>
 #include <set>
+#include <utility>
 
 namespace
 {
@@ -89,7 +91,9 @@ namespace
     void Baseline(TypeTable& t);
     void Baseline(MaterialTable& t);
 
-    /// LiquidMaterial from a made-up DB2: a keyed section without its key left out, a keyed readable one, a copy.
+    /// LiquidMaterial from a made-up DB2 alone (no .dbc): a keyed section without its key left out, a keyed
+    /// readable one, a copy.
+    test::wdc5w::Section g_plain, g_keyed, g_decrypted;
     void MaterialDb2()
     {
         using test::wdc5w::Row;
@@ -100,8 +104,8 @@ namespace
         keyed.key = 0x1234, keyed.zeroed = true;
         decrypted.rows = {Row{12, {3, 3}, {}}};
         decrypted.key = 0x5678;
+        g_plain = plain, g_keyed = keyed, g_decrypted = decrypted;
         files::g_files.clear();
-        files::g_files[kMaterialDbc] = MadeUpMaterialDbc();
         files::g_files[kMaterialDb2] = test::wdc5w::Write(bindings::kLiquidMaterial.layout, {1, 1}, {32, 8}, {plain, keyed, decrypted});
         std::unique_ptr<MaterialTable> t(NewMaterial());
         files::ResetPeak();
@@ -122,7 +126,9 @@ namespace
         Check(files::g_peak - before == r.peakBytes, "DB2 material: the peak is the file and the table at once");
     }
 
-    /// LiquidType from a made-up DB2 over two sections: every bound field, strings, the ids not carried.
+    /// LiquidType from a made-up DB2 alone (no .dbc) over two sections: every bound field, strings, the ids not carried.
+    std::vector<uint8_t> g_typeDb2;
+    std::vector<std::pair<uint32_t, std::map<size_t, std::string>>> g_typeTexts;
     void TypeDb2()
     {
         using test::wdc5w::Row;
@@ -158,8 +164,10 @@ namespace
         b.rows = {make(1336, "Last")};
         b.copies = {{1400, 2}};
         files::g_files.clear();
-        files::g_files[kTypeDbc] = MadeUpTypeDbc();
-        files::g_files[kTypeDb2] = test::wdc5w::Write(bindings::kLiquidType.layout, shapes, widths, {a, b});
+        g_typeDb2 = test::wdc5w::Write(bindings::kLiquidType.layout, shapes, widths, {a, b});
+        files::g_files[kTypeDb2] = g_typeDb2;
+        for (const Row& row : {a.rows[0], a.rows[1], b.rows[0]})
+            g_typeTexts.push_back({row.id, {row.texts.begin(), row.texts.end()}});
         std::unique_ptr<TypeTable> t(NewType());
         NativeLoad(*t);
         const auto& r = tables::LiquidTypeReport();
@@ -196,6 +204,82 @@ namespace
             want += u.size() + 1;
         Check(r.stringBytes == want,
               "DB2 type: the string block holds the bound strings once");
+    }
+
+    /// LiquidMaterial: the client's .dbc (ids 1, 2, 3) and the DB2 above: the .dbc's rows kept as Wow.exe loads
+    /// them, the DB2 adding only the ids the .dbc lacks (12, and the copy 7 of its own row 3).
+    void MaterialUnion()
+    {
+        const auto dbc = MadeUpMaterialDbc();
+        files::g_files.clear();
+        files::g_files[kMaterialDbc] = dbc;
+        std::unique_ptr<MaterialTable> wow(NewMaterial()), t(NewMaterial());
+        WowLoad(*wow);
+        files::g_files[kMaterialDb2] = test::wdc5w::Write(bindings::kLiquidMaterial.layout, {1, 1}, {32, 8}, {g_plain, g_keyed, g_decrypted});
+        files::ResetPeak();
+        const size_t before = files::g_live;
+        NativeLoad(*t);
+        const auto& r = tables::LiquidMaterialReport();
+        const auto& d = t->db;
+        auto rec = [&](int32_t id) { return id >= d.m_minID && id <= d.m_maxID ? d.m_recordsById[id - d.m_minID] : nullptr; };
+        std::string why;
+        const bool sameMaterial = SameStock(*wow, *t, DbcStrings(dbc), why);
+        Check(sameMaterial, ("union material: ids 1-3 as Wow.exe loads the .dbc" + (why.empty() ? "" : " (" + why + ")")).c_str());
+        Check(r.outcome == tables::Outcome::Loaded && d.m_numRecords == 5 && r.stockRows == 3 && r.addedRows == 2 && r.shadowedRows == 2,
+              "union material: 3 rows of the .dbc kept, 2 added, the DB2's rows of ids 1 and 3 left out");
+        Check(rec(3) && rec(3)->m_lvf == 0 && rec(12) && rec(12)->m_lvf == 3 && rec(7) && rec(7)->m_lvf == -1 && !rec(9) &&
+              d.m_records[3].m_id == 12 && d.m_records[4].m_id == 7 && d.m_minID == 1 && d.m_maxID == 12,
+              "union material: the .dbc's row 3 kept, the added rows after the .dbc's in file order, one index over 1-12");
+        Check(files::g_live - before == r.recordBytes + r.byIdBytes + r.stringBytes && files::g_peak - before == r.peakBytes,
+              "union material: one table kept (the client's first tables and the file freed), the peak as reported");
+    }
+
+    /// LiquidType: the client's .dbc (ids 5, 2, 9) and the DB2 above (947, 2, 1336, the copy 1400 of its own 2).
+    void TypeUnion()
+    {
+        const auto dbc = MadeUpTypeDbc();
+        files::g_files.clear();
+        files::g_files[kTypeDbc] = dbc;
+        std::unique_ptr<TypeTable> wow(NewType()), t(NewType());
+        WowLoad(*wow);
+        files::g_files[kTypeDb2] = g_typeDb2;
+        files::ResetPeak();
+        const size_t before = files::g_live;
+        NativeLoad(*t);
+        const auto& r = tables::LiquidTypeReport();
+        std::string why;
+        const bool sameType = SameStock(*wow, *t, DbcStrings(dbc), why);
+        Check(sameType, ("union type: ids 5, 2, 9 as Wow.exe loads the .dbc, strings at the same offsets" + (why.empty() ? "" : " (" + why + ")")).c_str());
+        Check(r.outcome == tables::Outcome::Loaded && t->db.m_numRecords == 6 && r.stockRows == 3 && r.addedRows == 3 && r.shadowedRows == 1,
+              "union type: 3 rows of the .dbc kept, 947, 1336 and 1400 added, the DB2's row 2 left out");
+        const auto* two = static_cast<const LiquidTypeRec*>(WowGetRecord(*t, 2));
+        const auto* copy = static_cast<const LiquidTypeRec*>(WowGetRecord(*t, 1400));
+        bool added = two && std::string(two->m_name) == "Liquid 2" && copy && std::string(copy->m_name) == "Ocean";
+        std::set<std::string> unique;
+        for (const auto& [id, texts] : g_typeTexts)
+        {
+            const auto* rec = static_cast<const LiquidTypeRec*>(WowGetRecord(*t, int32_t(id)));
+            if (id == 2)
+            {
+                for (const auto& [element, text] : texts)
+                    if (!text.empty())
+                        unique.insert(text);
+                continue;
+            }
+            added &= rec && rec->m_id == int32_t(id) && rec->m_flags == int32_t(0x400 | id) && std::string(rec->m_name) == texts.begin()->second &&
+                     rec->m_name >= t->db.m_strings + DbcStrings(dbc) && rec->m_texture[4] == t->db.m_strings;
+            for (const auto& [element, text] : texts)
+                if (!text.empty())
+                    unique.insert(text);
+        }
+        Check(added, "union type: Wow.exe's GetRecord finds the .dbc's 2 and the added rows as the file has them, their texts after the .dbc's");
+        size_t want = DbcStrings(dbc);
+        for (const std::string& u : unique)
+            want += u.size() + 1;
+        Check(r.stringBytes == want && r.untranslated[0] == 3 && r.untranslated[2] == 2,
+              "union type: one string block, the .dbc's bytes then the added texts once; ids not carried counted on added rows (3, 0, 2)");
+        Check(files::g_live - before == r.recordBytes + r.byIdBytes + r.stringBytes && files::g_peak - before == r.peakBytes,
+              "union type: one table kept, the peak as reported");
     }
 
     /// A DB2 of another layout is refused whole: the client's own .dbc loads as Wow.exe loads it.
@@ -275,6 +359,8 @@ int main(int argc, char** argv)
         }
     MaterialDb2();
     TypeDb2();
+    MaterialUnion();
+    TypeUnion();
     Refused();
     Empty();
     return wxl::stock::Result();
