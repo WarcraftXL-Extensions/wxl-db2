@@ -23,3 +23,9 @@ if(WXL_LUAJIT)
     set_tests_properties(wxl-db2-bindings PROPERTIES SKIP_RETURN_CODE 77
         ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_DB2_DIR=${WXL_DB2_DIR}")
 endif()
+
+# The FileDataID packs on made-up listfiles: built, cached, reused by hash, rebuilt, ordered.
+wxl_add_unit_test(wxl-db2-fdid-packs SOURCES FdidPacksTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-names)
+# The wxl.fdid table on the stock image: the packs' lookup order, the fallback name, the version 2 names.
+wxl_add_stock_test(wxl-db2-fdid-service SOURCES FdidServiceTest.cpp LINK wxl-db2-names)
+target_include_directories(wxl-db2-fdid-service PRIVATE "${PROJECT_SOURCE_DIR}/src")
