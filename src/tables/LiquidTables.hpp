@@ -14,7 +14,13 @@ namespace wxl_db2::tables
     bool LoadLiquidType(void* db, const char* file, int32_t line);
     bool LoadLiquidMaterial(void* db, const char* file, int32_t line);
 
-    /// The whole replaced load of each table: the DB2 above, else the client's .dbc as the client reads it.
+    /// After the client's own load of its file (`stringBytes`: the file's string block): the DB2's rows of the ids
+    /// the file lacks added to the client's table, its own rows kept as they are.
+    void AddLiquidType(void* db, const char* file, int32_t line, uint32_t stringBytes);
+    void AddLiquidMaterial(void* db, const char* file, int32_t line, uint32_t stringBytes);
+
+    /// The whole replaced load of each table: the client's .dbc as the client reads it and the DB2's other ids, or
+    /// the DB2 alone when the archives hold no .dbc.
     void LoadLiquidTypeTable(void* db, const char* file, int32_t line);
     void LoadLiquidMaterialTable(void* db, const char* file, int32_t line);
 

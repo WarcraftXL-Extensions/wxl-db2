@@ -35,6 +35,9 @@ namespace wxl_db2::tables
         Outcome outcome = Outcome::NoFile;
         uint32_t layout = 0;
         uint32_t rows = 0;               // records in the client's table (copies included)
+        uint32_t stockRows = 0;          // of them, the client's own file's rows, kept as it loaded them
+        uint32_t addedRows = 0;          // of them, the retail rows of ids the client's file lacks
+        uint32_t shadowedRows = 0;       // retail rows left out: the client's file holds their id
         uint32_t copies = 0;
         uint32_t sections = 0;
         uint32_t encryptedSections = 0;  // sections under a key
@@ -53,6 +56,15 @@ namespace wxl_db2::tables
     /// layer into one buffer of the client's allocator and freed before returning.
     Outcome LoadNative(const TableBinding& binding, const ClientTable& table, const char* file, int32_t line,
                        Report& report);
+
+    /// Adds to `table`, which the client's own load just filled from its file (`stringBytes`: its string block's
+    /// size), the retail rows of every id that file lacks: its rows, their bytes and strings stay as it loaded them,
+    /// in one table with one index. A table the client left unloaded is filled as LoadNative fills it.
+    Outcome AddNative(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, const char* file,
+                      int32_t line, Report& report);
+
+    /// Whether the client's archives answer `name`.
+    bool FileExists(const char* name);
 
     /// Where the load's one line a table goes (warning true for a refused file); none by default.
     using LogFn = void (*)(bool warning, const char* text);

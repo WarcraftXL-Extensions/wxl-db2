@@ -41,8 +41,10 @@ namespace wxl_db2::native
             return;
         }
 
-        // A retail table the archives hold fills the client's table; else the client's own file, as it reads it.
-        if (::wxl_db2::tables::LoadLiquidType(self, file, line))
+        // The client's own file loads as it reads it and a retail table adds the ids it lacks; without the file, the
+        // retail table alone fills the client's table.
+        const bool own = ::wxl_db2::tables::FileExists(stock::LiquidTypeRec_GetFilename());
+        if (!own && ::wxl_db2::tables::LoadLiquidType(self, file, line))
             return;
 
         SFileImpl* f;
@@ -67,6 +69,7 @@ namespace wxl_db2::native
 
         if (!self->m_numRecords) {
             stock::SFileCloseFile(f);
+            ::wxl_db2::tables::AddLiquidType(self, file, line, 0);
             return;
         }
 
@@ -109,5 +112,6 @@ namespace wxl_db2::native
 
         stock::SFileCloseFile(f);
         self->m_loaded = 1;
+        ::wxl_db2::tables::AddLiquidType(self, file, line, stringSize);
     }
 }

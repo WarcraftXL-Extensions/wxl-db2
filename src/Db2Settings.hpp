@@ -7,7 +7,7 @@
 
 struct WXL_SETTINGS("Db2") Db2Settings
 {
-    /// The liquid tables (LiquidType, LiquidMaterial) read from retail DB2 files when the archives hold them; the
-    /// client's own files otherwise.
+    /// The liquid types and materials retail DB2 files add, when the archives hold them, beside the client's own
+    /// (LiquidType, LiquidMaterial), whose rows stay as the client loads them.
     WXL_SETTING() bool NativeTables = true;
 };

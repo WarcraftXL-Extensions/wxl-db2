@@ -10,7 +10,7 @@ struct wxl::SettingsTraits<::Db2Settings>
 {
     static constexpr const char* kSection = "Db2";
     static constexpr ::wxl::SettingInfo kInfos[] = {
-        {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid tables (LiquidType, LiquidMaterial) read from retail DB2 files when the archives hold them; the\nclient's own files otherwise.", 0.0, -1.0, 0.0, "checkbox"},
+        {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid types and materials retail DB2 files add, when the archives hold them, beside the client's own\n(LiquidType, LiquidMaterial), whose rows stay as the client loads them.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
     static void Each(Self& s, F&& f)

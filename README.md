@@ -20,9 +20,10 @@ tables (`.db2` files) of newer clients: some of the client's own tables load fro
 other extensions' questions are answered from the rest.
 
 - **The client's liquid tables.** When your data holds `DBFilesClient\LiquidType.db2` and
-  `DBFilesClient\LiquidMaterial.db2`, the client's liquid types and materials load from them, so the
-  water, lava and slime of newer maps have their own types. Without them the client's own tables load
-  as always.
+  `DBFilesClient\LiquidMaterial.db2`, the liquid types and materials they add load beside the client's
+  own, so the water, lava and slime of newer maps have their own types. Every type the client's own
+  tables already have stays exactly as they load it. Without the `.db2` files the client's own tables
+  load as always.
 - **Asset numbers to file names.** Newer content names its textures and models by number; wxl-db2
   turns that number into the file's path.
 - **Lighting.** The light, sky and fog colours at a place and time of day, worked out from the
@@ -58,7 +59,7 @@ World of Warcraft\
 
 | Setting | Default | What it does |
 |---|---|---|
-| `NativeTables` | on | The liquid tables read from `.db2` files when your data holds them. Off: the client's own tables, untouched. |
+| `NativeTables` | on | The liquid types and materials `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables, untouched. |
 
 A change takes effect on the next launch.
 
@@ -151,9 +152,11 @@ The tests, declared in the root `CMakeLists.txt`:
 - `wxl-db2-decode-test` decodes WDC5 and WDC3 tables built in memory and checks the lookups;
 - `wxl-db2-string-test` reads the string fields of tables built in memory;
 - `wxl-db2-liquid-stock` runs the liquid tables' loads beside the stock `Wow.exe`'s own (`WXL_WOW_EXE`):
-  the client's `.dbc` files give the same tables byte for byte, made-up `.db2` files fill every field;
+  the client's `.dbc` files give the same tables byte for byte, made-up `.db2` files fill every field,
+  and beside a `.dbc` they only add the ids it lacks;
 - `wxl-db2-liquid-bindings` loads a newer client's liquid tables (`WXL_DB2_DIR`) and compares each row
-  with another reader's dump (`WXL_DB2_ORACLE`); `wxl-db2-bindings` checks the committed bindings
+  with another reader's dump (`WXL_DB2_ORACLE`), alone and beside the client's own `.dbc`
+  (`WXL_DB2_STOCK_DBC`); `wxl-db2-bindings` checks the committed bindings
   against the table definitions (`WXL_DBD_DIR`). Both are skipped without those folders;
 - `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and

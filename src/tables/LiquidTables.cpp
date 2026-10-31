@@ -44,6 +44,18 @@ namespace wxl_db2::tables
         return LoadNative(bindings::kLiquidMaterial, View(table), file, line, g_material) == Outcome::Loaded;
     }
 
+    void AddLiquidType(void* db, const char* file, int32_t line, uint32_t stringBytes)
+    {
+        auto* table = static_cast<gen::WowClientDB_LiquidTypeRec*>(db);
+        AddNative(bindings::kLiquidType, View(table), stringBytes, file, line, g_type);
+    }
+
+    void AddLiquidMaterial(void* db, const char* file, int32_t line, uint32_t stringBytes)
+    {
+        auto* table = static_cast<gen::WowClientDB_LiquidMaterialRec*>(db);
+        AddNative(bindings::kLiquidMaterial, View(table), stringBytes, file, line, g_material);
+    }
+
     void LoadLiquidTypeTable(void* db, const char* file, int32_t line)
     {
         native::WowClientDB_Common_LiquidTypeRec_Load(static_cast<gen::WowClientDB_LiquidTypeRec*>(db), nullptr, file, line);
