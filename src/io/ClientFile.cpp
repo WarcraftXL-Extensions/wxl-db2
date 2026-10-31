@@ -8,6 +8,8 @@
 #include <fstream>
 #include <iterator>
 
+using namespace wxl;
+
 namespace wxl_db2
 {
     bool ReadLooseFile(const std::string& path, std::vector<uint8_t>& bytes)
@@ -21,7 +23,7 @@ namespace wxl_db2
 
     bool ReadArchiveFile(const std::string& path, std::vector<uint8_t>& bytes)
     {
-        namespace io = wxl::game::io;
+        namespace io = game::io;
         bytes.clear();
         void* handle = nullptr;
         if (!io::FileOpen(path.c_str(), io::kOpenWholeFile, &handle) || !handle) return false;

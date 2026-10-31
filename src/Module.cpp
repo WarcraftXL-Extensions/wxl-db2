@@ -4,18 +4,23 @@
 #include "schemas/light/LightStore.hpp"
 #include "services/Services.hpp"
 
-#include "wxl/Extension.hpp"
+#include "wxl/wxl.hpp"
 
-WXL_DECLARE_EXTENSION("wxl-db2", 1)
+using namespace wxl;
 
-void AddScripts()
+class Db2 : public Extension
 {
-    wxl_db2::PublishDb2();
-    wxl_db2::PublishFdid();
-    wxl_db2::PublishLight();
-    wxl_db2::PublishModelData();
-    wxl_db2::PublishAppearance();
-    wxl_db2::light::InstallRefresh();
-    wxl::Log(WXL_LOG_INFO, "DB2 table service + FileDataID resolver + lighting tables + ModelFileData"
-                           " + appearance recipes published");
-}
+    void OnStart() override
+    {
+        wxl_db2::PublishDb2();
+        wxl_db2::PublishFdid();
+        wxl_db2::PublishLight();
+        wxl_db2::PublishModelData();
+        wxl_db2::PublishAppearance();
+        wxl_db2::light::InstallRefresh();
+        Log::Info("DB2 table service + FileDataID resolver + lighting tables + ModelFileData"
+                  " + appearance recipes published");
+    }
+};
+
+Export<Db2> extension;

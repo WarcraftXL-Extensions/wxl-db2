@@ -3,10 +3,12 @@
 
 #include "AppearanceTables.hpp"
 
-#include "wxl/Extension.hpp"
+#include "wxl/Log.hpp"
 
 #include <algorithm>
 #include <mutex>
+
+using namespace wxl;
 
 namespace wxl_db2::appearance
 {
@@ -259,7 +261,7 @@ namespace wxl_db2::appearance
             {
                 g_status.failed = true;
                 g_status.error = error;
-                wxl::Log(WXL_LOG_WARN, "appearance: %s", error.c_str());
+                Log::Warn("appearance: {}", error.c_str());
                 return;
             }
 
@@ -268,15 +270,14 @@ namespace wxl_db2::appearance
             g_status.failed = !ok;
             if (!ok)
             {
-                wxl::Log(WXL_LOG_WARN, "appearance: %s", g_status.error.c_str());
+                Log::Warn("appearance: {}", g_status.error.c_str());
                 return;
             }
 
             BuildIndexes();
-            wxl::Log(WXL_LOG_INFO,
-                     "appearance: %u chr model(s) over %u race/sex pair(s), %u option(s) and"
-                     " %u choice(s) expanding to %u element(s), %u creature display(s) |"
-                     " %u sheet layout(s) tiled by %u section(s)",
+            Log::Info("appearance: {} chr model(s) over {} race/sex pair(s), {} option(s) and"
+                     " {} choice(s) expanding to {} element(s), {} creature display(s) |"
+                     " {} sheet layout(s) tiled by {} section(s)",
                      g_status.chrModels, static_cast<unsigned>(g_tables.modelByRaceSex.size()), g_status.options,
                      g_status.choices, g_status.elements, g_status.displayInfos, g_status.textureLayouts,
                      g_status.textureSections);

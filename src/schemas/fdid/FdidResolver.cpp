@@ -6,7 +6,7 @@
 #include "table/Db2Table.hpp"
 #include "table/Wdc123File.hpp"
 
-#include "wxl/Extension.hpp"
+#include "wxl/Log.hpp"
 
 #include <cctype>
 #include <cstddef>
@@ -15,6 +15,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+using namespace wxl;
 
 namespace wxl_db2::fdid
 {
@@ -64,7 +66,7 @@ namespace wxl_db2::fdid
         {
             std::string error;
             if (!g_textureData.Load(kTextureFileData, &error))
-                wxl::Log(WXL_LOG_WARN, "db2-fdid: TextureFileData did not decode (%s); every lookup keyed on a"
+                Log::Warn("db2-fdid: TextureFileData did not decode ({}); every lookup keyed on a"
                                        " material resource id will resolve to nothing",
                          error.empty() ? "no reason given" : error.c_str());
 
@@ -97,12 +99,12 @@ namespace wxl_db2::fdid
             IndexMaterials();
             IndexModelStems();
 
-            wxl::Log(WXL_LOG_INFO, "db2-fdid: loaded texpath=%u model=%u texdata=%zu (MRID index=%zu, model stems=%zu)",
+            Log::Info("db2-fdid: loaded texpath={} model={} texdata={} (MRID index={}, model stems={})",
                      g_texturePaths.RowCount(), g_modelPaths.RowCount(), g_textureData.Rows().size(),
                      g_texturesByMaterial.size(), g_modelIdByStem.size());
 
             g_ready = g_texturePaths.RowCount() != 0 || g_modelPaths.RowCount() != 0;
-            if (!g_ready) wxl::Log(WXL_LOG_WARN, "db2-fdid: no path tables loaded; FileDataID resolution disabled");
+            if (!g_ready) Log::Warn("db2-fdid: no path tables loaded; FileDataID resolution disabled");
         }
 
         bool EnsureLoaded()

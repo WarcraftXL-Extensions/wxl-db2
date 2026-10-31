@@ -5,7 +5,7 @@
 
 #include "LightBlend.hpp"
 
-#include "wxl/Script.hpp"
+#include "wxl/Listener.hpp"
 #include "wxl/game/Binding.hpp"
 #include "wxl/offsets/DayNight.hpp"
 #include "wxl/offsets/World.hpp"
@@ -14,11 +14,13 @@
 #include <cmath>
 #include <cstring>
 
+using namespace wxl;
+
 namespace wxl_db2::light
 {
     namespace
     {
-        namespace off = wxl::offsets;
+        namespace off = offsets;
 
         constexpr size_t kDayProgressField = 0x4; // DayNight info: the day's progress, 0..1
 
@@ -50,13 +52,6 @@ namespace wxl_db2::light
             const float time = g_timeOverride >= 0.0f ? g_timeOverride : WorldTimeHalfMinutes();
             g_current = Evaluate(g_mapOverride >= 0 ? g_mapOverride : liveMap, pos, time);
         }
-
-        class LightRefresh final : public wxl::RenderScript
-        {
-            void OnFrame(void*) override { RefreshCurrent(); }
-        };
-
-        LightRefresh g_refresh;
     }
 
     LightState Evaluate(int mapId, const float* worldPos, float timeHalfMinutes)
@@ -125,7 +120,7 @@ namespace wxl_db2::light
 
     float WorldTimeHalfMinutes()
     {
-        const auto* info = reinterpret_cast<const uint8_t*>(wxl::game::Native<off::DayNight::GetInfoFn>(off::DayNight::GetInfo)());
+        const auto* info = reinterpret_cast<const uint8_t*>(game::Native<off::DayNight::GetInfoFn>(off::DayNight::GetInfo)());
         if (!info) return 0.0f;
         float progress = 0.0f;
         std::memcpy(&progress, info + kDayProgressField, sizeof(progress));
@@ -139,5 +134,5 @@ namespace wxl_db2::light
     void SetTimeOverride(float timeHalfMinutes) { g_timeOverride = timeHalfMinutes; }
     float TimeOverride() { return g_timeOverride; }
 
-    void InstallRefresh() { wxl::ScriptMgr::Add(&g_refresh); }
+    void InstallRefresh() { On<Frame>([] { RefreshCurrent(); }); }
 }

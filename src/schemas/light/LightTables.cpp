@@ -3,11 +3,13 @@
 
 #include "LightTables.hpp"
 
-#include "wxl/Extension.hpp"
+#include "wxl/Log.hpp"
 
 #include <algorithm>
 #include <bit>
 #include <mutex>
+
+using namespace wxl;
 
 namespace wxl_db2::light
 {
@@ -179,7 +181,7 @@ namespace wxl_db2::light
             {
                 g_status.failed = true;
                 g_status.error = error;
-                wxl::Log(WXL_LOG_WARN, "lightdb: %s", error.c_str());
+                Log::Warn("lightdb: {}", error.c_str());
                 return;
             }
             const bool ok = LoadTables();
@@ -187,14 +189,14 @@ namespace wxl_db2::light
             g_status.failed = !ok;
             if (!ok)
             {
-                wxl::Log(WXL_LOG_WARN, "lightdb: %s", g_status.error.c_str());
+                Log::Warn("lightdb: {}", g_status.error.c_str());
                 return;
             }
 
             IndexPoints();
             IndexDayCurves();
             ResolveColumns();
-            wxl::Log(WXL_LOG_INFO, "lightdb: %u lights, %u data rows over %u day-curves, %u param sets, %u skyboxes",
+            Log::Info("lightdb: {} lights, {} data rows over {} day-curves, {} param sets, {} skyboxes",
                      g_status.lights, g_status.data, static_cast<unsigned>(g_tables.dayCurves.size()),
                      g_status.params, g_status.skyboxes);
         }

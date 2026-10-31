@@ -6,7 +6,9 @@
 #include "api/FdidApi.h"
 #include "schemas/fdid/FdidResolver.hpp"
 
-#include "wxl/Service.hpp"
+#include "api/Services.hpp"
+
+using namespace wxl;
 
 namespace wxl_db2
 {
@@ -18,5 +20,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishFdid() { wxl::Publish("wxl.fdid", WXL_FDID_API_VERSION, &g_api); }
+    void PublishFdid() { Publish<Fdid>(&g_api); }
 }

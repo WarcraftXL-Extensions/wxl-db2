@@ -6,7 +6,9 @@
 #include "api/AppearanceApi.h"
 #include "schemas/appearance/AppearanceStore.hpp"
 
-#include "wxl/Service.hpp"
+#include "api/Services.hpp"
+
+using namespace wxl;
 
 namespace wxl_db2
 {
@@ -86,5 +88,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishAppearance() { wxl::Publish("wxl.appearance", WXL_APPEARANCE_API_VERSION, &g_api); }
+    void PublishAppearance() { Publish<WXL_AppearanceApi>(&g_api); }
 }

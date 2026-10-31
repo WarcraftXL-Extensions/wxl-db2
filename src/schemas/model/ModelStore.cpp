@@ -5,10 +5,12 @@
 
 #include "table/Db2Table.hpp"
 
-#include "wxl/Extension.hpp"
+#include "wxl/Log.hpp"
 
 #include <bit>
 #include <mutex>
+
+using namespace wxl;
 
 namespace wxl_db2::model
 {
@@ -39,14 +41,14 @@ namespace wxl_db2::model
             {
                 g_status.failed = true;
                 g_status.error = error;
-                wxl::Log(WXL_LOG_WARN, "db2-modeldata: %s", error.c_str());
+                Log::Warn("db2-modeldata: {}", error.c_str());
                 return;
             }
             g_columns = { g_table.FieldIndex("GeoBox"), g_table.FieldIndex("FileDataID"), g_table.FieldIndex("Flags"),
                           g_table.FieldIndex("LodCount"), g_table.FieldIndex("ModelResourcesID") };
             g_status.loaded = true;
             g_status.rows = static_cast<uint32_t>(g_table.Rows().size());
-            wxl::Log(WXL_LOG_INFO, "db2-modeldata: ModelFileData loaded (%u rows, layout=0x%08x)", g_status.rows,
+            Log::Info("db2-modeldata: ModelFileData loaded ({} rows, layout=0x{:08x})", g_status.rows,
                      g_table.LayoutHash());
         }
 

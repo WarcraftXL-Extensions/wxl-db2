@@ -74,16 +74,20 @@ wxl-db2 has no settings.
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
 | `wxl.appearance` | 2 | [AppearanceApi.h](src/api/AppearanceApi.h) | Character and creature appearance recipes: geosets, texture layers, attached models, customization options |
 
-A consumer copies the header it uses and asks for the service:
+A consumer copies the header it uses and asks for the service: `wxl.fdid` has a C++ side
+(`src/api/Fdid.hpp`), the other tables their traits (`src/api/Services.hpp`), so
+`Service<WXL_LightApi>` finds them.
 
 ```cpp
-#include "api/FdidApi.h"
+#include "api/Fdid.hpp"
 
-#include "wxl/Service.hpp"
+#include <wxl/wxl.hpp>
+
+using namespace wxl;
 
 namespace
 {
-    const wxl::Service<WXL_FdidApi> g_fdid("wxl.fdid", WXL_FDID_API_VERSION);
+    const Service<Fdid> g_fdid;
 
     // The texture's path, or nullptr when wxl-db2 is absent or the id is unknown.
     const char* TexturePath(uint32_t fileDataId)
@@ -91,7 +95,7 @@ namespace
         if (!g_fdid)
             return nullptr;
 
-        return g_fdid->ResolveTexture(fileDataId);
+        return g_fdid->Texture(fileDataId);
     }
 }
 ```

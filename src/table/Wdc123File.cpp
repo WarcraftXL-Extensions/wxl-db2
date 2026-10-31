@@ -6,10 +6,12 @@
 #include "decode/Wdc123Decode.hpp"
 #include "io/ClientFile.hpp"
 
-#include "wxl/Extension.hpp"
+#include "wxl/Log.hpp"
 
 #include <algorithm>
 #include <string>
+
+using namespace wxl;
 
 namespace wxl_db2
 {
@@ -20,7 +22,7 @@ namespace wxl_db2
         std::vector<uint8_t> bytes;
         if (!ReadLooseFile(path, bytes) && !ReadArchiveFile(path, bytes))
         {
-            wxl::Log(WXL_LOG_INFO, "DB2: %s not found", fileName);
+            Log::Info("DB2: {} not found", fileName);
             return false;
         }
         return LoadBytes(bytes.data(), static_cast<uint32_t>(bytes.size()), fileName);
@@ -30,19 +32,19 @@ namespace wxl_db2
     {
         if (!data || size < sizeof(uint32_t))
         {
-            wxl::Log(WXL_LOG_WARN, "DB2: empty/short data for %s", nameForLog);
+            Log::Warn("DB2: empty/short data for {}", nameForLog);
             return false;
         }
 
         wdc123::Decoded decoded;
         if (!wdc123::Decode(data, size, decoded, m_stringSlots))
         {
-            wxl::Log(WXL_LOG_ERROR, "DB2: %s is not a supported DB2 (WDC1/2/3) / malformed", nameForLog);
+            Log::Error("DB2: {} is not a supported DB2 (WDC1/2/3) / malformed", nameForLog);
             return false;
         }
         if (decoded.rowSize != m_rowSize)
         {
-            wxl::Log(WXL_LOG_ERROR, "DB2: %s decoded record size %u != definition %u%s", nameForLog, decoded.rowSize,
+            Log::Error("DB2: {} decoded record size {} != definition {}{}", nameForLog, decoded.rowSize,
                      m_rowSize, decoded.hasRelationship ? " (note: a trailing relationship column is appended)" : "");
             return false;
         }
@@ -55,7 +57,7 @@ namespace wxl_db2
         m_loaded = true;
 
         const auto [minId, maxId] = std::minmax_element(m_ids.begin(), m_ids.end());
-        wxl::Log(WXL_LOG_INFO, "DB2: loaded %s (%u rows, id %d..%d)", nameForLog, RowCount(), *minId, *maxId);
+        Log::Info("DB2: loaded {} ({} rows, id {}..{})", nameForLog, RowCount(), *minId, *maxId);
         return true;
     }
 

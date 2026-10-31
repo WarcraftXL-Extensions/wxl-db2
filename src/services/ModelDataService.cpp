@@ -7,9 +7,11 @@
 #include "schemas/fdid/FdidResolver.hpp"
 #include "schemas/model/ModelStore.hpp"
 
-#include "wxl/Service.hpp"
+#include "api/Services.hpp"
 
 #include <algorithm>
+
+using namespace wxl;
 
 namespace wxl_db2
 {
@@ -46,5 +48,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishModelData() { wxl::Publish("wxl.modeldata", WXL_MODEL_DATA_API_VERSION, &g_api); }
+    void PublishModelData() { Publish<WXL_ModelDataApi>(&g_api); }
 }

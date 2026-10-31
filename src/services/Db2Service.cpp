@@ -6,11 +6,13 @@
 #include "api/Db2Api.h"
 #include "table/Db2Table.hpp"
 
-#include "wxl/Service.hpp"
+#include "api/Services.hpp"
 
 #include <cstdio>
 #include <cstring>
 #include <vector>
+
+using namespace wxl;
 
 namespace wxl_db2
 {
@@ -116,5 +118,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishDb2() { wxl::Publish("wxl.db2", WXL_DB2_API_VERSION, &g_api); }
+    void PublishDb2() { Publish<WXL_Db2Api>(&g_api); }
 }
