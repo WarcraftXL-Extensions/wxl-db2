@@ -25,7 +25,8 @@ other extensions' questions are answered from the rest.
   tables already have stays exactly as they load it. Without the `.db2` files the client's own tables
   load as always.
 - **Asset numbers to file names.** Newer content names its textures and models by number; wxl-db2
-  turns that number into the file's path.
+  turns that number into the file's path, from the listfiles your content packs carry
+  (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`). One index serves every extension.
 - **Lighting.** The light, sky and fog colours at a place and time of day, worked out from the
   lighting tables, and kept up to date at the camera every frame.
 - **Model facts.** For a model: how many levels of detail it has, its bounds and its resources.
@@ -77,7 +78,7 @@ A change takes effect on the next launch.
 | Service | Version | Header | What it answers |
 |---|---|---|---|
 | `wxl.db2` | 1 | [Db2Api.h](src/api/Db2Api.h) | Load a WDC5 table from a declaration (fields, relations) and read its rows by field name |
-| `wxl.fdid` | 2 | [FdidApi.h](src/api/FdidApi.h) | FileDataID or MaterialResourcesID to client path (TextureFilePath, ModelFilePath, TextureFileData) |
+| `wxl.fdid` | 3 | [FdidApi.h](src/api/FdidApi.h) | FileDataID to the path the client opens (the packs' listfiles), with a fallback name; MaterialResourcesID to a texture path (TextureFileData) |
 | `wxl.light` | 1 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame |
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
 | `wxl.appearance` | 2 | [AppearanceApi.h](src/api/AppearanceApi.h) | Character and creature appearance recipes: geosets, texture layers, attached models, customization options |
@@ -97,13 +98,13 @@ namespace
 {
     const Service<Fdid> g_fdid;
 
-    // The texture's path, or nullptr when wxl-db2 is absent or the id is unknown.
+    // The texture's path, or nullptr when wxl-db2 is absent or no listfile names the id.
     const char* TexturePath(uint32_t fileDataId)
     {
         if (!g_fdid)
             return nullptr;
 
-        return g_fdid->Texture(fileDataId);
+        return g_fdid->Name(fileDataId);
     }
 }
 ```
@@ -168,7 +169,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 
 | Symptom | Look at |
 |---|---|
-| Newer textures or models do not show | `db2-fdid: no path tables loaded`: `TextureFilePath.db2` and `ModelFilePath.db2` were not found |
+| Newer textures or models do not show | the `names:` lines: which listfiles were found (`World\Maps\<map>\listfile.csv`, `listfile.csv`) and how many rows each named |
 | A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason (`not a supported DB2`, `layout hash does not match`) |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 

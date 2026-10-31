@@ -15,9 +15,7 @@ asset itself; it exists so every other module can turn a bare number into a real
 The modern database format went through several revisions. This module reads all of them, split by how
 much a caller needs to know about a table up front:
 
-- **WDC1 / WDC2 / WDC3** decode into a flat, fixed layout with no schema needed ahead of time. This is
-  what the game's own texture and model path tables ship as, so it's what the FileDataID resolver below
-  is built on.
+- **WDC1 / WDC2 / WDC3** decode into a flat, fixed layout with no schema needed ahead of time.
 - **WDC5** is read declaratively: a caller describes a table (its name, its fields, how it relates to
   other tables) and gets typed rows back by field name instead of a fragile numeric position. This is what
   a script reaches for to read a table this module has no built-in knowledge of.
@@ -27,8 +25,9 @@ nothing here assumes a table is stored the simple way.
 
 ## What it publishes
 
-- **`wxl.fdid`** resolves a FileDataID to a client path, backed by the game's own texture and model path
-  tables. Every extension that loads a modern asset by number reads through this.
+- **`wxl.fdid`** resolves a FileDataID to the path the client opens, from the listfiles your content packs
+  carry, with a stable fallback name when none names it. Every extension that loads a modern asset by
+  number reads through this one index.
 - **`wxl.db2`** is the declarative table service: hand it a definition, get back rows addressable by field
   name. Meant for scripts and extensions that need a table this module doesn't already resolve on its own.
 - **`wxl.light`** answers "what's the light here, right now": the winning light point for a map position,

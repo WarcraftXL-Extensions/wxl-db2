@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.20)
 project(wxl-db2 VERSION 1.0.0 LANGUAGES CXX)
 
 find_package(WarcraftXL 1.3 CONFIG REQUIRED)
+find_package(wxl-formats CONFIG REQUIRED)
 
 # The table decoders and declared tables: no client code, so the tests link them directly.
 file(GLOB WXL_DB2_DECODE_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/decode/*.cpp")
@@ -27,27 +28,43 @@ set_target_properties(wxl-db2-tables PROPERTIES
     CXX_STANDARD_REQUIRED ON
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Names by FileDataID for the process: the content packs' listfile indexes, published as wxl.fdid (the package lets
+# a stock-image harness hand the same table to its code).
+file(GLOB WXL_DB2_NAMES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/names/*.cpp")
+list(APPEND WXL_DB2_NAMES_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/schemas/fdid/FdidResolver.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/io/ClientFile.cpp")
+add_library(wxl-db2-names STATIC ${WXL_DB2_NAMES_SRC})
+target_link_libraries(wxl-db2-names PUBLIC wxl-db2-decode wxl::formats WarcraftXL::game)
+set_target_properties(wxl-db2-names PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 file(GLOB_RECURSE WXL_DB2_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 # The generated baselines are what the native copies started from and are tested against: not in the DLL.
 list(FILTER WXL_DB2_SRC EXCLUDE REGEX "/src/gen/")
-list(REMOVE_ITEM WXL_DB2_SRC ${WXL_DB2_DECODE_SRC} ${WXL_DB2_TABLES_SRC})
+list(REMOVE_ITEM WXL_DB2_SRC ${WXL_DB2_DECODE_SRC} ${WXL_DB2_TABLES_SRC} ${WXL_DB2_NAMES_SRC})
 wxl_add_extension(wxl-db2
     SOURCES ${WXL_DB2_SRC}
     MANIFEST wxl.json
     SETTINGS src/Db2Settings.hpp
-    LINK WarcraftXL::game wxl-db2-tables)
+    LINK WarcraftXL::game wxl-db2-tables wxl-db2-names)
 target_include_directories(wxl-db2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
-# find_package(wxl-db2-tables): the two libraries and the headers a harness names.
+# find_package(wxl-db2-tables): the libraries and the headers a harness names.
 include(CMakePackageConfigHelpers)
 set_target_properties(wxl-db2-decode PROPERTIES EXPORT_NAME decode)
 set_target_properties(wxl-db2-tables PROPERTIES EXPORT_NAME tables)
-install(TARGETS wxl-db2-decode wxl-db2-tables EXPORT wxl-db2-tables ARCHIVE DESTINATION lib)
+set_target_properties(wxl-db2-names PROPERTIES EXPORT_NAME names)
+install(TARGETS wxl-db2-decode wxl-db2-tables wxl-db2-names EXPORT wxl-db2-tables ARCHIVE DESTINATION lib)
+install(FILES src/names/FdidTable.hpp DESTINATION include/wxl-db2/names)
+install(FILES src/api/FdidApi.h src/api/Fdid.hpp DESTINATION include/wxl-db2/api)
 install(FILES src/tables/Binding.hpp src/tables/NativeTable.hpp src/tables/LiquidTables.hpp src/tables/StockFiles.hpp
         DESTINATION include/wxl-db2/tables)
 install(EXPORT wxl-db2-tables NAMESPACE wxl-db2:: DESTINATION lib/cmake/wxl-db2-tables FILE wxl-db2-tablesTargets.cmake)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfig.cmake"
-     "include(CMakeFindDependencyMacro)\nfind_dependency(WarcraftXL 1.3 CONFIG)\n"
+     "include(CMakeFindDependencyMacro)\nfind_dependency(WarcraftXL 1.3 CONFIG)\nfind_dependency(wxl-formats CONFIG)\n"
      "include(\"\${CMAKE_CURRENT_LIST_DIR}/wxl-db2-tablesTargets.cmake\")\n")
 write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfigVersion.cmake"
                                  COMPATIBILITY SameMajorVersion)

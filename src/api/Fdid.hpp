@@ -15,9 +15,13 @@ public:
     Fdid() = default;
     explicit Fdid(const WXL_FdidApi* api) : m_api(api) {}
 
-    /// A texture FileDataID (MDID/MHID) as a backslash path.
+    /// A FileDataID's canonical path, or null when no pack names it.
+    const char* Name(uint32_t id) const { return m_api->Name(id); }
+    /// The path into `out` and true, else the fallback "fdid\<id>.<extension>" and false.
+    template <uint32_t N>
+    bool NameOr(uint32_t id, const char* extension, char (&out)[N]) const { return m_api->NameOr(id, extension, out, N) != 0; }
+    /// Version 2's names: the same as Name.
     const char* Texture(uint32_t fileDataId) const { return m_api->ResolveTexture(fileDataId); }
-    /// A model FileDataID (MDDF/MODF) as a backslash path.
     const char* Model(uint32_t fileDataId) const { return m_api->ResolveModel(fileDataId); }
     /// A MaterialResourcesID's texture: the file of `usageHint` (0 base, 1 specular, 2 emissive), else the
     /// emissive one, else the first listed.
