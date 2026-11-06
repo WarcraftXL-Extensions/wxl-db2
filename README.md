@@ -132,7 +132,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 |---|---|---|---|
 | `wxl.db2` | 1 | [Db2Api.h](src/api/Db2Api.h) | Load a WDC5 table from a declaration (fields, relations) and read its rows by field name |
 | `wxl.fdid` | 3 | [FdidApi.h](src/api/FdidApi.h) | FileDataID to the path the client opens (the TextureFilePath / ModelFilePath tables), with a fallback name; MaterialResourcesID to a texture path (TextureFileData) |
-| `wxl.light` | 1 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame |
+| `wxl.light` | 4 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame; one set at a time of day; the ZoneLight polygons of a place; the rows of Light, LightParams and LightSkybox as the tables hold them (version 4), for the extension that gives them to the client's own tables |
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
 | `wxl.appearance` | 2 | [AppearanceApi.h](src/api/AppearanceApi.h) | Character and creature appearance recipes: geosets, texture layers, attached models, customization options |
 | `wxl.sound` | 1 | [SoundApi.h](src/api/SoundApi.h) | A sound kit as the client plays it (the client's own or a retail one): files, volume, distances, flags. Playing one is the client's own `SI2::PlaySoundKit`, which plays any retail id |

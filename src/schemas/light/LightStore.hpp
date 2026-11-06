@@ -42,6 +42,40 @@ namespace wxl_db2::light
     /// The Light ids the zone lights of `mapId` name (at most `max`); returns how many the map has.
     uint32_t ZoneLightIds(int mapId, uint32_t* out, uint32_t max);
 
+    /// A Light row as the table holds it: the game coordinates and falloffs in yards (all zero: the map's global light),
+    /// the eight LightParams sets (clear, clear underwater, storm, storm underwater, death, three more; 0 none).
+    struct LightRow
+    {
+        uint32_t id = 0;
+        int32_t continentId = 0;
+        float coords[3] = {};
+        float falloffStart = 0.0f, falloffEnd = 0.0f;
+        uint32_t params[8] = {};
+    };
+
+    /// A LightParams row's columns that a set's record holds besides its day curves (raw where the table is an integer).
+    struct ParamsRow
+    {
+        uint32_t id = 0;
+        uint32_t highlightSky = 0, lightSkyboxId = 0, cloudTypeId = 0, flags = 0;
+        float glow = 0.0f;
+        float waterShallowAlpha = 0.0f, waterDeepAlpha = 0.0f, oceanShallowAlpha = 0.0f, oceanDeepAlpha = 0.0f;
+    };
+
+    /// A LightSkybox row; `name` is the table's string (valid for the process), often a label rather than a path.
+    struct SkyboxRow
+    {
+        uint32_t id = 0;
+        const char* name = "";
+        uint32_t flags = 0, skyboxFdid = 0, celestialSkyboxFdid = 0;
+    };
+
+    /// The rows of Light, LightParams and LightSkybox in file order (copies included), at most `max` written; each returns
+    /// how many the table holds (0 while the tables do not load). Loads the tables on the first call.
+    uint32_t LightRows(LightRow* out, uint32_t max);
+    uint32_t ParamsRows(ParamsRow* out, uint32_t max);
+    uint32_t SkyboxRows(SkyboxRow* out, uint32_t max);
+
     /// The weight of a zone light at a depth: 0 at `margin` yards outside, 0.5 at the edge, 1 at `margin` inside.
     float ZoneWeight(float depth, float margin = kZoneMargin);
 
