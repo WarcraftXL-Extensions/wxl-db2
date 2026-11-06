@@ -33,7 +33,9 @@ other extensions' questions are answered from the rest.
   turns that number into the file's path from two small tables in your data, no `listfile.csv` needed
   (see *Where the names come from*). One lookup serves every extension.
 - **Lighting.** The light, sky and fog colours at a place and time of day, worked out from the
-  lighting tables, and kept up to date at the camera every frame.
+  lighting tables (the 12.1.7 layouts of `Light`, `LightData`, `LightParams` and `LightSkybox`, whole or
+  reduced to a map), and kept up to date at the camera every frame. Light positions are the game coordinates
+  of the table, yards, as the client's own rows are once it has transformed them.
 - **Model facts.** For a model: how many levels of detail it has, its bounds and its resources.
 - **Appearances.** For a character or a creature: which parts show, which textures are painted where,
   which extra models are worn, and the customization options a character offers.
@@ -218,6 +220,10 @@ The tests, declared in the root `CMakeLists.txt`:
   with another reader's dump (`WXL_DB2_ORACLE`), alone and beside the client's own `.dbc`
   (`WXL_DB2_STOCK_DBC`); `wxl-db2-bindings` checks the committed bindings
   against the table definitions (`WXL_DBD_DIR`). Both are skipped without those folders;
+- `wxl-db2-liquid-export` loads a map's reduced liquid tables (`WXL_DB2_EXPORT_DIR`) beside the full retail files
+  (`WXL_DB2_REFERENCE_DIR`): every row equal, then beside the client's `.dbc` (`WXL_DB2_STOCK_DBC`) every type found;
+  `wxl-db2-light-test` evaluates the lighting of a `DBFilesClient\` folder (`WXL_DB2_LIGHT_ROOT`, `WXL_DB2_LIGHT_EXPECT`
+  `full` or `export`) against values an independent reader gave. Both are skipped without those folders;
 - `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
   clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.

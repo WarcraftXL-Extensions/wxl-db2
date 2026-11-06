@@ -110,9 +110,16 @@ namespace wxl_db2::tables::sections
             BitReader bits(s.records + size_t(r) * header.recordSize, header.recordSize);
             if (!bits.SeekBit(meta.columns[field].recordOffsetBits))
                 return false;
-            const uint16_t elements = wdc5::ColumnElements(meta.columns[field], binding.shapes[field]);
-            return elements == binding.shapes[field] && elements <= kMaxElements &&
-                   wdc5::DecodeField(bits, id, meta, field, elements, values, nullptr);
+            // A pallet-array column holds as many elements as its file says: one layout hash comes with narrower
+            // arrays from a writer that keeps fewer (a reduced export), or wider from a later patch. The elements
+            // the file lacks read 0; the ones the binding never takes are decoded and dropped.
+            const uint16_t shape = binding.shapes[field];
+            const uint16_t elements = wdc5::ColumnElements(meta.columns[field], shape);
+            if (elements > kMaxElements || !wdc5::DecodeField(bits, id, meta, field, elements, values, nullptr))
+                return false;
+            for (uint16_t e = elements; e < shape; ++e)
+                values[e] = 0;
+            return true;
         }
 
         /// A string field's text in the file's string blocks: "" for none, null when it points outside.

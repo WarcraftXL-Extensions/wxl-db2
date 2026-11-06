@@ -41,6 +41,7 @@ namespace wxl_db2::light
             }
             for (size_t i = 0; i < std::size(kDataIds); ++i)
                 state.*kDataIds[i].member = t.Value(row, tables.dataIds[i]);
+            state.shadowOpacity = state.shadowColor.r;
         }
     }
 
@@ -56,6 +57,7 @@ namespace wxl_db2::light
             const float* targets = target.*column.member;
             for (size_t e = 0; e < std::size(state.*column.member); ++e) values[e] = Lerp(values[e], targets[e], t);
         }
+        state.shadowOpacity = state.shadowColor.r;
         if (t < kIdSwitchPoint) return;
         for (const IdColumn& column : kDataIds) state.*column.member = target.*column.member;
     }

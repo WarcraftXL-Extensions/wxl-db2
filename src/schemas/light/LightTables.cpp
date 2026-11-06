@@ -22,8 +22,10 @@ namespace wxl_db2::light
             { "ContinentID" }, { "LightParamsID", 8 },
         };
 
+        // 12.1.7: ID inline, then the LightParams set it belongs to and its time (half-minutes in the low 16 bits).
+        // Fields 45 to 59 are columns of this build no consumer reads, kept so the count checks against the file.
         constexpr Field kLightDataFields[] = {
-            { "LightParamID" }, // an inline column in this build
+            { "ID" }, { "LightParamID" },
             { "Time" },
             { "DirectColor" }, { "AmbientColor" },
             { "SkyTopColor" }, { "SkyMiddleColor" }, { "SkyBand1Color" }, { "SkyBand2Color" },
@@ -31,7 +33,7 @@ namespace wxl_db2::light
             { "SunColor" }, { "CloudSunColor" }, { "CloudEmissiveColor" },
             { "CloudLayer1AmbientColor" }, { "CloudLayer2AmbientColor" },
             { "OceanCloseColor" }, { "OceanFarColor" }, { "RiverCloseColor" }, { "RiverFarColor" },
-            { "ShadowOpacity" },
+            { "ShadowOpacity" }, // a packed grey, as the 3.3.5 band 8
             { "FogEnd" }, { "FogScaler" }, { "FogDensity" },
             { "FogHeight" }, { "FogHeightScaler" }, { "FogHeightDensity" }, { "FogZScalar" },
             { "MainFogStartDist" }, { "MainFogEndDist" },
@@ -42,6 +44,9 @@ namespace wxl_db2::light
             { "SunFogColor" }, { "SunFogStrength" },
             { "FogHeightColor" }, { "EndFogHeightColor" },
             { "Field_10_0_0_44649_042" }, { "Field_12_0_0_63854_043" },
+            { "Unknown045" }, { "Unknown046" }, { "Unknown047" }, { "Unknown048" }, { "Unknown049" },
+            { "Unknown050" }, { "Unknown051" }, { "Unknown052" }, { "Unknown053" }, { "Unknown054" },
+            { "Unknown055" }, { "Unknown056" }, { "Unknown057" }, { "Unknown058" }, { "Unknown059" },
             { "FogHeightCoefficients", 4 }, { "MainFogCoefficients", 4 },
             { "HeightDensityFogCoeff", 4 },
         };
@@ -50,18 +55,18 @@ namespace wxl_db2::light
             { "LightParamID", RelationSource::Field, "LightParamID", 0, "lightparams" },
         };
 
+        // 12.1.7: 39 fields, the id in the id list. Fields 16 to 38 are columns no consumer reads.
         constexpr Field kLightParamsFields[] = {
             { "OverrideCelestialSphere", 3 }, { "OverrideSunPosition", 3 },
             { "HighlightSky" }, { "LightSkyboxID" }, { "CloudTypeID" }, { "Glow" },
             { "WaterShallowAlpha" }, { "WaterDeepAlpha" }, { "OceanShallowAlpha" }, { "OceanDeepAlpha" },
             { "Flags" }, { "SsaoSettingsID" },
             { "SunPolar" }, { "SunAzimuth" }, { "SunAttenuationStart" }, { "SunAttenuationEnd" },
-            { "Field_12_0_0_63534_016" }, { "Field_12_0_0_63534_017" }, { "Field_12_0_0_63534_018" },
-            { "Field_12_0_0_63534_019" }, { "Field_12_0_0_63534_020" }, { "Field_12_0_0_63534_021" },
-            { "Field_12_0_0_63534_022" }, { "Field_12_0_0_63534_023" }, { "Field_12_0_0_63534_024" },
-            { "Field_12_0_0_63534_025" }, { "Field_12_0_0_63534_026" }, { "Field_12_0_0_63534_027" },
-            { "Field_12_0_0_63534_028" }, { "Field_12_0_0_63534_029" },
-            { "Field_12_0_1_65617_030" }, { "Field_12_0_1_65617_031" },
+            { "Unknown016" }, { "Unknown017" }, { "Unknown018" }, { "Unknown019" }, { "Unknown020" },
+            { "Unknown021" }, { "Unknown022" }, { "Unknown023" }, { "Unknown024" }, { "Unknown025" },
+            { "Unknown026" }, { "Unknown027" }, { "Unknown028" }, { "Unknown029" }, { "Unknown030" },
+            { "Unknown031" }, { "Unknown032" }, { "Unknown033" }, { "Unknown034" }, { "Unknown035" },
+            { "Unknown036" }, { "Unknown037" }, { "Unknown038" },
         };
 
         constexpr Field kLightSkyboxFields[] = {
@@ -75,9 +80,9 @@ namespace wxl_db2::light
             { "lightskybox", "lightskybox.db2", 0, kLightSkyboxFields, {}, false },
         };
 
-        // Light rows store positions in archive axes: mirrored around the map centre, 36 units a yard.
-        constexpr float kMapCentre = 17066.666f;
-        constexpr float kUnitsPerYard = 36.0f;
+        // GameCoords and the falloffs of the retail table are the client's game coordinates already (yards, the
+        // space Light.dbc rows reach after the stock client's TransformMapCoord, Wow.exe 0x007EAF60): no unit or axis
+        // change. Checked on the table: Light 2 (-10666.67, 64, 0) is the stock row 2 (612096, 0, 998400) transformed.
 
         StoreStatus g_status;
         LightTables g_tables;
@@ -142,11 +147,11 @@ namespace wxl_db2::light
                 const float ry = AsFloat(t.Value(row, coords, 1));
                 const float rz = AsFloat(t.Value(row, coords, 2));
                 point.global = rx == 0.0f && ry == 0.0f && rz == 0.0f;
-                point.x = kMapCentre - rx / kUnitsPerYard;
-                point.y = kMapCentre - ry / kUnitsPerYard;
-                point.z = rz / kUnitsPerYard;
-                point.falloffStart = AsFloat(t.Value(row, falloffStart)) / kUnitsPerYard;
-                point.falloffEnd = AsFloat(t.Value(row, falloffEnd)) / kUnitsPerYard;
+                point.x = rx;
+                point.y = ry;
+                point.z = rz;
+                point.falloffStart = AsFloat(t.Value(row, falloffStart));
+                point.falloffEnd = AsFloat(t.Value(row, falloffEnd));
                 g_tables.pointsByMap[static_cast<int>(t.Value(row, continent))].push_back(point);
             }
         }
@@ -157,7 +162,8 @@ namespace wxl_db2::light
             const size_t paramsId = t.FieldIndex("LightParamID");
             const size_t time = t.FieldIndex("Time");
             for (const wdc5::Row& row : t.Rows())
-                g_tables.dayCurves[t.Value(row, paramsId)].push_back({ t.Value(row, time), &row });
+                // The time is half-minutes in the low 16 bits; bit 16 is set on every row of this build.
+                g_tables.dayCurves[t.Value(row, paramsId)].push_back({ t.Value(row, time) & 0xFFFFu, &row });
             for (auto& [id, stamps] : g_tables.dayCurves)
                 std::sort(stamps.begin(), stamps.end(), [](const DayStamp& a, const DayStamp& b) { return a.time < b.time; });
         }
