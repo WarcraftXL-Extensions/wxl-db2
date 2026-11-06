@@ -4,6 +4,7 @@
 
 #include "StockImage.hpp"
 #include "names/FdidTable.hpp"
+#include "names/PackNames.hpp"
 #include "schemas/fdid/FdidResolver.hpp"
 
 #include "wxl/offsets/CMap.hpp"
@@ -12,7 +13,10 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
 #include <map>
+#include <set>
+#include <vector>
 #include <string>
 
 namespace
@@ -27,6 +31,34 @@ namespace
     };
     std::map<std::string, std::string> g_files;
     int g_open = 0;
+    std::set<std::string> g_opened;   // every name asked of the file layer
+
+    /// A FileDataID table as DB2Gen writes it (WDC1: header, two field structures, {id, offset} records, strings).
+    std::string Table(std::vector<std::pair<uint32_t, std::string>> rows)
+    {
+        std::sort(rows.begin(), rows.end());
+        std::string strings(1, '\0');
+        std::string records;
+        const auto put = [](std::string& to, uint32_t v) { to.append(reinterpret_cast<const char*>(&v), 4); };
+        for (const auto& [id, path] : rows)
+        {
+            put(records, id);
+            put(records, static_cast<uint32_t>(strings.size()));
+            strings += path;
+            strings += '\0';
+        }
+        std::string header(84, '\0');
+        const auto set = [&](size_t at, uint32_t v) { std::memcpy(header.data() + at, &v, 4); };
+        set(0, 0x31434457u);
+        set(4, static_cast<uint32_t>(rows.size()));
+        set(8, 2);
+        set(12, 8);
+        set(16, static_cast<uint32_t>(strings.size()));
+        set(48, 2);
+        set(52, 8);
+        set(68, 48);
+        return header + std::string(8, '\0') + records + strings + std::string(48, '\0');
+    }
 
     std::string Key(const char* name)
     {
@@ -38,6 +70,7 @@ namespace
 
     int32_t __stdcall OpenFile(const char* name, void** file)
     {
+        g_opened.insert(Key(name));
         const auto it = g_files.find(Key(name));
         if (it == g_files.end())
             return *file = nullptr, 0;
@@ -97,8 +130,37 @@ int main(int argc, char** argv)
     const WXL_FdidApi* api = wxl_db2::names::FdidTable();
     Check(api->structSize == sizeof(WXL_FdidApi) && api->apiVersion == 3, "the table: version 3, its size");
 
+    // Tables, the default: ids from the DBFilesClient tables, no listfile.csv asked for at all.
+    g_files["dbfilesclient\\texturefilepath.db2"] = Table({{100, "world/t/one.blp"}, {1, "interface/from_table.blp"}});
+    g_files["dbfilesclient\\modelfilepath.db2"] = Table({{200, "world\\m\\hall.wmo"}, {201, "World/M/Cart.M2"}});
+    g_files["world\\maps\\a\\dbfilesclient\\modelfilepath.db2"] = Table({{200, "world\\a\\hall_a.wmo"}, {210, "world\\a\\only_a.m2"}});
     SetMap("");
-    Check(Is(api->Name(1), "interface\\root.blp") && Is(api->Name(7), "world\\root\\seven.wmo") && !api->Name(40),
+    Check(Is(api->Name(100), "world\\t\\one.blp") && Is(api->Name(200), "world\\m\\hall.wmo") && !api->Name(7) && !api->Name(210),
+          "tables: names from TextureFilePath and ModelFilePath, '/' given as '\\', ids no table names null");
+    SetMap("A");
+    Check(Is(api->Name(200), "world\\a\\hall_a.wmo") && Is(api->Name(210), "world\\a\\only_a.m2") && Is(api->Name(100), "world\\t\\one.blp"),
+          "map A's own tables merged over the data's: the later wins, the others still answer");
+    SetMap("B");
+    Check(Is(api->Name(200), "world\\a\\hall_a.wmo") && Is(api->Name(210), "world\\a\\only_a.m2"),
+          "map B: the tables kept stay (one id, one name for the session)");
+    char tout[260];
+    Check(api->NameOr(201, "m2", tout, sizeof tout) == 1 && Is(tout, "World\\M\\Cart.M2") &&
+              api->NameOr(999, "m2", tout, sizeof tout) == 0 && Is(tout, "fdid\\999.m2"),
+          "tables: NameOr gives the path, else the fallback name");
+    namespace fdid0 = wxl_db2::fdid;
+    Check(fdid0::ResolveModelId("world/a/ONLY_A") == 210 && fdid0::ResolveModelId("world\\m\\cart") == 201 &&
+              fdid0::ResolveModelId("world/t/one.blp") == 0 && fdid0::ResolveModelId("world/a/hall_a.wmo") == 200,
+          "tables: model paths back to their ids");
+    Check(g_opened.count("listfile.csv") == 0 && g_opened.count("world\\maps\\a\\listfile.csv") == 0,
+          "tables: no listfile.csv asked of the file layer");
+
+    // The developer fallback: the listfiles answer for the ids no table names.
+    wxl_db2::names::SetListfileFallback(true);
+
+    SetMap("");
+    Check(Is(api->Name(1), "interface\\from_table.blp") && Is(api->Name(30), "world\\root\\only_root.blp"),
+          "fallback on: a table's name wins over the listfile's, the listfile names the rest");
+    Check(Is(api->Name(7), "world\\root\\seven.wmo") && !api->Name(40) && Is(api->Name(7), "world\\root\\seven.wmo") && !api->Name(40),
           "no map yet: the root's listfile alone, '\\' separators");
     SetMap("A");
     Check(Is(api->Name(7), "world\\a\\seven.wmo") && Is(api->Name(30), "world\\root\\only_root.blp") && Is(api->Name(40), "world\\a\\only_a.m2"),
@@ -119,7 +181,7 @@ int main(int argc, char** argv)
     Check(api->ResolveTexture(50) == api->Name(50) && api->ResolveModel(7) == api->Name(7) && !api->ResolveTexture(0),
           "version 2's ResolveTexture and ResolveModel: the same as Name");
     namespace fdid = wxl_db2::fdid;
-    Check(fdid::ResolveModelId("world/a/ONLY_A") == 40 && fdid::ResolveModelId("World\\A\\mixed_case.wmo") == 41 &&
+    Check(fdid::ResolveModelId("world/a/ONLY_A") == 210 && fdid::ResolveModelId("World\\A\\mixed_case.wmo") == 41 &&
               fdid::ResolveModelId("world/root/seven.wmo") == 7 && fdid::ResolveModelId("world/root/only_root.blp") == 0 &&
               fdid::ResolveModelId("") == 0,
           "model paths back to their ids: any case and separator, extension optional, textures not taken");

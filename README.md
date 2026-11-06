@@ -28,10 +28,10 @@ other extensions' questions are answered from the rest.
   and `DBFilesClient\GroundEffectDoodad.db2`, the ground effects (the grass, flowers and pebbles a
   terrain texture scatters) and the doodads they add load beside the client's own, so newer maps'
   textures find theirs. A doodad's model, named by number in the `.db2`, gets its file's path from the
-  listfiles below (a model no listfile names yet keeps the name `fdid\<number>.m2`).
+  name tables below (a model no table names yet keeps the name `fdid\<number>.m2`).
 - **Asset numbers to file names.** Newer content names its textures and models by number; wxl-db2
-  turns that number into the file's path, from the listfiles your content packs carry
-  (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`). One index serves every extension.
+  turns that number into the file's path from two small tables in your data, no `listfile.csv` needed
+  (see *Where the names come from*). One lookup serves every extension.
 - **Lighting.** The light, sky and fog colours at a place and time of day, worked out from the
   lighting tables, and kept up to date at the camera every frame.
 - **Model facts.** For a model: how many levels of detail it has, its bounds and its resources.
@@ -67,7 +67,32 @@ World of Warcraft\
 |---|---|---|
 | `NativeTables` | on | The liquid types and materials, ground effects and their doodads `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables, untouched. |
 
+| `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
+
 A change takes effect on the next launch.
+
+### Where the names come from
+
+A FileDataID is turned into a path from two `.db2` tables keyed by FileDataID, each record holding the
+number and its path (the layout DB2Gen writes, WDC1 with an inline id):
+
+| Table | Holds |
+|---|---|
+| `DBFilesClient\TextureFilePath.db2` | `.blp` paths |
+| `DBFilesClient\ModelFilePath.db2` | `.m2 .wmo .skin .anim .phys .bone .skel` paths |
+
+- They are read on the first lookup, through the client's archives like any other table, then again, per
+  map, from `World\Maps\<map>\DBFilesClient\` when a map's folder carries its own.
+- Tables are **merged**: a later table wins on a conflict (logged once, with the count), the ids it does not
+  name still answer from the earlier ones. The client's archives show one copy of a file per name, so
+  tables meant to add to each other must sit under different names (the data's, and each map's folder).
+- Paths come out with `\` separators whatever the table holds (`/` is turned into `\`); the case is the
+  table's own. A number no table names gives `fdid\<number>.<extension>`.
+- A table that is not of this shape (wrong magic, record size, truncated, a path offset or string block that
+  does not fit) is refused with a `names: <path> refused: <why>` line and the others are kept.
+- Memory: a table is its file's bytes as read, kept as one block (records sorted by number are searched in
+  place; an unsorted table gets one array of positions), with no allocation per row. Looking a model path up by
+  name (`ResolveModelId`) builds, on first use, one sorted array of 12-byte entries.
 
 ## 🛠️ For developers
 
@@ -83,7 +108,7 @@ A change takes effect on the next launch.
 | Service | Version | Header | What it answers |
 |---|---|---|---|
 | `wxl.db2` | 1 | [Db2Api.h](src/api/Db2Api.h) | Load a WDC5 table from a declaration (fields, relations) and read its rows by field name |
-| `wxl.fdid` | 3 | [FdidApi.h](src/api/FdidApi.h) | FileDataID to the path the client opens (the packs' listfiles), with a fallback name; MaterialResourcesID to a texture path (TextureFileData) |
+| `wxl.fdid` | 3 | [FdidApi.h](src/api/FdidApi.h) | FileDataID to the path the client opens (the TextureFilePath / ModelFilePath tables), with a fallback name; MaterialResourcesID to a texture path (TextureFileData) |
 | `wxl.light` | 1 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame |
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
 | `wxl.appearance` | 2 | [AppearanceApi.h](src/api/AppearanceApi.h) | Character and creature appearance recipes: geosets, texture layers, attached models, customization options |
@@ -103,7 +128,7 @@ namespace
 {
     const Service<Fdid> g_fdid;
 
-    // The texture's path, or nullptr when wxl-db2 is absent or no listfile names the id.
+    // The texture's path, or nullptr when wxl-db2 is absent or no table names the id.
     const char* TexturePath(uint32_t fileDataId)
     {
         if (!g_fdid)
@@ -203,7 +228,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 
 | Symptom | Look at |
 |---|---|
-| Newer textures or models do not show | the `names:` lines: which listfiles were found (`World\Maps\<map>\listfile.csv`, `listfile.csv`) and how many rows each named |
+| Newer textures or models do not show | the `names:` lines: which tables were found (`DBFilesClient\TextureFilePath.db2`, `ModelFilePath.db2`), how many rows and bytes each holds, `names: ... refused: <why>` for a malformed one, `names: no TextureFilePath.db2 or ModelFilePath.db2 ...` when the data holds neither. Developer: `ListfileFallback = true` reads `listfile.csv` files again |
 | A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason (`not a supported DB2`, `layout hash does not match`) |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 

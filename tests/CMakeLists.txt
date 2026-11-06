@@ -26,6 +26,22 @@ endif()
 
 # The FileDataID packs on made-up listfiles: built, cached, reused by hash, rebuilt, ordered.
 wxl_add_unit_test(wxl-db2-fdid-packs SOURCES FdidPacksTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-names)
+# The FileDataID tables on files DB2Gen's writer made (luajit generates them at test time), merged and refused when
+# malformed; WXL_FDID_EXPORT_DIR names a real export's DBFilesClient folder to read too (skipped without).
+set(WXL_DB2GEN_DIR "$ENV{WXL_DB2GEN_DIR}" CACHE PATH "DB2Gen's folder (wdc1.lua)")
+if(NOT WXL_DB2GEN_DIR)
+    set(WXL_DB2GEN_DIR "${PROJECT_SOURCE_DIR}/../DB2Gen")
+endif()
+wxl_add_unit_test(wxl-db2-fdid-tables SOURCES FdidTablesTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-names)
+if(WXL_LUAJIT AND EXISTS "${WXL_DB2GEN_DIR}/wdc1.lua")
+    set(WXL_FDID_FIXTURES "${CMAKE_CURRENT_BINARY_DIR}/fdid-fixtures")
+    file(MAKE_DIRECTORY "${WXL_FDID_FIXTURES}")
+    add_test(NAME wxl-db2-fdid-fixtures COMMAND "${WXL_LUAJIT}" "${CMAKE_CURRENT_SOURCE_DIR}/fdid_fixtures.lua"
+             "${WXL_DB2GEN_DIR}" "${WXL_FDID_FIXTURES}")
+    set_tests_properties(wxl-db2-fdid-fixtures PROPERTIES FIXTURES_SETUP wxl-fdid-fixtures)
+    set_tests_properties(wxl-db2-fdid-tables PROPERTIES FIXTURES_REQUIRED wxl-fdid-fixtures SKIP_RETURN_CODE 77
+        ENVIRONMENT "WXL_FDID_FIXTURES=${WXL_FDID_FIXTURES};WXL_FDID_EXPORT_DIR=$ENV{WXL_FDID_EXPORT_DIR}")
+endif()
 # The wxl.fdid table on the stock image: the packs' lookup order, the fallback name, the version 2 names.
 wxl_add_stock_test(wxl-db2-fdid-service SOURCES FdidServiceTest.cpp LINK wxl-db2-names)
 target_include_directories(wxl-db2-fdid-service PRIVATE "${PROJECT_SOURCE_DIR}/src")

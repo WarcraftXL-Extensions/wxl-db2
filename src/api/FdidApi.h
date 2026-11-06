@@ -10,9 +10,9 @@
 extern "C" {
 #endif
 
-// Names come from the content packs' listfiles (`World\Maps\<map>\listfile.csv`, then the data's root
-// `listfile.csv`), the current map's pack looked in first, then the root's, then the other maps'. A
-// returned path stays valid for the process.
+// Names come from the archives' `DBFilesClient\TextureFilePath.db2` and `ModelFilePath.db2` (FileDataID -> path
+// tables), then the current map's (`World\Maps\<map>\DBFilesClient\...`), a later table winning. No listfile.csv
+// is read unless the developer setting `ListfileFallback` is on. A returned path stays valid for the process.
 
 #define WXL_FDID_API_VERSION 3
 
@@ -29,8 +29,7 @@ typedef struct WXL_FdidApi
     /// UsageType: 0 base, 1 specular, 2 emissive), else the emissive one, else the first listed.
     const char*(__cdecl* ResolveMaterialTexture)(uint32_t materialResourcesId, uint32_t usageHint);
 
-    /// Version 3. A FileDataID's canonical path (backslashes, the listfile's spelling), or NULL when no
-    /// pack names it.
+    /// Version 3. A FileDataID's canonical path (backslashes), or NULL when no table names it.
     const char*(__cdecl* Name)(uint32_t id);
 
     /// 1 and the path in `out` (`size` bytes), else 0 and the fallback "fdid\<id>.<extension>".

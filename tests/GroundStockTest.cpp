@@ -187,6 +187,7 @@ int main(int argc, char** argv)
         return wxl::stock::kSkipped;
     }
     files::Install();
+    wxl_db2::names::SetListfileFallback(true);   // these tests name models through listfile.csv
     // The root listfile the names service reads through the client's file layer (looked up once, before any map).
     const std::string listfile = "1001;World/NoDXT/Detail/Elwynn/ElwGra01.m2\n1002;world/expansion08/doodads/9pebble01.m2\n"
                                  "1003;world/nodxt/detail/Tree01.m2\n";

@@ -11,4 +11,8 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// them, beside the client's own (LiquidType, LiquidMaterial, GroundEffectTexture, GroundEffectDoodad), whose
     /// rows stay as the client loads them.
     WXL_SETTING() bool NativeTables = true;
+
+    /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
+    /// ModelFilePath tables do not name. Off: no listfile.csv is read.
+    WXL_SETTING() bool ListfileFallback = false;
 };

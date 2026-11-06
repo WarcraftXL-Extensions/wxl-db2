@@ -2,6 +2,7 @@
 // The extension's entry: the native table loads, its services and the per-frame light refresh.
 
 #include "Db2Settings.settings.hpp"
+#include "names/PackNames.hpp"
 #include "native/Install.hpp"
 #include "schemas/light/LightStore.hpp"
 #include "services/Services.hpp"
@@ -18,6 +19,7 @@ class Db2 : public Extension
     {
         m_settings.Start();
         wxl_db2::InstallNative(m_settings.Values());
+        wxl_db2::names::SetListfileFallback(m_settings.Values().ListfileFallback);
         wxl_db2::PublishDb2();
         wxl_db2::PublishFdid();
         wxl_db2::PublishLight();

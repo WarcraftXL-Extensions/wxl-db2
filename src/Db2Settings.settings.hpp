@@ -11,10 +11,12 @@ struct wxl::SettingsTraits<::Db2Settings>
     static constexpr const char* kSection = "Db2";
     static constexpr ::wxl::SettingInfo kInfos[] = {
         {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid types and materials, ground effects and their doodads retail DB2 files add, when the archives hold\nthem, beside the client's own (LiquidType, LiquidMaterial, GroundEffectTexture, GroundEffectDoodad), whose\nrows stay as the client loads them.", 0.0, -1.0, 0.0, "checkbox"},
+        {"ListfileFallback", WXL_SETTING_KIND_BOOL, "Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and\nModelFilePath tables do not name. Off: no listfile.csv is read.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
     static void Each(Self& s, F&& f)
     {
         f(kInfos[0], s.NativeTables);
+        f(kInfos[1], s.ListfileFallback);
     }
 };

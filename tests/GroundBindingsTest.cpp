@@ -180,6 +180,7 @@ int main(int argc, char** argv)
         return wxl::stock::kSkipped;
     }
     files::Install();
+    wxl_db2::names::SetListfileFallback(true);   // these tests name models through listfile.csv
     // The models' names: the reader's listfile (the retail doodads' ids) as the data's root listfile.
     files::g_files["listfile.csv"] = ReadAll(std::filesystem::path(oracle) / "listfile.csv");
     wxl_db2::names::Name(1);

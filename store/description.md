@@ -25,8 +25,8 @@ nothing here assumes a table is stored the simple way.
 
 ## What it publishes
 
-- **`wxl.fdid`** resolves a FileDataID to the path the client opens, from the listfiles your content packs
-  carry, with a stable fallback name when none names it. Every extension that loads a modern asset by
+- **`wxl.fdid`** resolves a FileDataID to the path the client opens, from the TextureFilePath and ModelFilePath
+  tables in your data (no listfile.csv), with a stable fallback name when none names it. Every extension that loads a modern asset by
   number reads through this one index.
 - **`wxl.db2`** is the declarative table service: hand it a definition, get back rows addressable by field
   name. Meant for scripts and extensions that need a table this module doesn't already resolve on its own.
