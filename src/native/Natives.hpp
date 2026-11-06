@@ -15,4 +15,15 @@ namespace wxl_db2::native
                                                                    void* edx, const char* file, int32_t line);
     void __fastcall WowClientDB_Common_GroundEffectDoodadRec_Load(gen::WowClientDB_Common_GroundEffectDoodadRec* self,
                                                                   void* edx, const char* file, int32_t line);
+
+    // The sound tables (native/SoundTableLoads.cpp): `self` is the table's WowClientDB<T>.
+    void __fastcall WowClientDB_Common_ZoneMusicRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
+    void __fastcall WowClientDB_Common_SoundAmbienceRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
+    void __fastcall WowClientDB_Common_ZoneIntroMusicTableRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                   int32_t line);
+    void __fastcall WowClientDB_Common_TerrainTypeRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
+    void __fastcall WowClientDB_Common_TerrainTypeSoundsRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                 int32_t line);
+    void __fastcall WowClientDB_Common_FootstepTerrainLookupRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                     int32_t line);
 }

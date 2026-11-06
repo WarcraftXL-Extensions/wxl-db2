@@ -10,6 +10,8 @@
 -- map marks as meaning something else in the client, keeps the record constructor's value; a column no field
 -- takes is never decoded. Both are listed in the output. A FileDataID column the map names in `files` fills a
 -- path field with the id's canonical name (its extension, and the folder the client puts in front of the field).
+-- A map's `id` names the record field holding the row id (m_id by default), its `generated` the generated id a table
+-- the client indexes by row number holds (filled with the row id as well).
 
 local here = (arg[0]:match("^(.*)[/\\]") or ".")
 package.path = here .. "/?.lua;" .. package.path
@@ -74,6 +76,8 @@ for _, f in ipairs(record.fields) do byField[f.name] = f end
 local function cast(f)
     if f.type == "int" and not f.unsigned and f.bits == 8 then return "Sign8" end
     if f.type == "int" and not f.unsigned and f.bits == 16 then return "Sign16" end
+    if f.type == "int" and f.unsigned and f.bits == 8 then return "Unsigned8" end
+    if f.type == "int" and f.unsigned and f.bits == 16 then return "Unsigned16" end
     return "Copy"
 end
 
@@ -83,6 +87,13 @@ if byField[idField] then
     bound[#bound + 1] = { offset = byField[idField].offset, kind = "Id", field = 0, element = 0, cast = "Copy",
                           what = idField .. " <- " .. (idColumn or "the row id") }
     filled[idField] = { [0] = true }
+end
+-- A table the client indexes by a generated id (its own file's row number) takes the row's id there too.
+if map.generated then
+    local g = byField[map.generated] or error("bind: no field " .. map.generated .. " in " .. record.name)
+    bound[#bound + 1] = { offset = g.offset, kind = "Id", field = 0, element = 0, cast = "Copy",
+                          what = map.generated .. " <- " .. (idColumn or "the row id") }
+    filled[map.generated] = { [0] = true }
 end
 for _, f in ipairs(physical) do
     if f.id then goto continue end
@@ -196,6 +207,9 @@ w("    inline constexpr TableBinding k%s = {", N)
 w('        "%s", "%s", 0x%08X, 0x%X,', N, (map.file:gsub("\\", "\\\\")), layout, record.size)
 w("        k%sShapes, k%sBound, %s, %s,", N, N, #untranslated > 0 and ("k" .. N .. "Untranslated") or "{}",
   #files > 0 and ("k" .. N .. "Files") or "{}")
+if map.generated then
+    w("        0x%03X, // the client indexes the table by %s", byField[map.generated].offset, map.generated)
+end
 w("    };")
 w("}")
 local text = table.concat(out, "\n") .. "\n"

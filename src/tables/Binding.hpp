@@ -29,6 +29,8 @@ namespace wxl_db2::tables
         Copy,
         Sign8,
         Sign16,
+        Unsigned8,    // a u8 column: the 32 bits a pallet stores can carry other bits above the 8
+        Unsigned16,   // a u16 column, likewise
     };
 
     /// One field element filled from one element of a physical column.
@@ -69,5 +71,6 @@ namespace wxl_db2::tables
         std::span<const Bound> bound;
         std::span<const Untranslated> untranslated;
         std::span<const FileColumn> files;
+        uint16_t idOffset = 0;   // where the client's index reads a record's id: 0, or a generated id's field
     };
 }

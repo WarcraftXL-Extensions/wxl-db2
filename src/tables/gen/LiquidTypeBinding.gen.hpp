@@ -23,15 +23,15 @@ namespace wxl_db2::bindings
         {0x04C, Kind::String, 1, 4, Cast::Copy}, // m_texture[4] <- Texture[4]
         {0x050, Kind::String, 1, 5, Cast::Copy}, // m_texture[5] <- Texture[5]
         {0x008, Kind::Int, 2, 0, Cast::Copy}, // m_flags <- Flags
-        {0x00C, Kind::Int, 3, 0, Cast::Copy}, // m_soundBank <- SoundBank
+        {0x00C, Kind::Int, 3, 0, Cast::Unsigned8}, // m_soundBank <- SoundBank
         {0x018, Kind::Float, 6, 0, Cast::Copy}, // m_maxDarkenDepth <- MaxDarkenDepth
         {0x01C, Kind::Float, 7, 0, Cast::Copy}, // m_fogDarkenIntensity <- FogDarkenIntensity
         {0x020, Kind::Float, 8, 0, Cast::Copy}, // m_ambDarkenIntensity <- AmbDarkenIntensity
         {0x024, Kind::Float, 9, 0, Cast::Copy}, // m_dirDarkenIntensity <- DirDarkenIntensity
         {0x02C, Kind::Float, 11, 0, Cast::Copy}, // m_particleScale <- ParticleScale
-        {0x030, Kind::Int, 12, 0, Cast::Copy}, // m_particleMovement <- ParticleMovement
-        {0x034, Kind::Int, 13, 0, Cast::Copy}, // m_particleTexSlots <- ParticleTexSlots
-        {0x038, Kind::Int, 14, 0, Cast::Copy}, // m_materialID <- MaterialID
+        {0x030, Kind::Int, 12, 0, Cast::Unsigned8}, // m_particleMovement <- ParticleMovement
+        {0x034, Kind::Int, 13, 0, Cast::Unsigned8}, // m_particleTexSlots <- ParticleTexSlots
+        {0x038, Kind::Int, 14, 0, Cast::Unsigned8}, // m_materialID <- MaterialID
         {0x054, Kind::Int, 17, 0, Cast::Copy}, // m_color[0] <- Color[0]
         {0x058, Kind::Int, 17, 1, Cast::Copy}, // m_color[1] <- Color[1]
         {0x05C, Kind::Float, 18, 0, Cast::Copy}, // m_float[0] <- Float[0]

@@ -258,7 +258,7 @@ namespace wxl_db2::tables
                 for (uint32_t r = 0; r < rows; ++r)
                 {
                     int32_t id;
-                    std::memcpy(&id, records + size_t(r) * binding.recordSize, 4);
+                    std::memcpy(&id, records + size_t(r) * binding.recordSize + binding.idOffset, 4);
                     if (stock.Holds(id))
                         continue;
                     if (added != r)
@@ -351,7 +351,7 @@ namespace wxl_db2::tables
                 *table.minID = 0xFFFFFFF;
                 const auto idOf = [&](uint32_t r) {
                     int32_t id;
-                    std::memcpy(&id, records + size_t(r) * binding.recordSize, 4);
+                    std::memcpy(&id, records + size_t(r) * binding.recordSize + binding.idOffset, 4);
                     return id;
                 };
                 for (uint32_t r = 0; r < rows; ++r)

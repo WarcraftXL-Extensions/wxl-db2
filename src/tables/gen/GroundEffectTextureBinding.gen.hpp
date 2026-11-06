@@ -16,11 +16,11 @@ namespace wxl_db2::bindings
     inline constexpr Bound kGroundEffectTextureBound[] = {
         {0x000, Kind::Id, 0, 0, Cast::Copy}, // m_id <- ID
         {0x024, Kind::Int, 0, 0, Cast::Copy}, // m_density <- Density
-        {0x028, Kind::Int, 1, 0, Cast::Copy}, // m_sound <- Sound
-        {0x004, Kind::Int, 2, 0, Cast::Copy}, // m_doodadID[0] <- DoodadID[0]
-        {0x008, Kind::Int, 2, 1, Cast::Copy}, // m_doodadID[1] <- DoodadID[1]
-        {0x00C, Kind::Int, 2, 2, Cast::Copy}, // m_doodadID[2] <- DoodadID[2]
-        {0x010, Kind::Int, 2, 3, Cast::Copy}, // m_doodadID[3] <- DoodadID[3]
+        {0x028, Kind::Int, 1, 0, Cast::Unsigned8}, // m_sound <- Sound
+        {0x004, Kind::Int, 2, 0, Cast::Unsigned16}, // m_doodadID[0] <- DoodadID[0]
+        {0x008, Kind::Int, 2, 1, Cast::Unsigned16}, // m_doodadID[1] <- DoodadID[1]
+        {0x00C, Kind::Int, 2, 2, Cast::Unsigned16}, // m_doodadID[2] <- DoodadID[2]
+        {0x010, Kind::Int, 2, 3, Cast::Unsigned16}, // m_doodadID[3] <- DoodadID[3]
         {0x014, Kind::Int, 3, 0, Cast::Sign8}, // m_doodadWeight[0] <- DoodadWeight[0]
         {0x018, Kind::Int, 3, 1, Cast::Sign8}, // m_doodadWeight[1] <- DoodadWeight[1]
         {0x01C, Kind::Int, 3, 2, Cast::Sign8}, // m_doodadWeight[2] <- DoodadWeight[2]
