@@ -8,6 +8,7 @@
 #include "Fdid.hpp"
 #include "LightApi.h"
 #include "ModelDataApi.h"
+#include "SoundApi.h"
 
 #include <wxl/Service.hpp>
 
@@ -41,4 +42,12 @@ struct wxl::ServiceTraits<WXL_AppearanceApi>
     using Table                           = WXL_AppearanceApi;
     static constexpr const char* kName    = "wxl.appearance";
     static constexpr uint32_t    kVersion = WXL_APPEARANCE_API_VERSION;
+};
+
+template <>
+struct wxl::ServiceTraits<WXL_SoundApi>
+{
+    using Table                           = WXL_SoundApi;
+    static constexpr const char* kName    = "wxl.sound";
+    static constexpr uint32_t    kVersion = WXL_SOUND_API_VERSION;
 };

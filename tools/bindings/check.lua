@@ -10,10 +10,24 @@ if not dbd or dbd == "" or not db2 or db2 == "" then
 end
 local lua = arg[-1] or "luajit"
 local failed = 0
-for _, t in ipairs({ "LiquidType", "LiquidMaterial", "GroundEffectTexture", "GroundEffectDoodad" }) do
+-- Each table and the header holding its client record.
+local tables = {
+    { "LiquidType", "src/gen/Types.gen.hpp" },
+    { "LiquidMaterial", "src/gen/Types.gen.hpp" },
+    { "GroundEffectTexture", "src/gen/Types.gen.hpp" },
+    { "GroundEffectDoodad", "src/gen/Types.gen.hpp" },
+    { "ZoneMusic", "src/tables/SoundRecords.hpp" },
+    { "SoundAmbience", "src/tables/SoundRecords.hpp" },
+    { "ZoneIntroMusicTable", "src/tables/SoundRecords.hpp" },
+    { "TerrainType", "src/tables/SoundRecords.hpp" },
+    { "TerrainTypeSounds", "src/tables/SoundRecords.hpp" },
+    { "FootstepTerrainLookup", "src/tables/SoundRecords.hpp" },
+}
+for _, entry in ipairs(tables) do
+    local t, types = entry[1], entry[2]
     local cmd = string.format('"%s" "%s/tools/bindings/bind.lua" --map "%s/tools/bindings/maps/%s.lua" --dbd "%s" ' ..
-                              '--db2 "%s/dbfilesclient/%s.db2" --types "%s/src/gen/Types.gen.hpp" --out "%s/src/tables/gen/%sBinding.gen.hpp" --check',
-                              lua, root, root, t, dbd, db2, t:lower(), root, root, t)
+                              '--db2 "%s/dbfilesclient/%s.db2" --types "%s/%s" --out "%s/src/tables/gen/%sBinding.gen.hpp" --check',
+                              lua, root, root, t, dbd, db2, t:lower(), root, types, root, t)
     local ok = os.execute(cmd)
     if ok ~= 0 and ok ~= true then failed = failed + 1 end
 end

@@ -3,17 +3,17 @@
 <img src="docs/assets/banner.svg" alt="wxl-db2" width="100%">
 
 [![License](https://img.shields.io/badge/license-GPLv3-d49a45?style=flat-square&labelColor=0a0a0a)](LICENSE)
-[![Client](https://img.shields.io/badge/client-3.3.5a%20·%2012340-c9ccd1?style=flat-square&labelColor=0a0a0a)](#-install)
+[![Client](https://img.shields.io/badge/client-3.3.5a%20Â·%2012340-c9ccd1?style=flat-square&labelColor=0a0a0a)](#-install)
 [![SDK](https://img.shields.io/badge/SDK-1.3-d49a45?style=flat-square&labelColor=0a0a0a)](https://github.com/WarcraftXL/wxl-sdk)
-[![Services](https://img.shields.io/badge/services-5-c9ccd1?style=flat-square&labelColor=0a0a0a)](#%EF%B8%8F-for-developers)
+[![Services](https://img.shields.io/badge/services-6-c9ccd1?style=flat-square&labelColor=0a0a0a)](#%EF%B8%8F-for-developers)
 
-[Install](#-install) · [Settings](#%EF%B8%8F-settings) · [For developers](#%EF%B8%8F-for-developers) · [Build](#-build-from-source) · [Troubleshooting](#-troubleshooting)
+[Install](#-install) Â· [Settings](#%EF%B8%8F-settings) Â· [For developers](#%EF%B8%8F-for-developers) Â· [Build](#-build-from-source) Â· [Troubleshooting](#-troubleshooting)
 
 </div>
 
 ---
 
-## ✨ What it does
+## âœ¨ What it does
 
 wxl-db2 is a [WarcraftXL](https://github.com/WarcraftXL/wxl-core) extension that reads the data
 tables (`.db2` files) of newer clients: some of the client's own tables load from them directly, and
@@ -29,8 +29,16 @@ other extensions' questions are answered from the rest.
   terrain texture scatters) and the doodads they add load beside the client's own, so newer maps'
   textures find theirs. A doodad's model, named by number in the `.db2`, gets its file's path from the
   name tables below (a model no table names yet keeps the name `fdid\<number>.m2`).
-- **Asset numbers to file names.** Newer content names its textures and models by number; wxl-db2
-  turns that number into the file's path from two small tables in your data, no `listfile.csv` needed
+- **Sounds.** A sound id is a `SoundKit` id (Blizzard kept the `SoundEntries` ids when it made
+  `SoundKit`). When the client's sound engine asks for an id its own `SoundEntries.dbc` lacks, the kit of
+  that id in `DBFilesClient\SoundKit.db2` and its files in `SoundKitEntry.db2` become one of the engine's
+  own kits, built once: zone music, ambiences, intros, footsteps, spell and Lua sounds play retail ids as
+  they are. The sound tables (`ZoneMusic`, `SoundAmbience`, `ZoneIntroMusicTable`, `TerrainType`,
+  `TerrainTypeSounds`, `FootstepTerrainLookup`) add the retail rows of the ids the client's files lack,
+  so an area or a WMO naming a retail music, ambience, intro or ground type finds it. An id the client's
+  own tables hold keeps the client's row.
+- **Asset numbers to file names.** Newer content names its textures, models and sounds by number; wxl-db2
+  turns that number into the file's path from small tables in your data, no `listfile.csv` needed
   (see *Where the names come from*). One lookup serves every extension.
 - **Lighting.** The light, sky and fog colours at a place and time of day, worked out from the
   lighting tables (the 12.1.7 layouts of `Light`, `LightData`, `LightParams` and `LightSkybox`, whole or
@@ -41,10 +49,10 @@ other extensions' questions are answered from the rest.
   which extra models are worn, and the customization options a character offers.
 - **Any other table.** An extension can describe a table of its own and read its rows by field name.
 
-Nothing is converted or written to disk: the tables are read from the client's files, the liquid
-and ground effect tables at start, the others when first needed.
+Nothing is converted or written to disk: the tables are read from the client's files, the liquid,
+ground effect and sound tables at start, the others when first needed.
 
-## 📦 Install
+## ðŸ“¦ Install
 
 1. Install [WarcraftXL](https://github.com/WarcraftXL/wxl-core#-install).
 2. Copy the `wxl-db2` folder (`wxl-db2.dll` and `wxl.json`) into `Extensions\`, next to `Wow.exe`.
@@ -55,19 +63,19 @@ or loose next to `Wow.exe` (`DBFilesClient\<name>.db2`).
 
 ```
 World of Warcraft\
-├── Wow.exe
-├── WarcraftXL.dll
-└── Extensions\
-    └── wxl-db2\
-        ├── wxl-db2.dll
-        └── wxl.json
+â”œâ”€â”€ Wow.exe
+â”œâ”€â”€ WarcraftXL.dll
+â””â”€â”€ Extensions\
+    â””â”€â”€ wxl-db2\
+        â”œâ”€â”€ wxl-db2.dll
+        â””â”€â”€ wxl.json
 ```
 
-## ⚙️ Settings
+## âš™ï¸ Settings
 
 | Setting | Default | What it does |
 |---|---|---|
-| `NativeTables` | on | The liquid types and materials, ground effects and their doodads `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables, untouched. |
+| `NativeTables` | on | The liquid types and materials, ground effects and their doodads, the sound tables and the sound kits `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables and sounds, untouched. |
 
 | `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
 
@@ -82,6 +90,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 |---|---|
 | `DBFilesClient\TextureFilePath.db2` | `.blp` paths |
 | `DBFilesClient\ModelFilePath.db2` | `.m2 .wmo .skin .anim .phys .bone .skel` paths |
+| `DBFilesClient\SoundFilePath.db2` | `.mp3 .ogg .wav` paths (optional: only data that ships newer sounds holds one) |
 
 - They are read on the first lookup, through the client's archives like any other table, then again, per
   map, from `World\Maps\<map>\DBFilesClient\` when a map's folder carries its own.
@@ -96,15 +105,15 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
   place; an unsorted table gets one array of positions), with no allocation per row. Looking a model path up by
   name (`ResolveModelId`) builds, on first use, one sorted array of 12-byte entries.
 
-## 🛠️ For developers
+## ðŸ› ï¸ For developers
 
 | | |
 |---|---|
-| Services | the five below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
+| Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
 | Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables; sparse WDC5 tables are refused) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
-| Hooks and patches | none |
-| Permissions | none (no `low_level`) |
+| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect and sound tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed |
+| Permissions | `low_level` (the replaced functions) |
 | Load stage | `engine` (the default) |
 
 | Service | Version | Header | What it answers |
@@ -114,6 +123,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | `wxl.light` | 1 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame |
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
 | `wxl.appearance` | 2 | [AppearanceApi.h](src/api/AppearanceApi.h) | Character and creature appearance recipes: geosets, texture layers, attached models, customization options |
+| `wxl.sound` | 1 | [SoundApi.h](src/api/SoundApi.h) | A sound kit as the client plays it (the client's own or a retail one): files, volume, distances, flags. Playing one is the client's own `SI2::PlaySoundKit`, which plays any retail id |
 
 A consumer copies the header it uses and asks for the service: `wxl.fdid` has a C++ side
 (`src/api/Fdid.hpp`), the other tables their traits (`src/api/Services.hpp`), so
@@ -148,13 +158,13 @@ archives; the WDC1/2/3 path tables from a loose file, then the archives.
 
 ```
 src/
-├── Module.cpp       the extension entry: publishes the services, starts the light refresh
-├── api/             the published service headers
-├── services/        one file per service: the C tables over the stores
-├── decode/          WDC5 and WDC1/2/3 decoders (no client code)
-├── table/           declared tables (Db2Table) and fixed-record tables (Wdc123File)
-├── io/              whole-file reads from disk and from the client's archives
-└── schemas/         the stores: fdid, model, light, appearance
+â”œâ”€â”€ Module.cpp       the extension entry: publishes the services, starts the light refresh
+â”œâ”€â”€ api/             the published service headers
+â”œâ”€â”€ services/        one file per service: the C tables over the stores
+â”œâ”€â”€ decode/          WDC5 and WDC1/2/3 decoders (no client code)
+â”œâ”€â”€ table/           declared tables (Db2Table) and fixed-record tables (Wdc123File)
+â”œâ”€â”€ io/              whole-file reads from disk and from the client's archives
+â””â”€â”€ schemas/         the stores: fdid, model, light, appearance
 tests/               the decoder, string and flat-storage tests, the footprint tool
 ```
 
@@ -189,7 +199,7 @@ The liquid tables' loads are also installed as a static library with a CMake pac
 table object, `tables/StockFiles.hpp` serves the client's file reads from folders in a test that lays the
 stock `Wow.exe` (the SDK's stock test kit).
 
-## ⚡ Build from source
+## âš¡ Build from source
 
 An x86 (Win32) DLL, against an installed [WarcraftXL SDK](https://github.com/WarcraftXL/wxl-sdk) 1.3
 (`find_package(WarcraftXL 1.3)`):
@@ -224,11 +234,19 @@ The tests, declared in the root `CMakeLists.txt`:
   (`WXL_DB2_REFERENCE_DIR`): every row equal, then beside the client's `.dbc` (`WXL_DB2_STOCK_DBC`) every type found;
   `wxl-db2-light-test` evaluates the lighting of a `DBFilesClient\` folder (`WXL_DB2_LIGHT_ROOT`, `WXL_DB2_LIGHT_EXPECT`
   `full` or `export`) against values an independent reader gave. Both are skipped without those folders;
+- `wxl-db2-sound-kits` translates made-up `SoundKit` / `SoundKitEntry` tables into the client's kits (files, weights,
+  volume, flags, distances, the client's ten files, player conditions), then map 2706's kits of the 12.1.7 tables
+  (`WXL_DB2_SOUND_DIR`, the full files or an export; skipped without);
+- `wxl-db2-sound-stock` runs the sound tables' loads beside the stock `Wow.exe`'s own (`WXL_WOW_EXE`): the client's
+  `.dbc` (`WXL_DB2_SOUND_DBC`) gives the same table, beside a `.db2` (`WXL_DB2_SOUND_DIR`) its rows stay and the
+  others are added (TerrainType found by its generated id); no footstep index past `TerrainTypeSounds`; the replaced
+  `SI2::GetSoundKitDef` answers the client's own kit for its ids, builds a retail kit once into the client's array,
+  none for an unknown id, and widens the intro delays (made-up files without the folders);
 - `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
   clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.
 
-## 🩺 Troubleshooting
+## ðŸ©º Troubleshooting
 
 wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 
@@ -236,8 +254,32 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 |---|---|
 | Newer textures or models do not show | the `names:` lines: which tables were found (`DBFilesClient\TextureFilePath.db2`, `ModelFilePath.db2`), how many rows and bytes each holds, `names: ... refused: <why>` for a malformed one, `names: no TextureFilePath.db2 or ModelFilePath.db2 ...` when the data holds neither. Developer: `ListfileFallback = true` reads `listfile.csv` files again |
 | A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason (`not a supported DB2`, `layout hash does not match`) |
+| A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 
-## 📄 License
+### Sounds: what a retail kit becomes
+
+The client keeps a kit as a `VSOUNDKITDEF` (`SI2::InitSoundKitLookup`, Wow.exe `0x004CD4A0`, fills one from each
+`SoundEntries` row, at most ten files). A retail kit fills it this way:
+
+| Client field | From | Note |
+|---|---|---|
+| `m_id` | `SoundKit.ID` | the id as Blizzard numbers it |
+| `m_files[0..9]` | `SoundKitEntry.FileDataID` of the kit's entries, by entry id | the path from the name tables (`SoundFilePath.db2`); the first ten kept |
+| `m_frequencies[]` | `SoundKitEntry.Frequency` (a `u8`) | 0 made 1: a weight of 0 is never picked |
+| `m_numFiles` | the entries kept | entries under a `PlayerConditionID` are left out unless all are |
+| `m_volume` | `SoundKit.VolumeFloat` x the mean of the kept entries' `Volume` | the client has one volume a kit |
+| `m_minDistance`, `m_distanceCutoff` | `SoundKit.MinDistance`, `DistanceCutoff` | |
+| `m_flags` | `SoundKit.Flags & 0xE20` | the bits `PlaySoundKit` (`0x004C6A40`) reads: 0x20, 0x200 looping, 0x400, 0x800 |
+| `m_advancedId`, `m_advanced` | 0 | `SoundKitAdvancedID` names a retail table, not the client's `SoundEntriesAdvanced` |
+| `m_name` | `SoundKit <id>` | names the kit's two FMOD sound groups, as the client's rows' names do |
+
+The client's own kits stay as `InitSoundKitLookup` built them; a retail kit goes into the same array (widened once
+to the largest retail id), so the engine's shutdown and restart treat it as its own. Each footstep cache has one slot
+per `TerrainTypeSounds` id: a `TerrainType` or `FootstepTerrainLookup` row whose terrain sound lies past them is left
+out (the client would read or write past the cache). A pallet column narrower than 32 bits (`u8`, `u16`) is read to
+its width: the 32 bits a pallet stores can carry other bits above it.
+
+## ðŸ“„ License
 
 Released under the **GNU General Public License v3.0 or later** - see [LICENSE](LICENSE).

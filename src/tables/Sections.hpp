@@ -149,6 +149,8 @@ namespace wxl_db2::tables::sections
         {
             case tables::Cast::Sign8: return uint32_t(int32_t(int8_t(raw & 0xFF)));
             case tables::Cast::Sign16: return uint32_t(int32_t(int16_t(raw & 0xFFFF)));
+            case tables::Cast::Unsigned8: return raw & 0xFF;
+            case tables::Cast::Unsigned16: return raw & 0xFFFF;
             case tables::Cast::Copy: break;
         }
         return raw;
