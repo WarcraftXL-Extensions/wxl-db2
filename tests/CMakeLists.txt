@@ -57,3 +57,11 @@ wxl_add_stock_test(wxl-db2-ground-bindings SOURCES GroundBindingsTest.cpp LINK w
 target_include_directories(wxl-db2-ground-bindings PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-ground-bindings PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_DIR=${WXL_DB2_DIR};WXL_DB2_ORACLE=${WXL_DB2_ORACLE};WXL_DB2_GROUND_DBC=${WXL_DB2_GROUND_DBC};WXL_DB2_PACK=${WXL_DB2_PACK}")
+
+# The liquid tables of a reduced export (WXL_DB2_EXPORT_DIR: its DBFilesClient folder, narrower arrays than the retail
+# file's) against the same ids of the full retail files (WXL_DB2_REFERENCE_DIR: a flat folder of them), alone and beside
+# the client's own .dbc (WXL_DB2_STOCK_DBC); skipped without them.
+wxl_add_stock_test(wxl-db2-liquid-export SOURCES LiquidExportTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-liquid-export PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-liquid-export PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_EXPORT_DIR=$ENV{WXL_DB2_EXPORT_DIR};WXL_DB2_REFERENCE_DIR=$ENV{WXL_DB2_REFERENCE_DIR};WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")

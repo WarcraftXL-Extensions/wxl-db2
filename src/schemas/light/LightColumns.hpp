@@ -39,6 +39,7 @@ namespace wxl_db2::light
         { "CloudEmissiveColor", &LightState::cloudEmissive },
         { "CloudLayer1AmbientColor", &LightState::cloudLayer1Ambient },
         { "CloudLayer2AmbientColor", &LightState::cloudLayer2Ambient },
+        { "ShadowOpacity", &LightState::shadowColor },
         { "OceanCloseColor", &LightState::oceanClose },
         { "OceanFarColor", &LightState::oceanFar },
         { "RiverCloseColor", &LightState::riverClose },
@@ -52,7 +53,6 @@ namespace wxl_db2::light
     };
 
     inline constexpr FloatColumn kDataFloats[] = {
-        { "ShadowOpacity", &LightState::shadowOpacity },
         { "FogEnd", &LightState::fogEnd },
         { "FogScaler", &LightState::fogScaler },
         { "FogDensity", &LightState::fogDensity },

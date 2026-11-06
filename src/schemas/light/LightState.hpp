@@ -23,6 +23,7 @@ namespace wxl_db2::light
         Rgb skyTop, skyMiddle, skyBand1, skyBand2, skySmog, skyFog;
         Rgb sunColor, cloudSunColor, cloudEmissive, cloudLayer1Ambient, cloudLayer2Ambient;
         Rgb oceanClose, oceanFar, riverClose, riverFar;
+        Rgb shadowColor; // ShadowOpacity as the table stores it (a grey)
         Rgb horizonAmbient, groundAmbient;
         Rgb endFogColor, sunFogColor, fogHeightColor, endFogHeightColor;
 

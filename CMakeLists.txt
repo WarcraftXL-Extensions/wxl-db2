@@ -88,4 +88,11 @@ wxl_add_abi_lock(wxl-db2-abi
     LOCK abi.lock
     INCLUDE src
     HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h)
+# The lighting tables as 12.1.7 holds them (a folder with DBFilesClient\ of the full files, or of a map's export), evaluated
+# for map 2706 against an independent reader's values; skipped without WXL_DB2_LIGHT_ROOT.
+wxl_add_unit_test(wxl-db2-light-test SOURCES tests/LightTest.cpp
+    src/schemas/light/LightTables.cpp src/schemas/light/LightBlend.cpp src/schemas/light/LightStore.cpp
+    INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-names)
+set_tests_properties(wxl-db2-light-test PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
+    ENVIRONMENT "WXL_DB2_LIGHT_ROOT=$ENV{WXL_DB2_LIGHT_ROOT};WXL_DB2_LIGHT_EXPECT=$ENV{WXL_DB2_LIGHT_EXPECT}")
 add_subdirectory(tests)

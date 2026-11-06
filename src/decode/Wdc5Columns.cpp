@@ -71,7 +71,7 @@ namespace wxl_db2::wdc5
         }
 
         bool DecodeScalar(BitReader& bits, uint32_t rowId, const FieldMeta& field, const ColumnMeta& column,
-                          const std::vector<uint32_t>& pallet, const CommonMap& common, uint32_t& out)
+                          const std::vector<uint32_t>& pallet, const CommonMap& common, uint32_t elements, uint32_t& out)
         {
             uint64_t value = 0;
             switch (static_cast<Compression>(column.compression))
@@ -85,12 +85,16 @@ namespace wxl_db2::wdc5
                     return true;
                 }
                 case Compression::Immediate:
-                    if (!ReadBits(bits, column.value2, value)) return false;
+                {
+                    // An array stored bit-packed shares its bits: the column's width is the whole array's.
+                    const uint32_t width = elements > 1 ? column.value2 / elements : column.value2;
+                    if (!ReadBits(bits, width, value)) return false;
                     out = static_cast<uint32_t>(value);
                     return true;
+                }
                 case Compression::SignedImmediate:
                 {
-                    const uint32_t width = column.value2;
+                    const uint32_t width = elements > 1 ? column.value2 / elements : column.value2;
                     if (width == 0 || !ReadBits(bits, width, value)) return false;
                     if (width < kMaxValueBits && (value & (uint64_t{1} << (width - 1))))
                         value |= ~((uint64_t{1} << width) - 1);
@@ -141,7 +145,7 @@ namespace wxl_db2::wdc5
         if (static_cast<Compression>(column.compression) != Compression::PalletArray)
         {
             for (uint16_t element = 0; element < elements; ++element)
-                if (!DecodeScalar(bits, rowId, meta.fields[field], column, pallet, meta.commons[field], values[element]))
+                if (!DecodeScalar(bits, rowId, meta.fields[field], column, pallet, meta.commons[field], elements, values[element]))
                     return Fail(error, "WDC5: failed to decode a field");
             return true;
         }
