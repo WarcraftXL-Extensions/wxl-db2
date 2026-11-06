@@ -126,6 +126,14 @@ namespace wxl_db2
             return state.valid ? 1 : 0;
         }
 
+        int __cdecl EvaluateParams(uint32_t paramsId, float timeHalfMinutes, WXL_LightState* out)
+        {
+            if (!out) return 0;
+            const light::LightState state = light::EvaluateSet(paramsId, timeHalfMinutes);
+            ToC(state, *out);
+            return state.valid ? 1 : 0;
+        }
+
         void __cdecl SetMapOverride(int mapId) { light::SetMapOverride(mapId); }
         int __cdecl MapOverride() { return light::MapOverride(); }
         void __cdecl SetTimeOverride(float timeHalfMinutes) { light::SetTimeOverride(timeHalfMinutes); }
@@ -135,7 +143,7 @@ namespace wxl_db2
         const WXL_LightApi g_api = {
             sizeof(WXL_LightApi), WXL_LIGHT_API_VERSION,
             &StatusLoaded, &StatusFailed, &StatusError, &StatusCounts, &Evaluate, &Current,
-            &SetMapOverride, &MapOverride, &SetTimeOverride, &TimeOverride, &WorldTimeHalfMinutes,
+            &SetMapOverride, &MapOverride, &SetTimeOverride, &TimeOverride, &WorldTimeHalfMinutes, &EvaluateParams,
         };
     }
 

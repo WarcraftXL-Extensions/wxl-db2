@@ -26,6 +26,9 @@ namespace wxl_db2::light
     /// tables. Invalid when they are absent or hold nothing for the map.
     LightState Evaluate(int mapId, const float* worldPos, float timeHalfMinutes);
 
+    /// The state of one LightParams set at a time of day (no place, no blend). Invalid when the set is unknown.
+    LightState EvaluateSet(uint32_t paramsId, float timeHalfMinutes);
+
     /// The state at the camera at the world's time of day, refreshed once a frame.
     const LightState& Current();
 

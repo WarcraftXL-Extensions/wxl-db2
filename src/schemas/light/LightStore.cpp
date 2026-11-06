@@ -118,6 +118,18 @@ namespace wxl_db2::light
         return out;
     }
 
+    LightState EvaluateSet(uint32_t paramsId, float timeHalfMinutes)
+    {
+        LightState out;
+        const LightTables* tables = LoadedTables();
+        if (!tables) return out;
+        const float time = std::fmod(std::fmax(timeHalfMinutes, 0.0f), kDayHalfMinutes);
+        if (!EvaluateParams(*tables, paramsId, time, out)) return out;
+        FillFromParams(*tables, out);
+        out.valid = true;
+        return out;
+    }
+
     float WorldTimeHalfMinutes()
     {
         const auto* info = reinterpret_cast<const uint8_t*>(game::Native<off::DayNight::GetInfoFn>(off::DayNight::GetInfo)());
