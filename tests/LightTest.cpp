@@ -73,6 +73,14 @@ int main()
     const light::LightState dawn = light::Evaluate(2706, far, 660.0f);
     Check(dawn.valid && Near(dawn.direct.r, (0x81 + 0x88) / 2.0f / 255.0f, 2e-3f), "set 6412 at time 660: halfway between 600 and 720");
 
+    // One set by its id: the same as the place that selects it (set 6412 is the global light's).
+    const light::LightState set = light::EvaluateSet(6412, 1440.0f);
+    Check(set.valid && set.paramsId == 6412 && Rgb(set.direct, 0x888888) && Rgb(set.ambient, 0x6b92ae), "EvaluateSet 6412 at 1440: the day stamp");
+    Check(Near(set.fogDensity, day.fogDensity) && Near(set.glow, day.glow), "EvaluateSet: LightParams filled as Evaluate's");
+    const light::LightState wrapped = light::EvaluateSet(6412, 1440.0f + 2880.0f);
+    Check(wrapped.valid && Rgb(wrapped.direct, 0x888888), "EvaluateSet: the time wraps into the day");
+    Check(!light::EvaluateSet(4242424, 0.0f).valid, "EvaluateSet: an unknown set is invalid");
+
     const light::LightState none = light::Evaluate(99999, far, 0.0f);
     Check(!none.valid, "a map the table does not light");
     return Result();

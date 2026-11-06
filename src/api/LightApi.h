@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_LIGHT_API_VERSION 1
+#define WXL_LIGHT_API_VERSION 2
 
 typedef struct WXL_LightRgb
 {
@@ -88,6 +88,11 @@ typedef struct WXL_LightApi
 
     /// The world's time of day in half-minutes.
     float(__cdecl* WorldTimeHalfMinutes)(void);
+
+    /// Version 2. The state of one LightParams set at a time of day in half-minutes (any value, wrapped into
+    /// the day), whatever the place: no point light, no blend. The caller that selects its lights itself (the
+    /// 3.3.5 client does) asks per set. @return 0, out zeroed, for a set the tables do not hold.
+    int(__cdecl* EvaluateParams)(uint32_t paramsId, float timeHalfMinutes, WXL_LightState* out);
 } WXL_LightApi;
 
 #ifdef __cplusplus
