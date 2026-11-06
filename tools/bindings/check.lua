@@ -22,6 +22,11 @@ local tables = {
     { "TerrainType", "src/tables/SoundRecords.hpp" },
     { "TerrainTypeSounds", "src/tables/SoundRecords.hpp" },
     { "FootstepTerrainLookup", "src/tables/SoundRecords.hpp" },
+    { "CreatureDisplayInfo", "src/tables/DisplayRecords.hpp" },
+    { "CreatureDisplayInfoExtra", "src/tables/DisplayRecords.hpp" },
+    { "CreatureModelData", "src/tables/DisplayRecords.hpp" },
+    { "GameObjectDisplayInfo", "src/tables/DisplayRecords.hpp" },
+    { "Emotes", "src/tables/DisplayRecords.hpp" },
 }
 for _, entry in ipairs(tables) do
     local t, types = entry[1], entry[2]

@@ -102,14 +102,27 @@ for _, f in ipairs(physical) do
     local target = byField[name]
     local why = (map.untranslated or {})[f.name]
     if file then
-        if not target or target.type ~= "string" or f.type ~= "int" or f.count ~= 1 then
-            error(string.format("bind: %s is not one id column filling the path %s::%s", f.name, record.name, name))
+        if not target or target.type ~= "string" or f.type ~= "int" then
+            error(string.format("bind: %s is not an id column filling the path %s::%s", f.name, record.name, name))
         end
-        bound[#bound + 1] = { offset = target.offset, kind = "FileName", field = f.index, element = 0, cast = "Copy",
-                              what = string.format("%s <- the name of %s", name, f.name) }
-        files[#files + 1] = { offset = target.offset, extension = file.extension, folder = file.folder or "",
-                              what = name .. " <- " .. f.name }
-        filled[name] = { [0] = true }
+        -- An array of ids fills an array of paths element by element, up to the shorter. Several columns may fill one
+        -- field: a later one marked `overrides` writes only the rows where it names a file.
+        local n = math.min(f.count, target.count)
+        filled[name] = filled[name] or {}
+        for e = 0, n - 1 do
+            local el = target.count > 1 and ("[" .. e .. "]") or ""
+            local src = f.count > 1 and ("[" .. e .. "]") or ""
+            bound[#bound + 1] = { offset = target.offset + e * 4, kind = "FileName", field = f.index, element = e,
+                                  cast = "Copy", what = string.format("%s%s <- the name of %s%s", name, el, f.name, src) }
+            files[#files + 1] = { offset = target.offset + e * 4, extension = file.extension, folder = file.folder or "",
+                                  column = f.index, baseName = file.baseName, material = file.material,
+                                  overrides = file.overrides, what = name .. el .. " <- " .. f.name .. src }
+            filled[name][e] = true
+        end
+        if f.count > n then
+            unread[#unread + 1] = { column = f.name, from = n, to = f.count, why = record.name .. "::" .. name ..
+                                    " holds " .. target.count }
+        end
     elseif why and target then
         untranslated[#untranslated + 1] = { offset = target.offset, field = f.index, column = f.name, rec = name, why = why }
     elseif not target then
@@ -185,11 +198,25 @@ if #untranslated > 0 then
     w("    };")
     w("")
 end
+-- The column and the options are written only for a table that uses an option: the others stay as generated before.
+local options = false
+for _, f in ipairs(files) do
+    options = options or f.baseName or f.material or f.overrides or false
+end
 if #files > 0 then
     w("    // FileDataID columns filling a path: the fallback name's extension, the folder the client puts in front.")
+    if options then
+        w("    // Then the physical field; the base name only (no folder, no extension); a MaterialResourcesID (TextureFileData)")
+        w("    // in place of a FileDataID; written only when it names a file (an earlier column of the field wrote the others).")
+    end
     w("    inline constexpr FileColumn k%sFiles[] = {", N)
     for _, f in ipairs(files) do
-        w('        {0x%03X, "%s", "%s"}, // %s', f.offset, f.extension, (f.folder:gsub("\\", "\\\\")), f.what)
+        if options then
+            w('        {0x%03X, "%s", "%s", %d, %s, %s, %s}, // %s', f.offset, f.extension, (f.folder:gsub("\\", "\\\\")),
+              f.column, tostring(f.baseName == true), tostring(f.material == true), tostring(f.overrides == true), f.what)
+        else
+            w('        {0x%03X, "%s", "%s"}, // %s', f.offset, f.extension, (f.folder:gsub("\\", "\\\\")), f.what)
+        end
     end
     w("    };")
     w("")

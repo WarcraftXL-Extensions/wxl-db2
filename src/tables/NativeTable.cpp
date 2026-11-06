@@ -211,10 +211,16 @@ namespace wxl_db2::tables
                                 const uint32_t raw = values[b.element];
                                 if (b.kind == Kind::FileName)
                                 {
+                                    const FileColumn& column = FileOf(binding, b.offset, static_cast<int16_t>(b.field));
+                                    // A column overriding an earlier one of the field: only where it names a file.
+                                    if (column.overrides && !raw)
+                                        continue;
                                     bool named = false;
-                                    const char* text = FileNameOf(FileOf(binding, b.offset), raw, texts, named);
-                                    std::memcpy(rec + b.offset, &text, sizeof text);
+                                    const char* text = FileNameOf(column, raw, texts, named);
                                     report.unnamed += raw && !named;
+                                    if (column.overrides && !named)
+                                        continue;
+                                    std::memcpy(rec + b.offset, &text, sizeof text);
                                 }
                                 else if (b.kind == Kind::String)
                                 {
@@ -293,9 +299,16 @@ namespace wxl_db2::tables
                                    report.stringBytes + size_t(binding.recordSize) * report.rows;
                 std::memcpy(joined, stock.records, size_t(binding.recordSize) * stock.rows);
                 std::memcpy(joined + size_t(binding.recordSize) * stock.rows, records, size_t(binding.recordSize) * added);
+                // Each text field once, though several columns may fill it (a FileColumn that overrides another).
+                const auto first = [&](const Bound& b) {
+                    for (const Bound& o : binding.bound)
+                        if (IsText(o.kind) && o.offset == b.offset)
+                            return &o == &b;
+                    return false;
+                };
                 for (uint32_t r = 0; r < stock.rows; ++r)
                     for (const Bound& b : binding.bound)
-                        if (IsText(b.kind))
+                        if (IsText(b.kind) && first(b))
                         {
                             auto& slot = *reinterpret_cast<const char**>(joined + size_t(r) * binding.recordSize + b.offset);
                             slot = *table.strings + (slot - before);

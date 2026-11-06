@@ -58,7 +58,13 @@ namespace wxl_db2::tables
     {
         uint16_t offset;
         const char* extension;
-        const char* folder;   // empty: the whole name
+        const char* folder;      // empty: the whole name
+        int16_t column = -1;     // the physical field filling it; -1: whichever fills the offset
+        bool baseName = false;   // only the name's last part, without its extension (the client puts a folder of its
+                                 // own in front, a model's for a creature skin); an id no table names gives ""
+        bool material = false;   // the column holds a MaterialResourcesID: its base texture (TextureFileData); an id no
+                                 // table resolves gives ""
+        bool overrides = false;  // a later column of the same field: written only where it names a file
     };
 
     struct TableBinding
