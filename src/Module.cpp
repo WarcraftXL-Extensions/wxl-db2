@@ -25,9 +25,10 @@ class Db2 : public Extension
         wxl_db2::PublishLight();
         wxl_db2::PublishModelData();
         wxl_db2::PublishAppearance();
+        wxl_db2::PublishSound();
         wxl_db2::light::InstallRefresh();
         Log::Info("DB2 table service + FileDataID resolver + lighting tables + ModelFileData"
-                  " + appearance recipes published");
+                  " + appearance recipes + sound kits published");
     }
 };
 

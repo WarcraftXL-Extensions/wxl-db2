@@ -4,10 +4,13 @@
 #include "native/Install.hpp"
 
 #include "native/Natives.hpp"
+#include "schemas/sound/KitServer.hpp"
 #include "tables/NativeTable.hpp"
+#include "tables/SoundTables.hpp"
 
 #include "wxl/Hook.hpp"
 #include "wxl/Log.hpp"
+#include "wxl/offsets/SI2.hpp"
 #include "wxl/offsets/WowClientDB_Common.hpp"
 
 namespace wxl_db2
@@ -18,6 +21,17 @@ namespace wxl_db2
         wxl::Hook<decltype(&native::WowClientDB_Common_LiquidMaterialRec_Load)> g_liquidMaterial;
         wxl::Hook<decltype(&native::WowClientDB_Common_GroundEffectTextureRec_Load)> g_groundTexture;
         wxl::Hook<decltype(&native::WowClientDB_Common_GroundEffectDoodadRec_Load)> g_groundDoodad;
+        using SoundLoad = decltype(&native::WowClientDB_Common_ZoneMusicRec_Load);
+        wxl::Hook<SoundLoad> g_soundTables[6];
+        wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
+        wxl::Hook<void(__cdecl*)()> g_initZoneIntros;
+
+        // SI2::InitZoneIntros sizes the intro delays by SoundEntries' largest id: widened again to the kits served.
+        void __cdecl InitZoneIntros()
+        {
+            g_initZoneIntros();
+            sound::WidenIntroDelays();
+        }
 
         void LogLoad(bool warning, const char* text)
         {
@@ -50,5 +64,36 @@ namespace wxl_db2
                 off::WowClientDB_Common_GroundEffectTextureRec::Load, &native::WowClientDB_Common_GroundEffectTextureRec_Load);
         Replace(g_groundDoodad, "WowClientDB_Common<GroundEffectDoodadRec>::Load",
                 off::WowClientDB_Common_GroundEffectDoodadRec::Load, &native::WowClientDB_Common_GroundEffectDoodadRec_Load);
+
+        // The sound tables: the client's rows, then the retail rows of the ids its files lack.
+        tables::SetFootstepLog(&LogLoad);
+        struct SoundHook
+        {
+            const char* name;
+            uintptr_t address;
+            SoundLoad with;
+        };
+        const SoundHook sounds[] = {
+            {"WowClientDB_Common<ZoneMusicRec>::Load", off::WowClientDB_Common_ZoneMusicRec::Load,
+             &native::WowClientDB_Common_ZoneMusicRec_Load},
+            {"WowClientDB_Common<SoundAmbienceRec>::Load", off::WowClientDB_Common_SoundAmbienceRec::Load,
+             &native::WowClientDB_Common_SoundAmbienceRec_Load},
+            {"WowClientDB_Common<ZoneIntroMusicTableRec>::Load", off::WowClientDB_Common_ZoneIntroMusicTableRec::Load,
+             &native::WowClientDB_Common_ZoneIntroMusicTableRec_Load},
+            {"WowClientDB_Common<TerrainTypeRec>::Load", off::WowClientDB_Common_TerrainTypeRec::Load,
+             &native::WowClientDB_Common_TerrainTypeRec_Load},
+            {"WowClientDB_Common<TerrainTypeSoundsRec>::Load", off::WowClientDB_Common_TerrainTypeSoundsRec::Load,
+             &native::WowClientDB_Common_TerrainTypeSoundsRec_Load},
+            {"WowClientDB_Common<FootstepTerrainLookupRec>::Load", off::WowClientDB_Common_FootstepTerrainLookupRec::Load,
+             &native::WowClientDB_Common_FootstepTerrainLookupRec_Load},
+        };
+        for (size_t i = 0; i < 6; ++i)
+            Replace(g_soundTables[i], sounds[i].name, sounds[i].address, sounds[i].with);
+
+        // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
+        Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, &sound::GetSoundKitDef);
+        Replace(g_initZoneIntros, "SI2::InitZoneIntros", off::SI2::InitZoneIntros, &InitZoneIntros);
+        wxl::Log::Info("sound: ids SoundEntries lacks are served from SoundKit.db2 and SoundKitEntry.db2 "
+                       "(loaded on the first such id); the sound tables add their retail rows as they load");
     }
 }

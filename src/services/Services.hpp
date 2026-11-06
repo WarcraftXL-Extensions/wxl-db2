@@ -10,4 +10,5 @@ namespace wxl_db2
     void PublishLight();      // wxl.light, api/LightApi.h
     void PublishModelData();  // wxl.modeldata, api/ModelDataApi.h
     void PublishAppearance(); // wxl.appearance, api/AppearanceApi.h
+    void PublishSound();      // wxl.sound, api/SoundApi.h
 }

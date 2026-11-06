@@ -39,6 +39,8 @@ namespace wxl_db2::names
         constexpr const char* kModelTable = "DBFilesClient\\ModelFilePath.db2";
         constexpr const char* kMapTextureTable = "World\\Maps\\%s\\DBFilesClient\\TextureFilePath.db2";
         constexpr const char* kMapModelTable = "World\\Maps\\%s\\DBFilesClient\\ModelFilePath.db2";
+        constexpr const char* kSoundTable = "DBFilesClient\\SoundFilePath.db2";
+        constexpr const char* kMapSoundTable = "World\\Maps\\%s\\DBFilesClient\\SoundFilePath.db2";
         constexpr uint32_t kPiece = 1u << 20;
 
         wxl::mem::Account g_account("db2.fdid");
@@ -223,6 +225,7 @@ namespace wxl_db2::names
                 }
                 AddTable(kTextureTable, false);
                 AddTable(kModelTable, false);
+                AddTable(kSoundTable, true);   // .mp3 .ogg .wav: only data that ships newer sounds holds one
                 if (!g_tables.Tables() && !g_listfileFallback)
                     wxl::Log::Warn("names: no TextureFilePath.db2 or ModelFilePath.db2 in the archives: ids resolve to fdid\\<id>.<ext>");
             }
@@ -234,6 +237,8 @@ namespace wxl_db2::names
                 std::snprintf(name, sizeof name, kMapTextureTable, g_map);
                 AddTable(name, true);
                 std::snprintf(name, sizeof name, kMapModelTable, g_map);
+                AddTable(name, true);
+                std::snprintf(name, sizeof name, kMapSoundTable, g_map);
                 AddTable(name, true);
                 if (g_listfileFallback)
                 {

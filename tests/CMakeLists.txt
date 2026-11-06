@@ -65,3 +65,16 @@ wxl_add_stock_test(wxl-db2-liquid-export SOURCES LiquidExportTest.cpp LINK wxl-d
 target_include_directories(wxl-db2-liquid-export PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-liquid-export PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_EXPORT_DIR=$ENV{WXL_DB2_EXPORT_DIR};WXL_DB2_REFERENCE_DIR=$ENV{WXL_DB2_REFERENCE_DIR};WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
+
+# The sound tables beside Wow.exe's own loads (WXL_DB2_SOUND_DBC: the client's .dbc files, WXL_DB2_SOUND_DIR: the 12.1.7
+# tables, full or a map's export; made-up files without them), the footstep caches' bounds, and the retail kits served
+# through the client's own kit array (SI2::GetSoundKitDef replaced).
+set(WXL_DB2_SOUND_SRC "${PROJECT_SOURCE_DIR}/src/schemas/sound/SoundKits.cpp" "${PROJECT_SOURCE_DIR}/src/schemas/sound/KitServer.cpp")
+wxl_add_stock_test(wxl-db2-sound-stock SOURCES SoundStockTest.cpp ${WXL_DB2_SOUND_SRC} LINK wxl-db2-tables)
+target_include_directories(wxl-db2-sound-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-sound-stock PROPERTIES
+    ENVIRONMENT "WXL_DB2_SOUND_DBC=$ENV{WXL_DB2_SOUND_DBC};WXL_DB2_SOUND_DIR=$ENV{WXL_DB2_SOUND_DIR}")
+# A retail kit as the client holds one: made-up tables, then map 2706's kits in WXL_DB2_SOUND_DIR (skipped without).
+wxl_add_unit_test(wxl-db2-sound-kits SOURCES SoundKitTest.cpp "${PROJECT_SOURCE_DIR}/src/schemas/sound/SoundKits.cpp"
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+set_tests_properties(wxl-db2-sound-kits PROPERTIES ENVIRONMENT "WXL_DB2_SOUND_DIR=$ENV{WXL_DB2_SOUND_DIR}")
