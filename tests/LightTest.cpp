@@ -81,6 +81,40 @@ int main()
     Check(wrapped.valid && Rgb(wrapped.direct, 0x888888), "EvaluateSet: the time wraps into the day");
     Check(!light::EvaluateSet(4242424, 0.0f).valid, "EvaluateSet: an unknown set is invalid");
 
+    // Zone lights: the polygons of the four districts, at the positions the owner stood (x, y, z of the client's world).
+    {
+        const struct { float p[3]; uint32_t zone, light, params; const char* what; } spots[] = {
+            {{-211.0f, 699.0f, -21.0f}, 2601, 13507, 6464, "Vatworks (-211, 699): Blackmarket District"},
+            {{-379.6f, 795.6f, -29.1f}, 2601, 13507, 6464, "Vatworks (-379.6, 795.6): Blackmarket District"},
+            {{430.1f, 158.8f, 13.1f}, 2603, 13509, 6466, "Blackwater Marina (430.1, 158.8): Hotel Arena District"},
+            {{-108.1f, 399.7f, 4.8f}, 2600, 13506, 6463, "Venturewood (-108.1, 399.7): Slums District"},
+        };
+        for (const auto& spot : spots)
+        {
+            light::ZoneHit hits[5];
+            const uint32_t n = light::ZoneLightsAt(2706, spot.p, light::kZoneMargin, hits, 5);
+            bool found = false;
+            for (uint32_t i = 0; i < n; ++i)
+                found = found || (hits[i].zoneId == spot.zone && hits[i].lightId == spot.light && hits[i].paramsId == spot.params && hits[i].depth > 0.0f);
+            Check(found, spot.what);
+            const light::LightState at = light::Evaluate(2706, spot.p, 0.0f);
+            Check(at.valid && at.lightId == spot.light && at.paramsId == spot.params, "  Evaluate there picks that zone's light and set");
+        }
+        const float away[3] = {5000.0f, 5000.0f, 0.0f};
+        light::ZoneHit none[5];
+        Check(light::ZoneLightsAt(2706, away, light::kZoneMargin, none, 5) == 0, "far from every polygon: no zone light");
+        uint32_t ids[8];
+        Check(light::ZoneLightIds(2706, ids, 8) == 4 && ids[0] == 13506 && ids[3] == 13509, "map 2706's zone lights name Lights 13506 to 13509");
+        Check(light::ZoneLightIds(99999, ids, 8) == 0, "a map without zone lights");
+        Check(Near(light::ZoneWeight(-50.0f), 0.0f) && Near(light::ZoneWeight(0.0f), 0.5f) && Near(light::ZoneWeight(50.0f), 1.0f) &&
+                  Near(light::ZoneWeight(500.0f), 1.0f),
+              "the weight: 0 fifty yards outside, 0.5 on the edge, 1 fifty yards inside (the client's BlendZoneLight)");
+        // On the edge the zone's colours are half-blended with the global light's (set 6412) : between the two at time 0.
+        const float edge[3] = {-63.8f, -100.0f, 0.0f}; // on 2600's polygon side x = -63.8
+        const light::LightState e = light::Evaluate(2706, edge, 0.0f);
+        Check(e.valid && e.ambient.r > 0.0f, "an edge point evaluates");
+    }
+
     const light::LightState none = light::Evaluate(99999, far, 0.0f);
     Check(!none.valid, "a map the table does not light");
     return Result();

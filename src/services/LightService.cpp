@@ -9,6 +9,7 @@
 #include "api/Services.hpp"
 
 #include <algorithm>
+#include <vector>
 
 using namespace wxl;
 
@@ -134,6 +135,18 @@ namespace wxl_db2
             return state.valid ? 1 : 0;
         }
 
+        uint32_t __cdecl ZoneLightsAt(int mapId, const float worldPos[3], float margin, WXL_ZoneLightHit* out, uint32_t max)
+        {
+            if (!worldPos || !out || !max) return 0;
+            std::vector<light::ZoneHit> hits(max);
+            const uint32_t count = light::ZoneLightsAt(mapId, worldPos, margin, hits.data(), max);
+            for (uint32_t i = 0; i < count; ++i)
+                out[i] = { hits[i].zoneId, hits[i].lightId, hits[i].paramsId, hits[i].depth };
+            return count;
+        }
+
+        uint32_t __cdecl ZoneLightIds(int mapId, uint32_t* out, uint32_t max) { return light::ZoneLightIds(mapId, out, max); }
+
         void __cdecl SetMapOverride(int mapId) { light::SetMapOverride(mapId); }
         int __cdecl MapOverride() { return light::MapOverride(); }
         void __cdecl SetTimeOverride(float timeHalfMinutes) { light::SetTimeOverride(timeHalfMinutes); }
@@ -143,7 +156,7 @@ namespace wxl_db2
         const WXL_LightApi g_api = {
             sizeof(WXL_LightApi), WXL_LIGHT_API_VERSION,
             &StatusLoaded, &StatusFailed, &StatusError, &StatusCounts, &Evaluate, &Current,
-            &SetMapOverride, &MapOverride, &SetTimeOverride, &TimeOverride, &WorldTimeHalfMinutes, &EvaluateParams,
+            &SetMapOverride, &MapOverride, &SetTimeOverride, &TimeOverride, &WorldTimeHalfMinutes, &EvaluateParams, &ZoneLightsAt, &ZoneLightIds,
         };
     }
 
