@@ -12,6 +12,7 @@
 #include "wxl/offsets/free/S.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 
@@ -113,6 +114,94 @@ namespace wxl_db2::light
         for (const ZonePolygon& zone : zones->second)
         {
             if (out && count < max) out[count] = zone.lightId;
+            ++count;
+        }
+        return count;
+    }
+
+    uint32_t LightRows(LightRow* out, uint32_t max)
+    {
+        const LightTables* tables = LoadedTables();
+        if (!tables) return 0;
+        const Table& t = tables->light;
+        const size_t continent = t.FieldIndex("ContinentID");
+        const size_t coords = t.FieldIndex("GameCoords");
+        const size_t start = t.FieldIndex("GameFalloffStart");
+        const size_t end = t.FieldIndex("GameFalloffEnd");
+        const size_t params = t.FieldIndex("LightParamsID");
+        uint32_t count = 0;
+        for (const wdc5::Row& row : t.Rows())
+        {
+            if (out && count < max)
+            {
+                LightRow& r = out[count];
+                r.id = row.id;
+                r.continentId = static_cast<int32_t>(t.Value(row, continent));
+                for (size_t i = 0; i < 3; ++i) r.coords[i] = std::bit_cast<float>(t.Value(row, coords, i));
+                r.falloffStart = std::bit_cast<float>(t.Value(row, start));
+                r.falloffEnd = std::bit_cast<float>(t.Value(row, end));
+                for (size_t i = 0; i < 8; ++i) r.params[i] = t.Value(row, params, i);
+            }
+            ++count;
+        }
+        return count;
+    }
+
+    uint32_t ParamsRows(ParamsRow* out, uint32_t max)
+    {
+        const LightTables* tables = LoadedTables();
+        if (!tables) return 0;
+        const Table& t = tables->params;
+        const size_t highlight = t.FieldIndex("HighlightSky");
+        const size_t skybox = t.FieldIndex("LightSkyboxID");
+        const size_t cloud = t.FieldIndex("CloudTypeID");
+        const size_t flags = t.FieldIndex("Flags");
+        const size_t glow = t.FieldIndex("Glow");
+        const size_t alphas[4] = { t.FieldIndex("WaterShallowAlpha"), t.FieldIndex("WaterDeepAlpha"),
+                                   t.FieldIndex("OceanShallowAlpha"), t.FieldIndex("OceanDeepAlpha") };
+        uint32_t count = 0;
+        for (const wdc5::Row& row : t.Rows())
+        {
+            if (out && count < max)
+            {
+                ParamsRow& r = out[count];
+                r.id = row.id;
+                r.highlightSky = t.Value(row, highlight);
+                r.lightSkyboxId = t.Value(row, skybox);
+                r.cloudTypeId = t.Value(row, cloud);
+                r.flags = t.Value(row, flags);
+                r.glow = std::bit_cast<float>(t.Value(row, glow));
+                r.waterShallowAlpha = std::bit_cast<float>(t.Value(row, alphas[0]));
+                r.waterDeepAlpha = std::bit_cast<float>(t.Value(row, alphas[1]));
+                r.oceanShallowAlpha = std::bit_cast<float>(t.Value(row, alphas[2]));
+                r.oceanDeepAlpha = std::bit_cast<float>(t.Value(row, alphas[3]));
+            }
+            ++count;
+        }
+        return count;
+    }
+
+    uint32_t SkyboxRows(SkyboxRow* out, uint32_t max)
+    {
+        const LightTables* tables = LoadedTables();
+        if (!tables || !tables->skyboxLoaded) return 0;
+        const Table& t = tables->skybox;
+        const size_t flags = t.FieldIndex("Flags");
+        const size_t fdid = t.FieldIndex("SkyboxFileDataID");
+        const size_t celestial = t.FieldIndex("CelestialSkyboxFileDataID");
+        uint32_t count = 0;
+        for (const wdc5::Row& row : t.Rows())
+        {
+            if (out && count < max)
+            {
+                SkyboxRow& r = out[count];
+                r.id = row.id;
+                const char* name = t.String(row, "Name");
+                r.name = name ? name : "";
+                r.flags = t.Value(row, flags);
+                r.skyboxFdid = t.Value(row, fdid);
+                r.celestialSkyboxFdid = t.Value(row, celestial);
+            }
             ++count;
         }
         return count;
