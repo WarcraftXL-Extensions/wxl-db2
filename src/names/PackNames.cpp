@@ -27,7 +27,8 @@ namespace wxl_db2::names
             inline const auto SFileGetFileSize = reinterpret_cast<::wxl::offsets::SFileGetFileSizeFn>(::wxl::offsets::SFileGetFileSize);
             inline const auto SFileReadFile = reinterpret_cast<::wxl::offsets::SFileReadFileFn>(::wxl::offsets::SFileReadFile);
             inline const auto SFileCloseFile = reinterpret_cast<::wxl::offsets::SFileCloseFileFn>(::wxl::offsets::SFileCloseFile);
-            inline const auto& CMap_mapName = *reinterpret_cast<const char(*)[256]>(::wxl::offsets::CMap::mapName);
+            // Read through a pointer: MSVC 14.51 binds a reference to a fixed-address array to the wrong object.
+            inline const char* const CMap_mapName = reinterpret_cast<const char*>(::wxl::offsets::CMap::mapName);
         }
 
         constexpr const char* kRootListfile = "listfile.csv";
