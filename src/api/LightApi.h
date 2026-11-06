@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_LIGHT_API_VERSION 2
+#define WXL_LIGHT_API_VERSION 3
 
 typedef struct WXL_LightRgb
 {
@@ -56,6 +56,15 @@ typedef struct WXL_LightState
     uint32_t skyboxFdid, celestialSkyboxFdid, skyboxFlags;
 } WXL_LightState;
 
+/// A zone light (a ZoneLight polygon) at or near a place.
+typedef struct WXL_ZoneLightHit
+{
+    uint32_t zoneId;
+    uint32_t lightId;   ///< the Light row it names
+    uint32_t paramsId;  ///< that Light's clear-weather LightParams set
+    float depth;        ///< yards inside the polygon's edge; negative outside
+} WXL_ZoneLightHit;
+
 typedef struct WXL_LightApi
 {
     uint32_t structSize;
@@ -93,6 +102,14 @@ typedef struct WXL_LightApi
     /// the day), whatever the place: no point light, no blend. The caller that selects its lights itself (the
     /// 3.3.5 client does) asks per set. @return 0, out zeroed, for a set the tables do not hold.
     int(__cdecl* EvaluateParams)(uint32_t paramsId, float timeHalfMinutes, WXL_LightState* out);
+
+    /// Version 3. The map's zone lights (ZoneLight, ZoneLightPoint) whose polygon holds (x, y) within `margin` yards (the
+    /// client's own zone lights reach 50) and whose height range holds z: at most `max`, in file order, with the depth
+    /// inside the edge. @return how many were written.
+    uint32_t(__cdecl* ZoneLightsAt)(int mapId, const float worldPos[3], float margin, WXL_ZoneLightHit* out, uint32_t max);
+
+    /// Version 3. The Light ids the map's zone lights name, at most `max` written. @return how many the map has.
+    uint32_t(__cdecl* ZoneLightIds)(int mapId, uint32_t* out, uint32_t max);
 } WXL_LightApi;
 
 #ifdef __cplusplus

@@ -11,6 +11,7 @@
 #include "wxl/offsets/World.hpp"
 #include "wxl/offsets/free/S.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -35,6 +36,27 @@ namespace wxl_db2::light
             return 0.0f;
         }
 
+        /// The depth of (x, y) in a polygon: yards to the nearest edge, positive inside, negative outside.
+        float PolygonDepth(const ZonePolygon& zone, float x, float y)
+        {
+            bool inside = false;
+            float best = 3.4e38f;
+            const size_t n = zone.points.size();
+            for (size_t i = 0, j = n - 1; i < n; j = i++)
+            {
+                const auto [ax, ay] = zone.points[i];
+                const auto [bx, by] = zone.points[j];
+                if ((ay > y) != (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+                const float ex = bx - ax, ey = by - ay;
+                const float len2 = ex * ex + ey * ey;
+                float t = len2 > 0.0f ? ((x - ax) * ex + (y - ay) * ey) / len2 : 0.0f;
+                t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+                const float dx = x - (ax + t * ex), dy = y - (ay + t * ey);
+                best = std::fmin(best, std::sqrt(dx * dx + dy * dy));
+            }
+            return inside ? best : -best;
+        }
+
         LightState g_current;
         int g_mapOverride = -1;
         float g_timeOverride = -1.0f;
@@ -54,6 +76,48 @@ namespace wxl_db2::light
         }
     }
 
+    float ZoneWeight(float depth, float margin)
+    {
+        const float w = (margin + depth) / (2.0f * margin);
+        return w < 0.0f ? 0.0f : (w > 1.0f ? 1.0f : w);
+    }
+
+    uint32_t ZoneLightsAt(int mapId, const float* worldPos, float margin, ZoneHit* out, uint32_t max)
+    {
+        const LightTables* tables = LoadedTables();
+        if (!tables || !out) return 0;
+        const auto zones = tables->zonesByMap.find(mapId);
+        if (zones == tables->zonesByMap.end()) return 0;
+        uint32_t count = 0;
+        for (const ZonePolygon& zone : zones->second)
+        {
+            if (count >= max) break;
+            if (worldPos[2] < zone.minZ || worldPos[2] > zone.maxZ) continue;
+            if (worldPos[0] < zone.minX - margin || worldPos[0] > zone.maxX + margin || worldPos[1] < zone.minY - margin ||
+                worldPos[1] > zone.maxY + margin)
+                continue;
+            const float depth = PolygonDepth(zone, worldPos[0], worldPos[1]);
+            if (depth <= -margin) continue;
+            out[count++] = { zone.id, zone.lightId, zone.paramsId, depth };
+        }
+        return count;
+    }
+
+    uint32_t ZoneLightIds(int mapId, uint32_t* out, uint32_t max)
+    {
+        const LightTables* tables = LoadedTables();
+        if (!tables) return 0;
+        const auto zones = tables->zonesByMap.find(mapId);
+        if (zones == tables->zonesByMap.end()) return 0;
+        uint32_t count = 0;
+        for (const ZonePolygon& zone : zones->second)
+        {
+            if (out && count < max) out[count] = zone.lightId;
+            ++count;
+        }
+        return count;
+    }
+
     LightState Evaluate(int mapId, const float* worldPos, float timeHalfMinutes)
     {
         LightState out;
@@ -66,8 +130,13 @@ namespace wxl_db2::light
         const LightPoint* best = nullptr;
         const LightPoint* global = nullptr;
         float bestWeight = 0.0f;
+        const auto zones = tables->zonesByMap.find(mapId);
         for (const LightPoint& point : points->second)
         {
+            // A Light a ZoneLight names is lit by its polygon, not by a sphere.
+            if (zones != tables->zonesByMap.end() &&
+                std::any_of(zones->second.begin(), zones->second.end(), [&](const ZonePolygon& z) { return z.lightId == point.id; }))
+                continue;
             if (point.global)
             {
                 global = &point;
@@ -111,6 +180,24 @@ namespace wxl_db2::light
         else
         {
             return out;
+        }
+
+        // The map's zone lights over it, one after the other as the client blends its own: weight (margin + depth) / 100.
+        ZoneHit hits[5];
+        const uint32_t hitCount = ZoneLightsAt(mapId, worldPos, kZoneMargin, hits, 5);
+        float strongest = 0.0f;
+        for (uint32_t i = 0; i < hitCount; ++i)
+        {
+            const float w = ZoneWeight(hits[i].depth);
+            LightState zone;
+            if (w <= 0.0f || !EvaluateParams(*tables, hits[i].paramsId, time, zone)) continue;
+            LerpState(out, zone, w);
+            if (w > strongest && w >= 0.5f)
+            {
+                strongest = w;
+                out.lightId = hits[i].lightId;
+                out.paramsId = hits[i].paramsId;
+            }
         }
 
         FillFromParams(*tables, out);

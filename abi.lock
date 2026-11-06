@@ -5,7 +5,7 @@ define WXL_DB2_RELATION_FIELD 0
 define WXL_DB2_RELATION_PARENT_ID 2
 define WXL_DB2_RELATION_ROW_ID 1
 define WXL_FDID_API_VERSION 3
-define WXL_LIGHT_API_VERSION 2
+define WXL_LIGHT_API_VERSION 3
 define WXL_MODEL_DATA_API_VERSION 1
 struct WXL_AppearanceApi size=60 align=4
   0 | uint32_t structSize
@@ -81,7 +81,7 @@ struct WXL_FdidApi size=28 align=4
   16 | const char *(*)(uint32_t, uint32_t) __attribute__((cdecl)) ResolveMaterialTexture
   20 | const char *(*)(uint32_t) __attribute__((cdecl)) Name
   24 | int (*)(uint32_t, const char *, char *, uint32_t) __attribute__((cdecl)) NameOr
-struct WXL_LightApi size=56 align=4
+struct WXL_LightApi size=64 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) StatusLoaded
@@ -96,6 +96,8 @@ struct WXL_LightApi size=56 align=4
   44 | float (*)(void) __attribute__((cdecl)) TimeOverride
   48 | float (*)(void) __attribute__((cdecl)) WorldTimeHalfMinutes
   52 | int (*)(uint32_t, float, WXL_LightState *) __attribute__((cdecl)) EvaluateParams
+  56 | uint32_t (*)(int, const float *, float, WXL_ZoneLightHit *, uint32_t) __attribute__((cdecl)) ZoneLightsAt
+  60 | uint32_t (*)(int, uint32_t *, uint32_t) __attribute__((cdecl)) ZoneLightIds
 struct WXL_LightRgb size=12 align=4
   0 | float r
   4 | float g
@@ -272,3 +274,8 @@ struct WXL_TextureSection size=24 align=4
   12 | uint32_t width
   16 | uint32_t height
   20 | uint32_t overlapMask
+struct WXL_ZoneLightHit size=16 align=4
+  0 | uint32_t zoneId
+  4 | uint32_t lightId
+  8 | uint32_t paramsId
+  12 | float depth

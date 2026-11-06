@@ -73,12 +73,22 @@ namespace wxl_db2::light
             { "Name" }, { "Flags" }, { "SkyboxFileDataID" }, { "CelestialSkyboxFileDataID" },
         };
 
+        // 12.1.7: a polygon of a map lit by a Light row, its points (x, y) in the child table, the rows' ids in the id list.
+        constexpr Field kZoneLightFields[] = {
+            { "Name" }, { "MapID" }, { "LightID" }, { "Flags" }, { "MinZ" }, { "MaxZ" }, { "Unknown006" }, { "Unknown007" },
+        };
+        constexpr Field kZoneLightPointFields[] = { { "Pos", 2 }, { "PointOrder" } };
+
         constexpr Definition kDefinitions[] = {
             { "light", "light.db2", 0, kLightFields },
             { "lightdata", "lightdata.db2", 0, kLightDataFields, kLightDataRelations },
             { "lightparams", "lightparams.db2", 0, kLightParamsFields },
             { "lightskybox", "lightskybox.db2", 0, kLightSkyboxFields, {}, false },
+            { "zonelight", "zonelight.db2", 0, kZoneLightFields, {}, false },
+            { "zonelightpoint", "zonelightpoint.db2", 0, kZoneLightPointFields, {}, false },
         };
+
+        Table g_zoneLights, g_zonePoints;
 
         // GameCoords and the falloffs of the retail table are the client's game coordinates already (yards, the
         // space Light.dbc rows reach after the stock client's TransformMapCoord, Wow.exe 0x007EAF60): no unit or axis
@@ -156,6 +166,49 @@ namespace wxl_db2::light
             }
         }
 
+        /// The polygons: ZoneLight rows with their points, the Light row each names for its clear-weather set. Optional tables.
+        void IndexZones()
+        {
+            std::string error;
+            const bool zonesOk = g_zoneLights.Load(kDefinitions[4], &error);
+            const bool pointsOk = zonesOk && g_zonePoints.Load(kDefinitions[5], &error);
+            if (!pointsOk) return;
+            const Table& zl = g_zoneLights;
+            const Table& zp = g_zonePoints;
+            const size_t pos = zp.FieldIndex("Pos");
+            const size_t order = zp.FieldIndex("PointOrder");
+            std::unordered_map<uint32_t, std::vector<std::pair<uint32_t, std::pair<float, float>>>> byZone;
+            for (const wdc5::Row& row : zp.Rows())
+                byZone[row.parentId].push_back({ zp.Value(row, order),
+                                                 { AsFloat(zp.Value(row, pos, 0)), AsFloat(zp.Value(row, pos, 1)) } });
+            const size_t params = g_tables.light.FieldIndex("LightParamsID");
+            for (const wdc5::Row& row : zl.Rows())
+            {
+                ZonePolygon zone;
+                zone.id = row.id;
+                zone.lightId = zl.Value(row, "LightID");
+                zone.minZ = AsFloat(zl.Value(row, "MinZ"));
+                zone.maxZ = AsFloat(zl.Value(row, "MaxZ"));
+                if (const wdc5::Row* light = g_tables.light.Find(zone.lightId))
+                    zone.paramsId = g_tables.light.Value(*light, params, 0);
+                auto points = byZone.find(row.id);
+                if (points == byZone.end() || points->second.size() < 3) continue;
+                std::sort(points->second.begin(), points->second.end(),
+                          [](const auto& a, const auto& b) { return a.first < b.first; });
+                zone.minX = zone.minY = 3.4e38f;
+                zone.maxX = zone.maxY = -3.4e38f;
+                for (const auto& [n, xy] : points->second)
+                {
+                    zone.points.push_back(xy);
+                    zone.minX = std::min(zone.minX, xy.first);
+                    zone.maxX = std::max(zone.maxX, xy.first);
+                    zone.minY = std::min(zone.minY, xy.second);
+                    zone.maxY = std::max(zone.maxY, xy.second);
+                }
+                g_tables.zonesByMap[static_cast<int>(zl.Value(row, "MapID"))].push_back(std::move(zone));
+            }
+        }
+
         void IndexDayCurves()
         {
             const Table& t = g_tables.data;
@@ -200,11 +253,14 @@ namespace wxl_db2::light
             }
 
             IndexPoints();
+            IndexZones();
             IndexDayCurves();
             ResolveColumns();
-            Log::Info("lightdb: {} lights, {} data rows over {} day-curves, {} param sets, {} skyboxes",
+            size_t zones = 0;
+            for (const auto& [map, list] : g_tables.zonesByMap) zones += list.size();
+            Log::Info("lightdb: {} lights, {} data rows over {} day-curves, {} param sets, {} skyboxes, {} zone lights",
                      g_status.lights, g_status.data, static_cast<unsigned>(g_tables.dayCurves.size()),
-                     g_status.params, g_status.skyboxes);
+                     g_status.params, g_status.skyboxes, static_cast<unsigned>(zones));
         }
     }
 
