@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A WDC5 table decoded into rows of 32-bit values, one run of values per field.
+// A WDC5 table decoded into flat storage: one packed block of values with a fixed record stride, one string
+// blob, and an id index (a dense array or sorted ids). Rows are small handles into it.
 
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace wxl_db2::wdc5
@@ -19,14 +20,33 @@ namespace wxl_db2::wdc5
         uint16_t elements = 1;
     };
 
+    /// A row's handle: 12 bytes, and its address is stable for the table's lifetime. A copy-table row shares
+    /// its source's values (same `record`); only its id (and the relationship it was given) differs.
     struct Row
     {
         uint32_t id = 0;
         uint32_t parentId = 0; // from the relationship block, 0 when the row has none
-        uint32_t record = 0;   // its record's index across every section: string offsets count from it
-        // Every field's values in one allocation: item tables hold hundreds of thousands of rows.
-        std::vector<uint32_t> values;
+        uint32_t record = 0;   // its record's index across every section: values and string offsets count from it
     };
+
+    /// Where the table's bytes sit.
+    struct Footprint
+    {
+        size_t rows = 0;        // rows, copies included
+        size_t records = 0;     // distinct stored records
+        size_t rowBytes = 0;    // the Row handles
+        size_t valueBytes = 0;  // the packed values
+        size_t stringBytes = 0; // the string blob
+        size_t indexBytes = 0;  // the id index
+        size_t metaBytes = 0;   // per-field and per-column layout
+        bool denseIndex = false;
+        uint32_t stride = 0;    // bytes per record
+        size_t Total() const noexcept { return rowBytes + valueBytes + stringBytes + indexBytes + metaBytes; }
+    };
+
+    /// The id index is a dense array when the ids span at most kDenseRatio times the row count (at most 8 bytes
+    /// a row, what the sorted form costs at worst, for a lookup without a search); otherwise sorted ids.
+    constexpr uint64_t kDenseRatio = 2;
 
     class Table
     {
@@ -35,6 +55,10 @@ namespace wxl_db2::wdc5
         /// must match the file's. On failure `error` says why.
         bool Load(const void* bytes, size_t size, const std::vector<FieldShape>& shapes,
                   uint32_t expectedLayoutHash, std::string* error = nullptr);
+
+        /// The shapes (elements per field) a file implies, for tools that have no definition for it.
+        static bool DiscoverShapes(const void* bytes, size_t size, std::vector<FieldShape>& shapes,
+                                   std::string* error = nullptr);
 
         const Row* Find(uint32_t id) const noexcept;
         uint32_t Value(const Row& row, size_t field, size_t element = 0) const noexcept;
@@ -45,13 +69,17 @@ namespace wxl_db2::wdc5
         const std::vector<Row>& Rows() const noexcept { return m_rows; }
         uint32_t LayoutHash() const noexcept { return m_layoutHash; }
         uint32_t TableHash() const noexcept { return m_tableHash; }
+        Footprint Measure() const noexcept;
 
     private:
         static constexpr uint32_t kNotString = ~0u;
+        static constexpr uint32_t kNoRow = ~0u;
 
         void ReadStringShapes(const Metadata& meta, size_t fieldCount);
-        void AppendCopies(const std::unordered_map<uint32_t, uint32_t>& copies);
+        void AppendCopies(std::vector<std::pair<uint32_t, uint32_t>>& copies);
+        void Pack(const std::vector<uint32_t>& wide);
         void BuildIndex();
+        uint32_t ReadColumn(uint32_t record, size_t column) const noexcept;
 
         uint32_t m_layoutHash = 0;
         uint32_t m_tableHash = 0;
@@ -60,7 +88,21 @@ namespace wxl_db2::wdc5
         std::vector<char> m_strings;           // every section's string block, in section order
         std::vector<uint32_t> m_stringOffsets; // per field: its byte offset when it can hold strings, else kNotString
         std::vector<Row> m_rows;
-        std::unordered_map<uint32_t, size_t> m_byId;
-        std::vector<size_t> m_fieldOffsets; // field i's values are [m_fieldOffsets[i], m_fieldOffsets[i + 1])
+        std::vector<size_t> m_fieldOffsets; // field i's columns are [m_fieldOffsets[i], m_fieldOffsets[i + 1])
+
+        // Values: one block, m_stride bytes a record, each column as wide as its largest value needs (0, 1, 2 or 4).
+        std::vector<uint8_t> m_data;
+        std::vector<uint32_t> m_columnOffset; // a column's byte position in a record
+        std::vector<uint8_t> m_columnWidth;
+        uint32_t m_stride = 0;
+        uint32_t m_recordCount = 0; // stored records (rows minus copies)
+
+        // Index: dense (m_denseRows[id - m_minId], kNoRow when absent) or sorted ids; m_sortedRows maps a sorted
+        // position to a row and stays empty when the rows already ascend by id.
+        bool m_dense = false;
+        uint32_t m_minId = 0;
+        std::vector<uint32_t> m_denseRows;
+        std::vector<uint32_t> m_sortedIds;
+        std::vector<uint32_t> m_sortedRows;
     };
 }

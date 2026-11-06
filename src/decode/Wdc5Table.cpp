@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// WDC5 decoding: header checks, then each section's records, relationships and copies.
+// WDC5 decoding: header checks, then each section's records, relationships and copies, packed flat.
 
 #include "Wdc5Table.hpp"
 
@@ -7,6 +7,8 @@
 #include "Wdc5Columns.hpp"
 
 #include <algorithm>
+#include <cstring>
+#include <unordered_map>
 
 namespace wxl_db2::wdc5
 {
@@ -28,6 +30,8 @@ namespace wxl_db2::wdc5
                 return Fail(error, "WDC5: sparse tables are not supported by this compatibility layer");
             return true;
         }
+
+        using CopyList = std::vector<std::pair<uint32_t, uint32_t>>; // destination id, source id
 
         /// One section's blocks, read in file order.
         struct SectionData
@@ -57,7 +61,7 @@ namespace wxl_db2::wdc5
         }
 
         bool ReadSection(ByteCursor& cursor, const Header& header, const SectionHeader& section, SectionData& out,
-                         std::unordered_map<uint32_t, uint32_t>& copies, std::string* error)
+                         CopyList& copies, std::string* error)
         {
             if (!cursor.Seek(section.fileOffset)) return Fail(error, "WDC5: section offset is outside the file");
             const size_t recordBytes = static_cast<size_t>(section.recordCount) * header.recordSize;
@@ -79,7 +83,7 @@ namespace wxl_db2::wdc5
             {
                 uint32_t destination = 0, source = 0;
                 if (!cursor.Read(destination) || !cursor.Read(source)) return Fail(error, "WDC5: truncated copy table");
-                if (destination != source) copies[destination] = source;
+                if (destination != source) copies.emplace_back(destination, source);
             }
 
             if (section.offsetMapIdCount != 0)
@@ -114,8 +118,14 @@ namespace wxl_db2::wdc5
 
         const bool inlineId = (header.flags & kFlagNonInlineId) == 0;
         const bool keyedById = (header.flags & kFlagSecondaryKey) != 0;
+        const size_t columns = m_fieldOffsets.back();
+        size_t stringBytes = 1;
+        for (const SectionHeader& section : meta.sections) stringBytes += section.stringTableSize;
         m_rows.reserve(header.recordCount);
-        std::unordered_map<uint32_t, uint32_t> copies; // destination id -> source id
+        m_strings.reserve(stringBytes);
+        std::vector<uint32_t> wide; // every record's values at 4 bytes: packed narrower once all are known
+        wide.reserve(static_cast<size_t>(header.recordCount) * columns);
+        CopyList copies;
         for (const SectionHeader& section : meta.sections)
         {
             SectionData data;
@@ -126,7 +136,8 @@ namespace wxl_db2::wdc5
             {
                 Row row;
                 row.record = static_cast<uint32_t>(m_rows.size());
-                row.values.resize(m_fieldOffsets.back());
+                const size_t base = wide.size();
+                wide.resize(base + columns);
                 BitReader bits(data.records + static_cast<size_t>(i) * header.recordSize, header.recordSize);
 
                 if (!inlineId)
@@ -141,22 +152,76 @@ namespace wxl_db2::wdc5
                     // The declared shape and the file's pallet width must describe the same array.
                     if (m_fieldOffsets[field + 1] - m_fieldOffsets[field] != elements)
                         return Fail(error, "WDC5: pallet cardinality does not match the compiled schema");
-                    uint32_t* values = row.values.data() + m_fieldOffsets[field];
+                    uint32_t* values = wide.data() + base + m_fieldOffsets[field];
                     if (!DecodeField(bits, row.id, meta, field, elements, values, error)) return false;
                     if (inlineId && field == header.idIndex) row.id = elements == 0 ? 0 : values[0];
                 }
 
                 const auto parent = data.parentByKey.find(keyedById ? row.id : i);
                 if (parent != data.parentByKey.end()) row.parentId = parent->second;
-                m_rows.push_back(std::move(row));
+                m_rows.push_back(row);
             }
         }
 
-        m_recordBytes = static_cast<uint64_t>(m_rows.size()) * m_recordSize;
+        m_recordCount = static_cast<uint32_t>(m_rows.size());
+        m_recordBytes = static_cast<uint64_t>(m_recordCount) * m_recordSize;
         m_strings.push_back('\0'); // a damaged last string still ends inside the table
+        m_strings.shrink_to_fit();
+        Pack(wide);
         AppendCopies(copies);
         BuildIndex();
         return true;
+    }
+
+    bool Table::DiscoverShapes(const void* bytes, size_t size, std::vector<FieldShape>& shapes, std::string* error)
+    {
+        shapes.clear();
+        if (!bytes || size < sizeof(Header)) return Fail(error, "WDC5: file is smaller than its header");
+        ByteCursor cursor(static_cast<const uint8_t*>(bytes), size);
+        Header header{};
+        if (!cursor.Read(header) || header.magic != kMagic) return Fail(error, "WDC5: invalid magic");
+        Metadata meta;
+        if (!ReadMetadata(cursor, header, meta, error)) return false;
+        for (size_t i = 0; i < header.fieldCount; ++i)
+        {
+            uint32_t elements = 1;
+            const auto kind = static_cast<Compression>(meta.columns[i].compression);
+            const int32_t width = 32 - meta.fields[i].bits;
+            if (kind == Compression::PalletArray) elements = meta.columns[i].value3;
+            else if (kind == Compression::None && width > 0)
+            {
+                const uint32_t begin = meta.fields[i].offset;
+                const uint32_t end = i + 1 < header.fieldCount ? meta.fields[i + 1].offset : header.recordSize;
+                if (end > begin) elements = std::max<uint32_t>(1, (end - begin) * 8 / static_cast<uint32_t>(width));
+            }
+            shapes.push_back({static_cast<uint16_t>(elements)});
+        }
+        return true;
+    }
+
+    // The narrowest width per column that keeps every value (0 when it is always 0), then one block of records.
+    void Table::Pack(const std::vector<uint32_t>& wide)
+    {
+        const size_t columns = m_fieldOffsets.back();
+        std::vector<uint32_t> bits(columns, 0); // every value of a column OR-ed: only its magnitude matters
+        for (size_t record = 0; record < m_recordCount; ++record)
+            for (size_t c = 0; c < columns; ++c) bits[c] |= wide[record * columns + c];
+
+        m_columnOffset.resize(columns);
+        m_columnWidth.resize(columns);
+        m_stride = 0;
+        for (size_t c = 0; c < columns; ++c)
+        {
+            m_columnWidth[c] = bits[c] == 0 ? 0 : bits[c] <= 0xFFu ? 1 : bits[c] <= 0xFFFFu ? 2 : 4;
+            m_columnOffset[c] = m_stride;
+            m_stride += m_columnWidth[c];
+        }
+        m_data.resize(static_cast<size_t>(m_recordCount) * m_stride);
+        for (size_t record = 0; record < m_recordCount; ++record)
+            for (size_t c = 0; c < columns; ++c)
+                if (m_columnWidth[c]) // little-endian: the low bytes are the value
+                    std::memcpy(m_data.data() + record * m_stride + m_columnOffset[c], &wide[record * columns + c],
+                                m_columnWidth[c]);
     }
 
     void Table::ReadStringShapes(const Metadata& meta, size_t fieldCount)
@@ -170,35 +235,119 @@ namespace wxl_db2::wdc5
         }
     }
 
-    // Each copy duplicates the first row carrying its source id, earlier copies included.
-    void Table::AppendCopies(const std::unordered_map<uint32_t, uint32_t>& copies)
+    // Each copy is a row of its own that shares the first row carrying its source id (earlier copies included):
+    // no values are duplicated. Copies resolve in destination order; a destination listed twice keeps its last source.
+    void Table::AppendCopies(CopyList& copies)
     {
         if (copies.empty()) return;
+        std::stable_sort(copies.begin(), copies.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        CopyList unique;
+        for (const auto& copy : copies)
+        {
+            if (!unique.empty() && unique.back().first == copy.first) unique.back() = copy;
+            else unique.push_back(copy);
+        }
         std::unordered_map<uint32_t, size_t> firstById;
-        firstById.reserve(m_rows.size() + copies.size());
+        firstById.reserve(m_rows.size() + unique.size());
         for (size_t i = 0; i < m_rows.size(); ++i) firstById.emplace(m_rows[i].id, i);
 
-        for (const auto& [destination, source] : copies)
+        m_rows.reserve(m_rows.size() + unique.size());
+        for (const auto& [destination, source] : unique)
         {
             const auto it = firstById.find(source);
             if (it == firstById.end()) continue;
             Row copy = m_rows[it->second];
             copy.id = destination;
             firstById.emplace(destination, m_rows.size());
-            m_rows.push_back(std::move(copy));
+            m_rows.push_back(copy);
         }
+        m_rows.shrink_to_fit();
     }
 
+    // Dense when the ids are tight, else sorted ids with a binary search. A later row wins when ids repeat.
     void Table::BuildIndex()
     {
-        m_byId.reserve(m_rows.size());
-        for (size_t i = 0; i < m_rows.size(); ++i) m_byId[m_rows[i].id] = i;
+        m_dense = false;
+        m_denseRows.clear();
+        m_sortedIds.clear();
+        m_sortedRows.clear();
+        if (m_rows.empty()) return;
+        const size_t count = m_rows.size();
+        uint32_t lowest = m_rows[0].id, highest = m_rows[0].id;
+        bool ascending = true;
+        for (size_t i = 0; i < count; ++i)
+        {
+            lowest = std::min(lowest, m_rows[i].id);
+            highest = std::max(highest, m_rows[i].id);
+            if (i && m_rows[i].id <= m_rows[i - 1].id) ascending = false;
+        }
+        m_minId = lowest;
+        const uint64_t span = static_cast<uint64_t>(highest) - lowest + 1; // 2^32 at most: never overflows
+        if (span <= kDenseRatio * count)
+        {
+            m_dense = true;
+            m_denseRows.assign(static_cast<size_t>(span), kNoRow);
+            for (size_t i = 0; i < count; ++i) m_denseRows[m_rows[i].id - lowest] = static_cast<uint32_t>(i);
+            return;
+        }
+        if (ascending)
+        {
+            m_sortedIds.reserve(count);
+            for (const Row& row : m_rows) m_sortedIds.push_back(row.id);
+            return;
+        }
+        std::vector<uint32_t> order(count);
+        for (size_t i = 0; i < count; ++i) order[i] = static_cast<uint32_t>(i);
+        std::sort(order.begin(), order.end(), [this](uint32_t a, uint32_t b) {
+            return m_rows[a].id != m_rows[b].id ? m_rows[a].id < m_rows[b].id : a < b;
+        });
+        for (size_t i = 0; i < count; ++i)
+        {
+            if (i + 1 < count && m_rows[order[i]].id == m_rows[order[i + 1]].id) continue; // the last one stays
+            m_sortedIds.push_back(m_rows[order[i]].id);
+            m_sortedRows.push_back(order[i]);
+        }
+        m_sortedIds.shrink_to_fit();
+        m_sortedRows.shrink_to_fit();
     }
 
     const Row* Table::Find(uint32_t id) const noexcept
     {
-        const auto it = m_byId.find(id);
-        return it == m_byId.end() ? nullptr : &m_rows[it->second];
+        if (m_dense)
+        {
+            if (id < m_minId || id - m_minId >= m_denseRows.size()) return nullptr;
+            const uint32_t row = m_denseRows[id - m_minId];
+            return row == kNoRow ? nullptr : &m_rows[row];
+        }
+        const auto it = std::lower_bound(m_sortedIds.begin(), m_sortedIds.end(), id);
+        if (it == m_sortedIds.end() || *it != id) return nullptr;
+        const size_t position = static_cast<size_t>(it - m_sortedIds.begin());
+        return &m_rows[m_sortedRows.empty() ? position : m_sortedRows[position]];
+    }
+
+    uint32_t Table::ReadColumn(uint32_t record, size_t column) const noexcept
+    {
+        const uint32_t width = m_columnWidth[column];
+        if (width == 0 || record >= m_recordCount) return 0;
+        uint32_t value = 0;
+        std::memcpy(&value, m_data.data() + static_cast<size_t>(record) * m_stride + m_columnOffset[column], width);
+        return value;
+    }
+
+    Footprint Table::Measure() const noexcept
+    {
+        Footprint f;
+        f.rows = m_rows.size();
+        f.records = m_recordCount;
+        f.rowBytes = m_rows.capacity() * sizeof(Row);
+        f.valueBytes = m_data.capacity();
+        f.stringBytes = m_strings.capacity();
+        f.indexBytes = (m_denseRows.capacity() + m_sortedIds.capacity() + m_sortedRows.capacity()) * sizeof(uint32_t);
+        f.metaBytes = m_fieldOffsets.capacity() * sizeof(size_t) + m_stringOffsets.capacity() * sizeof(uint32_t) +
+                      m_columnOffset.capacity() * sizeof(uint32_t) + m_columnWidth.capacity();
+        f.denseIndex = m_dense;
+        f.stride = m_stride;
+        return f;
     }
 
     uint32_t Table::Value(const Row& row, size_t field, size_t element) const noexcept
@@ -206,7 +355,7 @@ namespace wxl_db2::wdc5
         if (field + 1 >= m_fieldOffsets.size()) return 0;
         const size_t begin = m_fieldOffsets[field];
         const size_t end = m_fieldOffsets[field + 1];
-        return element < end - begin && begin + element < row.values.size() ? row.values[begin + element] : 0;
+        return element < end - begin ? ReadColumn(row.record, begin + element) : 0;
     }
 
     size_t Table::ElementCount(size_t field) const noexcept

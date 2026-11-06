@@ -115,7 +115,10 @@ namespace
         WXL_CHECK(table.RelationKey(*two, "Parent") == 777);
         WXL_CHECK(table.RelationKey(*two, "ColorKey") == 21);
         WXL_CHECK(table.RelationKey(*two, "Missing") == 0);
-        WXL_CHECK(copy->values == two->values && copy->parentId == 777);
+        WXL_CHECK(copy->record == two->record && copy->parentId == 777);
+        for (size_t field = 0; field < 4; ++field)
+            for (size_t element = 0; element < 2; ++element)
+                WXL_CHECK(table.Value(*copy, field, element) == table.Value(*two, field, element));
     }
 
     void TestWdc5Refusals()

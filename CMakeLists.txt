@@ -79,6 +79,11 @@ wxl_add_baseline_check(wxl-db2 SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 wxl_add_unit_test(wxl-db2-decode-test SOURCES tests/DecodeTest.cpp LINK wxl-db2-decode)
 wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-decode)
+# The flat storage: dense and sorted indexes, extreme ids, copies, strings, narrow columns, against the old layout.
+wxl_add_unit_test(wxl-db2-flat-test SOURCES tests/FlatStorageTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
+# Real tables, old layout against flat: parity row for row and the bytes each holds (skipped without the files).
+wxl_add_unit_test(wxl-db2-footprint SOURCES tests/Db2Footprint.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
+set_tests_properties(wxl-db2-footprint PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
 wxl_add_abi_lock(wxl-db2-abi
     LOCK abi.lock
     INCLUDE src

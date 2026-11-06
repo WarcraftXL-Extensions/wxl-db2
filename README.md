@@ -128,8 +128,34 @@ src/
 ├── table/           declared tables (Db2Table) and fixed-record tables (Wdc123File)
 ├── io/              whole-file reads from disk and from the client's archives
 └── schemas/         the stores: fdid, model, light, appearance
-tests/               the decoder and string tests
+tests/               the decoder, string and flat-storage tests, the footprint tool
 ```
+
+### Memory: flat storage
+
+A decoded table is one contiguous block, not one allocation per row:
+
+- **Values**: one block with a fixed record stride. Each physical column (each element of an array) is stored
+  as wide as its largest value needs, 0 (always zero), 1, 2 or 4 bytes, and is read back widened to the 32-bit
+  value the API returns, so no value changes.
+- **Strings**: one blob per table, shared by every row (and every copy).
+- **Rows**: 12-byte handles (`id`, `parentId`, `record`) in one vector. The `void*` row handles of `wxl.db2`
+  point into it and stay valid until the table is released; the C API and its ABI are unchanged.
+- **Copy table**: a copy is a handle of its own that points at its source's record: no values are duplicated.
+  Copies resolve in destination-id order.
+- **id to row**: a dense array when the ids span at most twice the row count (`wdc5::kDenseRatio`, at most
+  8 bytes a row, one read per lookup); otherwise a sorted `uint32` id array searched by bisection (4 bytes a
+  row when the file lists its rows by ascending id, plus a 4-byte row number each when it does not). Ids at 0,
+  2^31 and 2^32-1 are plain values. When an id repeats, the last row wins, as before.
+
+The 4-byte widening is kept at the API only: nothing in storage is wider than its data. Every physical
+column is still decoded (a declaration must list them all); dropping the undeclared ones is not done.
+
+`wxl-db2-footprint` loads real files twice, in the previous layout (a vector per row and a hash of ids,
+kept in `tests/ReferenceTable.hpp`) and flat, checks that every row, value, string and lookup reads back
+identical, and prints the heap each holds. It reads the `DBFilesClient\` folder named by
+`WXL_DB2_CLIENT_DBFILES` and the 12.1.7 `TextureFileData`, `ModelFileData` and `CreatureDisplayInfo`
+in the folder named by `WXL_DB2_REFERENCE_12_1_7`, or the folders and files named on its command line; it is skipped when none exist.
 
 The liquid tables' loads are also installed as a static library with a CMake package:
 `find_package(wxl-db2-tables CONFIG)` gives `wxl-db2::tables`; `tables/LiquidTables.hpp` loads a client
@@ -157,6 +183,9 @@ The tests, declared in the root `CMakeLists.txt`:
 - `wxl-db2-load` loads the DLL in the SDK's fake host and checks what it publishes;
 - `wxl-db2-decode-test` decodes WDC5 and WDC3 tables built in memory and checks the lookups;
 - `wxl-db2-string-test` reads the string fields of tables built in memory;
+- `wxl-db2-flat-test` checks the flat storage on tables built in memory (dense and sorted indexes, ids at 0, 1, 2^31
+  and 2^32-1, duplicate ids, copy tables, strings, column widths) against the previous layout;
+- `wxl-db2-footprint` is the parity check and the byte count on real tables (above);
 - `wxl-db2-liquid-stock` runs the liquid tables' loads beside the stock `Wow.exe`'s own (`WXL_WOW_EXE`):
   the client's `.dbc` files give the same tables byte for byte, made-up `.db2` files fill every field,
   and beside a `.dbc` they only add the ids it lacks;
