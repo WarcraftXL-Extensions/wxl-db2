@@ -37,6 +37,18 @@ other extensions' questions are answered from the rest.
   `TerrainTypeSounds`, `FootstepTerrainLookup`) add the retail rows of the ids the client's files lack,
   so an area or a WMO naming a retail music, ambience, intro or ground type finds it. An id the client's
   own tables hold keeps the client's row.
+- **Creatures, game objects and emotes.** The display tables (`CreatureDisplayInfo`, `CreatureModelData`,
+  `CreatureDisplayInfoExtra`, `GameObjectDisplayInfo`) and `Emotes` add the retail rows of the ids the client's
+  files lack, in the client's own record layout: a server can spawn a retail creature or game object by its retail
+  display id, and play a retail emote. A creature's skins are written as the client writes its own (the file's
+  name, in the model's folder), a model's path comes from the name tables below, a humanoid's baked texture from
+  its material (`TextureFileData`, the HD one when it has one). The columns that name rows of tables wxl-db2 does
+  not add to (creature sounds, blood, particle colours, effect packages, camera effects, the retail
+  customization and worn items) keep the record's empty value. Two kinds of added rows the client could not draw
+  leave the index: a `CreatureDisplayInfoExtra` row of a race its `ChrRaces` lacks (the character code reads its
+  variations by race with no bound), and a `CreatureDisplayInfo` row whose model `CreatureModelData` lacks; a
+  display whose extra row went shows without one. An id the client's own tables hold keeps the client's row (and
+  its files). An emote's animation past the client's 506 (0..505) is skipped by its animation code.
 - **Asset numbers to file names.** Newer content names its textures, models and sounds by number; wxl-db2
   turns that number into the file's path from small tables in your data, no `listfile.csv` needed
   (see *Where the names come from*). One lookup serves every extension.
@@ -50,7 +62,7 @@ other extensions' questions are answered from the rest.
 - **Any other table.** An extension can describe a table of its own and read its rows by field name.
 
 Nothing is converted or written to disk: the tables are read from the client's files, the liquid,
-ground effect and sound tables at start, the others when first needed.
+ground effect, sound, display and emote tables at start, the others when first needed.
 
 ## ðŸ“¦ Install
 
@@ -75,7 +87,7 @@ World of Warcraft\
 
 | Setting | Default | What it does |
 |---|---|---|
-| `NativeTables` | on | The liquid types and materials, ground effects and their doodads, the sound tables and the sound kits `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables and sounds, untouched. |
+| `NativeTables` | on | The liquid types and materials, ground effects and their doodads, the sound tables and the sound kits, the creature and game object displays and the emotes `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables and sounds, untouched. |
 
 | `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
 
@@ -112,7 +124,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
 | Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables; sparse WDC5 tables are refused) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
-| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect and sound tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed |
+| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed |
 | Permissions | `low_level` (the replaced functions) |
 | Load stage | `engine` (the default) |
 
@@ -242,6 +254,11 @@ The tests, declared in the root `CMakeLists.txt`:
   others are added (TerrainType found by its generated id); no footstep index past `TerrainTypeSounds`; the replaced
   `SI2::GetSoundKitDef` answers the client's own kit for its ids, builds a retail kit once into the client's array,
   none for an unknown id, and widens the intro delays (made-up files without the folders);
+- `wxl-db2-display-stock` runs the display and emote tables' loads beside the stock `Wow.exe`'s own on real files: the
+  client's `.dbc` (`WXL_DB2_DISPLAY_DBC`) gives the same table, beside an export's `.db2` files (`WXL_DB2_DISPLAY_DIR`,
+  with its name and `TextureFileData` tables) its rows stay and the others are added with their models, skins, baked
+  textures, boxes, animations and sounds; the added extra rows of a race `ChrRaces` lacks leave the index and their
+  displays keep none (skipped without the folders);
 - `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
   clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.

@@ -16,7 +16,7 @@ namespace wxl_db2::tables
     /// canonical name ('\' separators), without the column's folder when it starts with it (any case), else
     /// "fdid\<id>.<extension>". `named` tells which; id 0 gives "".
     /// The file column of `binding` at a record offset (an unlisted one: the whole name, no extension).
-    const FileColumn& FileOf(const TableBinding& binding, uint16_t offset);
+    const FileColumn& FileOf(const TableBinding& binding, uint16_t offset, int16_t column = -1);
 
     /// Every bound text packed once into one block shaped as the client's: "" first, each text once. With a
     /// `prefix` (the client's own block), the block starts with its bytes unchanged and the texts follow them.

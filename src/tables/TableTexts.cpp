@@ -4,11 +4,13 @@
 #include "tables/TableTexts.hpp"
 
 #include "names/PackNames.hpp"
+#include "schemas/fdid/FdidResolver.hpp"
 
 #include "wxl/game/Io.hpp"
 #include "wxl/offsets/free/S.hpp"
 
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <string_view>
 #include <unordered_map>
@@ -34,11 +36,11 @@ namespace wxl_db2::tables
         }
     }
 
-    const FileColumn& FileOf(const TableBinding& binding, uint16_t offset)
+    const FileColumn& FileOf(const TableBinding& binding, uint16_t offset, int16_t column)
     {
         static constexpr FileColumn kWhole{0, "", ""};
         for (const FileColumn& f : binding.files)
-            if (f.offset == offset)
+            if (f.offset == offset && (f.column < 0 || column < 0 || f.column == column))
                 return f;
         return kWhole;
     }
@@ -84,9 +86,29 @@ namespace wxl_db2::tables
         if (!id)
             return "";
         char path[260];
-        named = names::NameOr(id, column.extension, path, sizeof path);
+        if (column.material)
+        {
+            // A material's base texture (TextureFileData usage 0); none resolved: no name, as a row without one.
+            const char* texture = fdid::ResolveMaterialTexture(id, 0);
+            named = texture != nullptr;
+            if (!named)
+                return "";
+            std::snprintf(path, sizeof path, "%s", texture);
+        }
+        else
+            named = names::NameOr(id, column.extension, path, sizeof path);
         const char* text = path;
-        if (named && column.folder[0] && StartsWith(path, column.folder))
+        if (column.baseName)
+        {
+            // The last part, without its extension; a fallback name means nothing in the client's folder: none.
+            if (!named)
+                return "";
+            if (const char* slash = std::strrchr(path, '\\'))
+                text = slash + 1;
+            if (char* dot = std::strrchr(path + (text - path), '.'))
+                *dot = 0;
+        }
+        else if (named && column.folder[0] && StartsWith(path, column.folder))
             text += std::strlen(column.folder);
         texts.emplace_back(text);
         return texts.back().c_str();

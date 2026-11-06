@@ -78,3 +78,11 @@ set_tests_properties(wxl-db2-sound-stock PROPERTIES
 wxl_add_unit_test(wxl-db2-sound-kits SOURCES SoundKitTest.cpp "${PROJECT_SOURCE_DIR}/src/schemas/sound/SoundKits.cpp"
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-sound-kits PROPERTIES ENVIRONMENT "WXL_DB2_SOUND_DIR=$ENV{WXL_DB2_SOUND_DIR}")
+
+# The display tables and Emotes beside Wow.exe's own loads, on real files (WXL_DB2_DISPLAY_DBC: the client's .dbc files,
+# WXL_DB2_DISPLAY_DIR: an export's dbfilesclient folder), and the added rows the client could not draw left out of the
+# index; skipped without them.
+wxl_add_stock_test(wxl-db2-display-stock SOURCES DisplayStockTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-display-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-display-stock PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_DISPLAY_DBC=$ENV{WXL_DB2_DISPLAY_DBC};WXL_DB2_DISPLAY_DIR=$ENV{WXL_DB2_DISPLAY_DIR}")

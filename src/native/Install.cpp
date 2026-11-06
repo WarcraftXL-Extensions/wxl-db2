@@ -6,6 +6,7 @@
 #include "native/Natives.hpp"
 #include "schemas/sound/KitServer.hpp"
 #include "tables/NativeTable.hpp"
+#include "tables/DisplayTables.hpp"
 #include "tables/SoundTables.hpp"
 
 #include "wxl/Hook.hpp"
@@ -23,6 +24,7 @@ namespace wxl_db2
         wxl::Hook<decltype(&native::WowClientDB_Common_GroundEffectDoodadRec_Load)> g_groundDoodad;
         using SoundLoad = decltype(&native::WowClientDB_Common_ZoneMusicRec_Load);
         wxl::Hook<SoundLoad> g_soundTables[6];
+        wxl::Hook<SoundLoad> g_displayTables[5];
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
         wxl::Hook<void(__cdecl*)()> g_initZoneIntros;
 
@@ -89,6 +91,24 @@ namespace wxl_db2
         };
         for (size_t i = 0; i < 6; ++i)
             Replace(g_soundTables[i], sounds[i].name, sounds[i].address, sounds[i].with);
+
+        // The display tables and Emotes: the client's rows, then the retail rows of the ids its files lack; an added
+        // display or extra row the client could not draw leaves the index (tables/DisplayTables.hpp).
+        tables::SetDisplayLog(&LogLoad);
+        const SoundHook displays[] = {
+            {"WowClientDB_Common<CreatureDisplayInfoRec>::Load", off::WowClientDB_Common_CreatureDisplayInfoRec::Load,
+             &native::WowClientDB_Common_CreatureDisplayInfoRec_Load},
+            {"WowClientDB_Common<CreatureDisplayInfoExtraRec>::Load", off::WowClientDB_Common_CreatureDisplayInfoExtraRec::Load,
+             &native::WowClientDB_Common_CreatureDisplayInfoExtraRec_Load},
+            {"WowClientDB_Common<CreatureModelDataRec>::Load", off::WowClientDB_Common_CreatureModelDataRec::Load,
+             &native::WowClientDB_Common_CreatureModelDataRec_Load},
+            {"WowClientDB_Common<GameObjectDisplayInfoRec>::Load", off::WowClientDB_Common_GameObjectDisplayInfoRec::Load,
+             &native::WowClientDB_Common_GameObjectDisplayInfoRec_Load},
+            {"WowClientDB_Common<EmotesRec>::Load", off::WowClientDB_Common_EmotesRec::Load,
+             &native::WowClientDB_Common_EmotesRec_Load},
+        };
+        for (size_t i = 0; i < 5; ++i)
+            Replace(g_displayTables[i], displays[i].name, displays[i].address, displays[i].with);
 
         // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
         Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, &sound::GetSoundKitDef);

@@ -26,4 +26,15 @@ namespace wxl_db2::native
                                                                  int32_t line);
     void __fastcall WowClientDB_Common_FootstepTerrainLookupRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
                                                                      int32_t line);
+
+    // The display tables and Emotes (native/DisplayTableLoads.cpp): `self` is the table's WowClientDB<T>.
+    void __fastcall WowClientDB_Common_CreatureDisplayInfoRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                   int32_t line);
+    void __fastcall WowClientDB_Common_CreatureDisplayInfoExtraRec_Load(gen::WowClientDB_Base* self, void* edx,
+                                                                        const char* file, int32_t line);
+    void __fastcall WowClientDB_Common_CreatureModelDataRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                 int32_t line);
+    void __fastcall WowClientDB_Common_GameObjectDisplayInfoRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                     int32_t line);
+    void __fastcall WowClientDB_Common_EmotesRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
 }
