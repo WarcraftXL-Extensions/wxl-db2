@@ -38,6 +38,9 @@ namespace wxl_db2::native
                                                                      int32_t line);
     void __fastcall WowClientDB_Common_EmotesRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
 
+    // ChrRaces (native/ChrRacesLoad.cpp): the client's rows, then the retail races it lacks, up to 32.
+    void __fastcall WowClientDB_Common_ChrRacesRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
+
     // The spell visual tables (native/SpellVisualTableLoads.cpp): `self` is the table's WowClientDB<T>.
     void __fastcall WowClientDB_Common_SpellVisualRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
     void __fastcall WowClientDB_Common_SpellVisualKitRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,

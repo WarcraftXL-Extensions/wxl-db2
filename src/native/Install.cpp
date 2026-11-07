@@ -7,6 +7,7 @@
 #include "schemas/sound/KitServer.hpp"
 #include "tables/NativeTable.hpp"
 #include "tables/DisplayTables.hpp"
+#include "tables/RaceTables.hpp"
 #include "tables/SoundTables.hpp"
 #include "tables/SpellVisualTables.hpp"
 
@@ -29,6 +30,7 @@ namespace wxl_db2
         using SoundLoad = decltype(&native::WowClientDB_Common_ZoneMusicRec_Load);
         wxl::Hook<SoundLoad> g_soundTables[6];
         wxl::Hook<SoundLoad> g_displayTables[5];
+        wxl::Hook<SoundLoad> g_raceTable;
         wxl::Hook<SoundLoad> g_spellVisualTables[4];
         wxl::Hook<void(__cdecl*)()> g_spellVisualsInitialize;
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
@@ -140,6 +142,14 @@ namespace wxl_db2
         };
         for (size_t i = 0; i < 5; ++i)
             Replace(g_displayTables[i], displays[i].name, displays[i].address, displays[i].with);
+
+        // ChrRaces: the client's rows, then the retail races of 32 or less it lacks (tables/RaceTables.hpp). It loads
+        // before the display tables (StaticDBLoadAll 0x006337D0), so an added race's extra rows stay usable, and before
+        // the character component sizes its variations by its largest id (WowClientInit: ClientDBInitialize 0x0040414B,
+        // then CVar::RegisterCharacterComponent 0x0040417C). WowClientDB_Common<ChrRacesRec>::Load: 0x0063AB00 (binana).
+        tables::SetRetailRaces(s.RetailRaces);
+        tables::SetRaceLog(&LogLoad);
+        Replace(g_raceTable, "WowClientDB_Common<ChrRacesRec>::Load", 0x0063AB00, &native::WowClientDB_Common_ChrRacesRec_Load);
 
         // The spell visual tables: the client's rows, the retail rows of the retail visuals replacing those of their ids
         // (tables/SpellVisualTables.hpp); then the check after the client built its model attach lists.
