@@ -19,7 +19,8 @@ set_target_properties(wxl-db2-decode PROPERTIES
 # The client's tables loaded natively: the bindings, the decoder into the client's records and the replaced loads
 # (the extension installs them; the package lets a stock-image harness call them).
 file(GLOB WXL_DB2_TABLES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/tables/*.cpp"
-                                               "${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp")
+                                               "${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp"
+                                               "${CMAKE_CURRENT_SOURCE_DIR}/src/schemas/spellvisual/*.cpp")
 list(FILTER WXL_DB2_TABLES_SRC EXCLUDE REGEX "/Install.cpp$")
 add_library(wxl-db2-tables STATIC ${WXL_DB2_TABLES_SRC})
 target_link_libraries(wxl-db2-tables PUBLIC wxl-db2-decode wxl-db2-names WarcraftXL::game)

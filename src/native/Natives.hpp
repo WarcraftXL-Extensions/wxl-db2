@@ -37,4 +37,13 @@ namespace wxl_db2::native
     void __fastcall WowClientDB_Common_GameObjectDisplayInfoRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
                                                                      int32_t line);
     void __fastcall WowClientDB_Common_EmotesRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
+
+    // The spell visual tables (native/SpellVisualTableLoads.cpp): `self` is the table's WowClientDB<T>.
+    void __fastcall WowClientDB_Common_SpellVisualRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file, int32_t line);
+    void __fastcall WowClientDB_Common_SpellVisualKitRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                              int32_t line);
+    void __fastcall WowClientDB_Common_SpellVisualEffectNameRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                     int32_t line);
+    void __fastcall WowClientDB_Common_SpellVisualKitModelAttachRec_Load(gen::WowClientDB_Base* self, void* edx,
+                                                                         const char* file, int32_t line);
 }

@@ -38,6 +38,8 @@ namespace wxl_db2::tables
         uint32_t stockRows = 0;          // of them, the client's own file's rows, kept as it loaded them
         uint32_t addedRows = 0;          // of them, the retail rows of ids the client's file lacks
         uint32_t shadowedRows = 0;       // retail rows left out: the client's file holds their id
+        uint32_t replacedRows = 0;       // JoinRows, retailWins: the client's rows left out, a retail row holds their id
+        uint32_t droppedRows = 0;        // JoinRows: the client's rows its caller left out (DropStockFn)
         uint32_t copies = 0;
         uint32_t sections = 0;
         uint32_t encryptedSections = 0;  // sections under a key
@@ -64,10 +66,26 @@ namespace wxl_db2::tables
     Outcome AddNative(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, const char* file,
                       int32_t line, Report& report);
 
+    /// Whether the client's row of a table is left out of a join (a row of a retail kit's own, say).
+    using DropStockFn = bool (*)(const uint8_t* record, void* context);
+
+    /// Joins to `table`, which the client's own load just filled from its file (`stringBytes`: its string block's
+    /// size), `rows` records built from retail tables (not one DB2's columns: `records`, `binding.recordSize` bytes
+    /// each, from the client's allocator, taken over and freed; the text fields `binding.bound` lists as String point
+    /// at texts valid for the call). One table with one index and one string block: the client's kept rows first, their
+    /// bytes and strings as it loaded them, then the built rows. `binding.retailWins`: a built row replaces the client's
+    /// row of its id; else the client's stays (as AddNative). `drop` leaves other client rows out. A table the client
+    /// left unloaded takes the built rows alone.
+    Outcome JoinRows(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, uint8_t* records,
+                     uint32_t rows, const char* file, int32_t line, Report& report, DropStockFn drop = nullptr,
+                     void* context = nullptr);
+
     /// Whether the client's archives answer `name`.
     bool FileExists(const char* name);
 
     /// Where the load's one line a table goes (warning true for a refused file); none by default.
     using LogFn = void (*)(bool warning, const char* text);
     void SetLog(LogFn log);
+    /// Where JoinRows' one line a table goes (warning true when the client's table stayed); none by default.
+    void SetJoinLog(LogFn log);
 }

@@ -14,6 +14,12 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// loads them.
     WXL_SETTING() bool NativeTables = true;
 
+    /// With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,
+    /// SpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's
+    /// SpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the
+    /// client's row of its id. Off: the client's own spell visuals.
+    WXL_SETTING() bool RetailSpellVisuals = true;
+
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.
     WXL_SETTING() bool ListfileFallback = false;

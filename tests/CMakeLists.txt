@@ -104,3 +104,19 @@ set_tests_properties(wxl-db2-appearance-choices PROPERTIES SKIP_RETURN_CODE 77
 wxl_add_unit_test(wxl-db2-wdc5-offsets SOURCES Wdc5OffsetsCompare.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-decode)
 set_tests_properties(wxl-db2-wdc5-offsets PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
     ENVIRONMENT "WXL_DB2_COMPARE_DIRS=$ENV{WXL_DB2_COMPARE_DIRS}")
+
+# The spell visual tables beside Wow.exe's own loads, on real files (WXL_DB2_VISUAL_DBC: the client's .dbc files,
+# WXL_DB2_VISUAL_DIR: an export's dbfilesclient folder with the seven retail spell visual tables), the retail rows in
+# place of the client's of their ids, and Wow.exe's own model attach lists on the joined tables; skipped without them.
+wxl_add_stock_test(wxl-db2-spell-visual-stock SOURCES SpellVisualStockTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-spell-visual-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-spell-visual-stock PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_VISUAL_DBC=$ENV{WXL_DB2_VISUAL_DBC};WXL_DB2_VISUAL_DIR=$ENV{WXL_DB2_VISUAL_DIR}")
+
+# What the extension serves, as a digest to compare two builds (WXL_DB2_DIGEST_DBC: the client's .dbc files,
+# WXL_DB2_DIGEST_DIR: an export's dbfilesclient folder; WXL_DB2_DIGEST_OUT: a file for the digest): the client tables
+# its loads replace, loaded on the stock image, and every DB2 of the folder as the services decode it.
+wxl_add_stock_test(wxl-db2-table-digest SOURCES TableDigest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-table-digest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-table-digest PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_DIGEST_DBC=$ENV{WXL_DB2_DIGEST_DBC};WXL_DB2_DIGEST_DIR=$ENV{WXL_DB2_DIGEST_DIR};WXL_DB2_DIGEST_OUT=$ENV{WXL_DB2_DIGEST_OUT}")
