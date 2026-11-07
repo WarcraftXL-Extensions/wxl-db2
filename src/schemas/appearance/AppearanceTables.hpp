@@ -21,6 +21,7 @@ namespace wxl_db2::appearance
         Table material, textureLayer, displayInfo, modelData, creatureGeoset;
         Table textureLayout, textureSection;
         Table req, reqChoice, conversion; // optional: empty when the set has none
+        Table displayOption;              // optional: CreatureDisplayInfoOption
 
         std::unordered_map<uint64_t, uint32_t> modelByRaceSex; // RaceSexKey -> ChrModel id
         RowIndex elementsByChoice;
@@ -31,6 +32,7 @@ namespace wxl_db2::appearance
         RowIndex choicesByOption;  // sorted by OrderIndex, then id
         std::unordered_map<uint32_t, std::vector<uint32_t>> reqChoicesByReq; // ChrCustomizationReq -> the choices it needs (any of)
         std::unordered_map<uint64_t, RowList> conversionsByKey;              // ConversionKey -> conversion rows
+        std::unordered_map<uint32_t, std::vector<uint32_t>> choicesByExtra;  // CreatureDisplayInfoExtra -> its choices, by row id
         struct ChrModelOf
         {
             uint32_t chrModel, race, sex;

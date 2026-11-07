@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 4
+#define WXL_APPEARANCE_API_VERSION 5
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -134,6 +134,15 @@ typedef struct WXL_AppearanceApi
     /// (ChrCustomizationReq class, ReqChoice) and each option left without one given its first allowed choice.
     uint32_t(__cdecl* ResolveChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
                                       const uint32_t* extra, uint32_t extraCount, uint32_t* out, uint32_t capacity);
+
+    /// Version 5: one choice per option of a race and sex's ChrModel for an NPC whose CreatureDisplayInfoExtra row
+    /// names its look (CreatureDisplayInfoOption: one row per option, the retail NPC's own), in option order, written
+    /// to `out` (at most `capacity`), the count returned; 0 when the row names none or the set lacks the table (the
+    /// caller then takes ResolveChoices with the client's bytes). The named choices are kept as they are; an option
+    /// they leave out is resolved as ResolveChoices resolves it (`classId`, requirements, first allowed). `outNamed`
+    /// (may be null) receives the count of the row's own choices.
+    uint32_t(__cdecl* ResolveExtraChoices)(uint32_t creatureDisplayInfoExtraId, uint32_t chrRaceId, uint32_t sex,
+                                           uint32_t classId, uint32_t* out, uint32_t capacity, uint32_t* outNamed);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus

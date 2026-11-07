@@ -45,7 +45,7 @@ namespace wxl_db2::appearance
         uint32_t materials = 0, skinnedModels = 0, textureLayers = 0, textureLayouts = 0;
         uint32_t textureSections = 0;
         uint32_t displayInfos = 0, modelData = 0, creatureGeosets = 0;
-        uint32_t reqs = 0, reqChoices = 0, conversions = 0;
+        uint32_t reqs = 0, reqChoices = 0, conversions = 0, displayOptions = 0;
     };
 
     /// How the load went; the first call to any function here loads the tables.
@@ -66,6 +66,15 @@ namespace wxl_db2::appearance
     /// One choice per option of a character's ChrModel (WXL_AppearanceApi::ResolveChoices).
     uint32_t ResolveChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
                             const uint32_t* extraChoices, uint32_t extraCount, uint32_t* out, uint32_t capacity);
+
+    /// The choices a creature display's extra row names (CreatureDisplayInfoOption by CreatureDisplayInfoExtraID), in
+    /// row order, written to `out` (at most `capacity`); the count of its rows returned, 0 when it has none.
+    uint32_t ExtraChoices(uint32_t creatureDisplayInfoExtraId, uint32_t* out, uint32_t capacity);
+
+    /// One choice per option of a race and sex's ChrModel for an NPC whose extra row names its look
+    /// (WXL_AppearanceApi::ResolveExtraChoices): 0 when the row names none.
+    uint32_t ResolveExtraChoices(uint32_t creatureDisplayInfoExtraId, uint32_t chrRaceId, uint32_t sex, uint32_t classId,
+                                 uint32_t* out, uint32_t capacity, uint32_t* outNamed);
 
     /// The ChrModel of a race and sex, 0 when none.
     uint32_t ChrModelForRace(uint32_t chrRaceId, uint32_t sex);
