@@ -111,6 +111,35 @@ int main()
         Check(g == want, "display 122080's geosets: group GeosetIndex + 1 at GeosetValue");
     }
 
+    // An NPC's look (CreatureDisplayInfoOption, when the set holds it): extra 156939 names a goblin male's 13 choices,
+    // kept as they are; then the deployed HD NPCs' extras, each checked only in a set of its race (a full retail one).
+    if (app::Status().displayOptions > 0)
+    {
+        const struct { uint32_t extra, race, sex; } npcs[] = {
+            {156939, 9, 0}, {157680, 1, 0}, {157681, 1, 1}, {157682, 8, 0}, {157683, 8, 1}, {157979, 2, 0}, {157980, 2, 1},
+        };
+        for (const auto& e : npcs)
+        {
+            if (!app::ChrModelForRace(e.race, e.sex))
+                continue;
+            uint32_t named[64], out[64], namedCount = 0;
+            const uint32_t m = std::min<uint32_t>(app::ExtraChoices(e.extra, named, 64), 64);
+            const uint32_t k = app::ResolveExtraChoices(e.extra, e.race, e.sex, 0, out, 64, &namedCount);
+            const std::vector<uint32_t> look(out, out + k);
+            char what[64];
+            std::snprintf(what, sizeof what, "extra %u (race %u sex %u, %u named)", e.extra, e.race, e.sex, namedCount);
+            Print(what, e.race, e.sex, look);
+            if (e.extra == 156939) Check(m == 13 && namedCount == 13, "extra 156939 names 13 choices");
+            Check(m > 0 && k >= m, "an NPC's extra row gives a choice per option it names, at least");
+            Check(std::all_of(named, named + m, [&](uint32_t c) { return Has(look, c); }), "and every one kept as it is");
+            app::Recipe rec;
+            Check(app::BuildForCharacter(e.race, e.sex, look.data(), k, rec) && !rec.geosets.empty(), "its recipe builds");
+        }
+        uint32_t out[64], namedCount = 7;
+        Check(app::ResolveExtraChoices(1, 9, 0, 0, out, 64, &namedCount) == 0 && namedCount == 0,
+              "an extra row of no option names nothing (the bytes' way)");
+    }
+
     for (uint32_t s = 0; s < 2; ++s)
     {
         const std::vector<uint32_t> c = Resolve(9, s, 0, nullptr);

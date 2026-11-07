@@ -200,12 +200,25 @@ namespace wxl_db2::appearance
             kChrCustomizationConversionFields, {}, false,
         };
 
+        // The choices of an NPC's look (wowdev WoWDBDefs CreatureDisplayInfoOption, layout 2F331C33 in 12.1.7: ID, option,
+        // choice, and CreatureDisplayInfoExtraID in the relationship block): optional, a set without it takes an NPC's
+        // choices from the client's appearance bytes. The extra row is its relationship parent, read as the row's
+        // parent id; CreatureDisplayInfoExtra is not declared here, so no Relation names it.
+        constexpr Field kCreatureDisplayInfoOptionFields[] = {
+            { "ChrCustomizationOptionID" }, { "ChrCustomizationChoiceID" },
+        };
+        constexpr Definition kCreatureDisplayInfoOption{
+            "creaturedisplayinfooption", "DBFilesClient\\creaturedisplayinfooption.db2", 0x2F331C33u,
+            kCreatureDisplayInfoOptionFields, {}, false,
+        };
+
         constexpr Definition kDefinitions[] = {
             kChrRaceXChrModel, kChrModel, kChrCustomizationOption, kChrCustomizationChoice,
             kChrCustomizationElement, kChrCustomizationGeoset, kChrCustomizationSkinnedModel,
             kChrCustomizationMaterial, kChrModelTextureLayer, kCreatureDisplayInfo,
             kCreatureModelData, kCreatureDisplayInfoGeosetData, kCharComponentTextureLayouts,
             kCharComponentTextureSections, kChrCustomizationReq, kChrCustomizationReqChoice, kChrCustomizationConversion,
+            kCreatureDisplayInfoOption,
         };
 
         StoreStatus g_status;
@@ -229,7 +242,7 @@ namespace wxl_db2::appearance
                 { &t.modelData, &s.modelData },         { &t.creatureGeoset, &s.creatureGeosets },
                 { &t.textureLayout, &s.textureLayouts }, { &t.textureSection, &s.textureSections },
                 { &t.req, &s.reqs },                    { &t.reqChoice, &s.reqChoices },
-                { &t.conversion, &s.conversions },
+                { &t.conversion, &s.conversions },      { &t.displayOption, &s.displayOptions },
             };
             static_assert(std::size(loads) == std::size(kDefinitions));
 
@@ -298,6 +311,13 @@ namespace wxl_db2::appearance
                 t.conversionsByKey[ConversionKey(t.conversion.Value(row, "ChrRacesID"), t.conversion.Value(row, "Sex"),
                                                  t.conversion.Value(row, "OptionID"), t.conversion.Value(row, "Data"))]
                     .push_back(&row);
+            // An extra row's choices in row order (the table's own order: one row per option of the look).
+            std::vector<const wdc5::Row*> options;
+            for (const wdc5::Row& row : t.displayOption.Rows()) options.push_back(&row);
+            std::sort(options.begin(), options.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
+            for (const wdc5::Row* row : options)
+                if (row->parentId)
+                    t.choicesByExtra[row->parentId].push_back(t.displayOption.Value(*row, "ChrCustomizationChoiceID"));
             // A ChrModel drawn by a display (ChrModel.DisplayID) is drawn by every display of that display's model.
             for (const wdc5::Row& row : t.raceModel.Rows())
             {
@@ -334,10 +354,11 @@ namespace wxl_db2::appearance
             Log::Info("appearance: {} chr model(s) over {} race/sex pair(s), {} option(s) and"
                      " {} choice(s) expanding to {} element(s), {} creature display(s) |"
                      " {} sheet layout(s) tiled by {} section(s) | {} requirement(s) naming {} choice(s),"
-                     " {} conversion(s) of the client's appearance bytes",
+                     " {} conversion(s) of the client's appearance bytes | {} display option(s) over {} extra row(s)",
                      g_status.chrModels, static_cast<unsigned>(g_tables.modelByRaceSex.size()), g_status.options,
                      g_status.choices, g_status.elements, g_status.displayInfos, g_status.textureLayouts,
-                     g_status.textureSections, g_status.reqs, g_status.reqChoices, g_status.conversions);
+                     g_status.textureSections, g_status.reqs, g_status.reqChoices, g_status.conversions,
+                     g_status.displayOptions, static_cast<unsigned>(g_tables.choicesByExtra.size()));
         }
     }
 

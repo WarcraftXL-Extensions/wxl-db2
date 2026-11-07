@@ -105,66 +105,104 @@ namespace wxl_db2::appearance
         return it->second.chrModel;
     }
 
-    uint32_t ResolveChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
-                            const uint32_t* extraChoices, uint32_t extraCount, uint32_t* out, uint32_t capacity)
+    uint32_t ExtraChoices(uint32_t creatureDisplayInfoExtraId, uint32_t* out, uint32_t capacity)
     {
         const AppearanceTables* t = LoadedTables();
         if (!t) return 0;
-        const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
-        if (pair == t->modelByRaceSex.end()) return 0;
-        const RowList* options = RowsOf(t->optionsByModel, pair->second);
-        if (!options) return 0;
-
-        auto ofModel = [&](uint32_t optionId) {
-            return std::any_of(options->begin(), options->end(), [&](const wdc5::Row* o) { return o->id == optionId; });
-        };
-        std::unordered_map<uint32_t, uint32_t> chosen; // option -> choice
-
-        // The client's bytes: ChrCustomizationConversion OptionID 1 skin, 2 face, 3 hair style, 4 hair colour, 5 facial
-        // hair (SOURCÉ by the options of the choices they give: goblins' 1 -> Skin Color, 2 -> Face and Eye Color,
-        // 3 -> Hair Style, 4 -> Hair Color and Jewelry Color, 5 -> Ears, Nose, Chin, Earrings, Nose Ring), Data the
-        // byte; a row of a DependentOptionID holds only when that byte is DependentData, and wins over a row of none.
-        if (legacyBytes)
-            for (uint32_t option = 1; option <= 5; ++option)
-            {
-                const auto it = t->conversionsByKey.find(ConversionKey(chrRaceId, sex, option, legacyBytes[option - 1]));
-                if (it == t->conversionsByKey.end()) continue;
-                std::unordered_map<uint32_t, bool> dependent; // option -> taken from a row of a dependency
-                for (const wdc5::Row* row : it->second)
-                {
-                    const uint32_t depends = t->conversion.Value(*row, "DependentOptionID");
-                    if (depends >= 1 && depends <= 5 && legacyBytes[depends - 1] != t->conversion.Value(*row, "DependentData"))
-                        continue;
-                    const uint32_t choice = t->conversion.Value(*row, "ChrCustomizationChoiceID");
-                    const uint32_t of = OptionOf(*t, choice);
-                    if (!of || !ofModel(of)) continue;
-                    if (dependent[of] && !depends) continue;
-                    chosen[of] = choice;
-                    dependent[of] = dependent[of] || depends;
-                }
-            }
-        for (uint32_t i = 0; i < extraCount; ++i)
-            if (const uint32_t of = OptionOf(*t, extraChoices[i]); of && ofModel(of)) chosen[of] = extraChoices[i];
-        for (const wdc5::Row* option : *options)
-            if (const uint32_t c = ClassChoice(*t, option->id, classId)) chosen[option->id] = c;
-
-        // Each choice its requirements, else its option's first allowed one; an option of none its first allowed.
-        // Twice: a choice put back may free or bar another (earrings follow the ears).
-        for (int pass = 0; pass < 2; ++pass)
-            for (const wdc5::Row* option : *options)
-            {
-                const auto it = chosen.find(option->id);
-                const wdc5::Row* choice = it != chosen.end() ? t->choice.Find(it->second) : nullptr;
-                if (choice && Allowed(*t, *choice, classId, chosen)) continue;
-                if (const uint32_t first = FirstAllowed(*t, option->id, classId, chosen))
-                    chosen[option->id] = first;
-                else
-                    chosen.erase(option->id);
-            }
-
-        uint32_t n = 0;
-        for (const wdc5::Row* option : *options)
-            if (const auto it = chosen.find(option->id); it != chosen.end() && n < capacity) out[n++] = it->second;
+        const auto it = t->choicesByExtra.find(creatureDisplayInfoExtraId);
+        if (it == t->choicesByExtra.end()) return 0;
+        const uint32_t n = static_cast<uint32_t>(it->second.size());
+        for (uint32_t i = 0; out && i < n && i < capacity; ++i) out[i] = it->second[i];
         return n;
+    }
+
+    namespace
+    {
+        /// ResolveChoices, with `fixedCount` of the extra choices (the first ones) kept as they are: neither their
+        /// class nor their requirements put them back (an NPC's look, the retail row's own choices).
+        uint32_t Resolve(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                         const uint32_t* extraChoices, uint32_t extraCount, uint32_t fixedCount, uint32_t* out, uint32_t capacity)
+        {
+            const AppearanceTables* t = LoadedTables();
+            if (!t) return 0;
+            const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
+            if (pair == t->modelByRaceSex.end()) return 0;
+            const RowList* options = RowsOf(t->optionsByModel, pair->second);
+            if (!options) return 0;
+
+            auto ofModel = [&](uint32_t optionId) {
+                return std::any_of(options->begin(), options->end(), [&](const wdc5::Row* o) { return o->id == optionId; });
+            };
+            std::unordered_map<uint32_t, uint32_t> chosen; // option -> choice
+
+            // The client's bytes: ChrCustomizationConversion OptionID 1 skin, 2 face, 3 hair style, 4 hair colour, 5 facial
+            // hair (SOURCÉ by the options of the choices they give: goblins' 1 -> Skin Color, 2 -> Face and Eye Color,
+            // 3 -> Hair Style, 4 -> Hair Color and Jewelry Color, 5 -> Ears, Nose, Chin, Earrings, Nose Ring), Data the
+            // byte; a row of a DependentOptionID holds only when that byte is DependentData, and wins over a row of none.
+            if (legacyBytes)
+                for (uint32_t option = 1; option <= 5; ++option)
+                {
+                    const auto it = t->conversionsByKey.find(ConversionKey(chrRaceId, sex, option, legacyBytes[option - 1]));
+                    if (it == t->conversionsByKey.end()) continue;
+                    std::unordered_map<uint32_t, bool> dependent; // option -> taken from a row of a dependency
+                    for (const wdc5::Row* row : it->second)
+                    {
+                        const uint32_t depends = t->conversion.Value(*row, "DependentOptionID");
+                        if (depends >= 1 && depends <= 5 && legacyBytes[depends - 1] != t->conversion.Value(*row, "DependentData"))
+                            continue;
+                        const uint32_t choice = t->conversion.Value(*row, "ChrCustomizationChoiceID");
+                        const uint32_t of = OptionOf(*t, choice);
+                        if (!of || !ofModel(of)) continue;
+                        if (dependent[of] && !depends) continue;
+                        chosen[of] = choice;
+                        dependent[of] = dependent[of] || depends;
+                    }
+                }
+            std::unordered_map<uint32_t, bool> fixed; // option -> its choice kept as it is
+            for (uint32_t i = 0; i < extraCount; ++i)
+                if (const uint32_t of = OptionOf(*t, extraChoices[i]); of && ofModel(of))
+                {
+                    chosen[of] = extraChoices[i];
+                    if (i < fixedCount) fixed[of] = true;
+                }
+            for (const wdc5::Row* option : *options)
+                if (!fixed.count(option->id))
+                    if (const uint32_t c = ClassChoice(*t, option->id, classId)) chosen[option->id] = c;
+
+            // Each choice its requirements, else its option's first allowed one; an option of none its first allowed.
+            // Twice: a choice put back may free or bar another (earrings follow the ears).
+            for (int pass = 0; pass < 2; ++pass)
+                for (const wdc5::Row* option : *options)
+                {
+                    if (fixed.count(option->id)) continue;
+                    const auto it = chosen.find(option->id);
+                    const wdc5::Row* choice = it != chosen.end() ? t->choice.Find(it->second) : nullptr;
+                    if (choice && Allowed(*t, *choice, classId, chosen)) continue;
+                    if (const uint32_t first = FirstAllowed(*t, option->id, classId, chosen))
+                        chosen[option->id] = first;
+                    else
+                        chosen.erase(option->id);
+                }
+
+            uint32_t n = 0;
+            for (const wdc5::Row* option : *options)
+                if (const auto it = chosen.find(option->id); it != chosen.end() && n < capacity) out[n++] = it->second;
+            return n;
+        }
+    }
+
+    uint32_t ResolveChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                            const uint32_t* extraChoices, uint32_t extraCount, uint32_t* out, uint32_t capacity)
+    {
+        return Resolve(chrRaceId, sex, classId, legacyBytes, extraChoices, extraCount, 0, out, capacity);
+    }
+
+    uint32_t ResolveExtraChoices(uint32_t creatureDisplayInfoExtraId, uint32_t chrRaceId, uint32_t sex, uint32_t classId,
+                                 uint32_t* out, uint32_t capacity, uint32_t* outNamed)
+    {
+        uint32_t named[64];
+        const uint32_t n = std::min<uint32_t>(ExtraChoices(creatureDisplayInfoExtraId, named, 64), 64);
+        if (outNamed) *outNamed = n;
+        return n ? Resolve(chrRaceId, sex, classId, nullptr, named, n, n, out, capacity) : 0;
     }
 }

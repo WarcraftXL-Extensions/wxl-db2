@@ -97,11 +97,18 @@ namespace wxl_db2
             return out ? appearance::ResolveChoices(chrRaceId, sex, classId, legacyBytes, extra, extraCount, out, capacity) : 0;
         }
 
+        uint32_t __cdecl ResolveExtraChoices(uint32_t extraId, uint32_t chrRaceId, uint32_t sex, uint32_t classId,
+                                             uint32_t* out, uint32_t capacity, uint32_t* outNamed)
+        {
+            if (outNamed) *outNamed = 0;
+            return out ? appearance::ResolveExtraChoices(extraId, chrRaceId, sex, classId, out, capacity, outNamed) : 0;
+        }
+
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
             &BuildForCharacter, &BuildForCreature, &ChrModelForRace, &OptionCount, &OptionAt,
             &ChoiceCount, &ChoiceAt, &LayoutForModel, &LayoutSize, &SectionCount, &SectionAt,
-            &OptionName, &ChoiceName, &ChrModelForCreatureModel, &ResolveChoices,
+            &OptionName, &ChoiceName, &ChrModelForCreatureModel, &ResolveChoices, &ResolveExtraChoices,
         };
     }
 
