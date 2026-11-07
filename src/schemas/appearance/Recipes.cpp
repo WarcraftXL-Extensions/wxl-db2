@@ -94,6 +94,22 @@ namespace wxl_db2::appearance
         out.modelFileDataId = ModelFileFromDisplay(*t, t->chrModel.Value(*model, "DisplayID"));
         for (uint32_t i = 0; i < choiceCount; ++i) AddChoice(*t, choiceIds[i], out.textureLayoutId, choiceIds, choiceCount, out);
 
+        // The geosets the chosen options govern: every geoset a choice of theirs names (an option decides its whole
+        // group of geosets, the ones its other choices would show included).
+        for (uint32_t i = 0; i < choiceCount; ++i)
+        {
+            const wdc5::Row* choice = t->choice.Find(choiceIds[i]);
+            const RowList* siblings = choice ? RowsOf(t->choicesByOption, t->choice.Value(*choice, "ChrCustomizationOptionID")) : nullptr;
+            for (const wdc5::Row* sibling : siblings ? *siblings : RowList{})
+                if (const RowList* elements = RowsOf(t->elementsByChoice, sibling->id))
+                    for (const wdc5::Row* element : *elements)
+                        if (const uint32_t id = t->element.Value(*element, "ChrCustomizationGeosetID"))
+                            if (const wdc5::Row* geoset = t->geoset.Find(id))
+                                out.governed.push_back(GeosetId(t->geoset.Value(*geoset, "GeosetType"), t->geoset.Value(*geoset, "GeosetID")));
+        }
+        std::sort(out.governed.begin(), out.governed.end());
+        out.governed.erase(std::unique(out.governed.begin(), out.governed.end()), out.governed.end());
+
         std::stable_sort(out.layers.begin(), out.layers.end(),
                          [](const WXL_TextureLayer& a, const WXL_TextureLayer& b) { return a.layer < b.layer; });
         return out.modelFileDataId != 0;

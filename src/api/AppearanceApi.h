@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 2
+#define WXL_APPEARANCE_API_VERSION 3
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -45,6 +45,11 @@ typedef struct WXL_Recipe
 
     const WXL_AttachedModel* attached;
     uint32_t                 attachedCount;
+
+    /// Version 3: every geoset a choice of the recipe's options names, shown or not (sorted). A geoset listed
+    /// here and not in `geosets` is one the recipe hides; one in neither is left to the caller.
+    const uint16_t* governedGeosets;
+    uint32_t        governedCount;
 } WXL_Recipe;
 
 /// One region of a composited sheet, in the sheet's pixels. UVs normalise against the layout's own
@@ -115,6 +120,18 @@ typedef struct WXL_AppearanceApi
     const char*(__cdecl* OptionName)(uint32_t chrCustomizationOptionId);
     /// The UI name of a choice ("Bald"), as OptionName.
     const char*(__cdecl* ChoiceName)(uint32_t chrCustomizationChoiceId);
+
+    /// Version 3: the ChrModel a CreatureModelData id is drawn as (the model of ChrModel.DisplayID), its race and
+    /// sex written; 0 when none.
+    uint32_t(__cdecl* ChrModelForCreatureModel)(uint32_t creatureModelDataId, uint32_t* outRace, uint32_t* outSex);
+
+    /// Version 3: one choice per option of a race and sex's ChrModel, in option order, written to `out` (at most
+    /// `capacity`), the count returned (0 when no ChrModel). From, in turn: the client's five appearance bytes
+    /// (skin, face, hair style, hair colour, facial hair; null for none) by ChrCustomizationConversion, `extra`
+    /// choices, the choice an option keeps for `classId` (0 for none), then each choice held to its requirement
+    /// (ChrCustomizationReq class, ReqChoice) and each option left without one given its first allowed choice.
+    uint32_t(__cdecl* ResolveChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                                      const uint32_t* extra, uint32_t extraCount, uint32_t* out, uint32_t capacity);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus

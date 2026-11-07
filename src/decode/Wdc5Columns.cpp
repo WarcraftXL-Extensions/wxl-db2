@@ -146,7 +146,7 @@ namespace wxl_db2::wdc5
         {
             for (uint16_t element = 0; element < elements; ++element)
                 if (!DecodeScalar(bits, rowId, meta.fields[field], column, pallet, meta.commons[field], elements, values[element]))
-                    return Fail(error, "WDC5: failed to decode a field");
+                    return Fail(error, "WDC5: failed to decode field " + std::to_string(field) + " (compression " + std::to_string(column.compression) + ", " + std::to_string(column.value2) + " bits)");
             return true;
         }
 
