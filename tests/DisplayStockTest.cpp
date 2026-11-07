@@ -13,6 +13,9 @@
 
 #include "LiquidFixture.hpp"
 #include "tables/DisplayTables.hpp"
+#include "tables/RaceRecords.hpp"
+#include "tables/RaceTables.hpp"
+#include "native/Natives.hpp"
 
 #include "wxl/offsets/WowClientDB_Common.hpp"
 
@@ -33,6 +36,7 @@ namespace test
     template <> inline bool IsString<CreatureModelDataRec>(size_t at) { return at == 0x8; }
     template <> inline bool IsString<GameObjectDisplayInfoRec>(size_t at) { return at == 0x4; }
     template <> inline bool IsString<EmotesRec>(size_t at) { return at == 0x4; }
+    template <> inline bool IsString<ChrRacesRec>(size_t at) { return at == 0x18 || at == 0x2C || (at >= 0x38 && at <= 0x4C); }
 }
 
 namespace
@@ -203,6 +207,44 @@ namespace
                   c.displaysHidden == 0 && c.extrasHidden >= 2,
               "check: the Kul Tiran extra rows (race 32, past ChrRaces) leave the index, their displays show without one, "
               "the goblins stay");
+
+        // ChrRaces through the native load, when the folder holds a retail chrraces.db2: the .dbc's rows as Wow.exe
+        // loads them, then each retail race of 32 or less it lacks, a 3.3.5 row (its displays by ChrRaceXChrModel and
+        // ChrModel when the folder holds them); none past 32. The Kul Tiran extra rows of a fresh load then stay.
+        if (!FileIn(db2Dir, "chrraces.db2").empty())
+        {
+            std::string why;
+            auto joined = std::make_unique<T<ChrRacesRec>>(wxl::offsets::WowClientDB_ChrRacesRec::LoadRecords);
+            auto wow = std::make_unique<T<ChrRacesRec>>(wxl::offsets::WowClientDB_ChrRacesRec::LoadRecords);
+            reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(0x0063AB00)(&wow->db, nullptr, "test", 1);
+            wxl_db2::native::WowClientDB_Common_ChrRacesRec_Load(reinterpret_cast<WowClientDB_Base*>(&joined->db), nullptr, "test", 1);
+            const tables::Report& r = tables::RaceTableReport();
+            const bool kept = SameStock(*wow, *joined, DbcStrings(FileIn(dbcDir, "chrraces.dbc")), why);
+            const ChrRacesRec* kt = Rec(joined->db, 32);
+            std::printf("     ChrRaces: %u rows of the .dbc (Wow.exe %d), %u added, up to %d; 32: %s %s, displays %d / %d, "
+                        "language %d, faction %d\n", r.stockRows, wow->db.m_numRecords, r.addedRows, joined->db.m_maxID,
+                        kt ? kt->m_clientPrefix : "-", kt ? kt->m_clientFileString : "-", kt ? kt->m_maleDisplayID : 0,
+                        kt ? kt->m_femaleDisplayID : 0, kt ? kt->m_baseLanguage : 0, kt ? kt->m_factionID : 0);
+            Check(kept && r.stockRows == uint32_t(wow->db.m_numRecords), ("ChrRaces: the .dbc's rows stay as Wow.exe loads them " + why).c_str());
+            Check(kt && Is(kt->m_clientPrefix, "Kt") && Is(kt->m_clientFileString, "KulTiran") && Is(kt->m_name, "Kul Tiran") &&
+                      kt->m_baseLanguage == 7 && kt->m_creatureType == 7 && kt->m_resSicknessSpellID == 15007 &&
+                      kt->m_splashSoundID == 1096 && kt->m_alliance == 0 && Is(kt->m_facialHairCustomization[1], "PIERCINGS"),
+                  "ChrRaces: race 32 added from the retail row (prefix Kt, KulTiran, language 7, creature type 7)");
+            Check(joined->db.m_maxID <= tables::kLastRace && !Rec(joined->db, 33), "ChrRaces: no race past 32 added");
+
+            // A fresh check against the joined races: the Kul Tiran extra rows stay.
+            Loaded again;
+            Case(kSpecs[0], dbcs[0], *again.displays);
+            Case(kSpecs[1], dbcs[1], *again.extras);
+            Case(kSpecs[2], dbcs[2], *again.models);
+            const tables::DisplayCheck j = tables::KeepDisplaysUsable(
+                again.displays->db, int32_t(tables::DisplayTableReport(DisplayTable::CreatureDisplayInfo).stockRows), again.extras->db,
+                int32_t(tables::DisplayTableReport(DisplayTable::CreatureDisplayInfoExtra).stockRows), again.models->db, joined->db,
+                reinterpret_cast<void* const*>(joined->db.m_recordsById));
+            const CreatureDisplayInfoRec* ktDisplay = Rec(again.displays->db, 122754);
+            Check(Rec(again.extras->db, 157981) && ktDisplay && ktDisplay->m_extendedDisplayInfoID != 0 && j.extrasHidden + 2 <= c.extrasHidden,
+                  "check: with race 32 joined, the Kul Tiran extra rows stay and their displays keep them");
+        }
     }
 }
 

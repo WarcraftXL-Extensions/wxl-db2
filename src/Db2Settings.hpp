@@ -20,6 +20,12 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// client's row of its id. Off: the client's own spell visuals.
     WXL_SETTING() bool RetailSpellVisuals = true;
 
+    /// With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, of ids up to 32 (the
+    /// client keeps races in 32-bit masks), added as 3.3.5 rows (their displays by ChrRaceXChrModel and ChrModel; the
+    /// columns retail has no source for logged as guessed). Off: the client's own races; an NPC of another race
+    /// is then drawn without its extra row.
+    WXL_SETTING() bool RetailRaces = true;
+
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.
     WXL_SETTING() bool ListfileFallback = false;
