@@ -94,6 +94,9 @@ namespace wxl_db2::appearance
     /// The texture layout of a ChrModel, 0 when none.
     uint32_t LayoutForModel(uint32_t chrModelId);
 
+    /// The display a ChrModel is drawn with (ChrModel.DisplayID), 0 when none.
+    uint32_t DisplayForChrModel(uint32_t chrModelId);
+
     /// The sheet size of a layout; false when the layout is absent or states no size.
     bool LayoutSize(uint32_t layoutId, uint32_t& outWidth, uint32_t& outHeight);
 

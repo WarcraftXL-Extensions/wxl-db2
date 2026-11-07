@@ -62,6 +62,7 @@ namespace wxl_db2
         }
 
         uint32_t __cdecl LayoutForModel(uint32_t chrModelId) { return appearance::LayoutForModel(chrModelId); }
+        uint32_t __cdecl DisplayForChrModel(uint32_t chrModelId) { return appearance::DisplayForChrModel(chrModelId); }
 
         int __cdecl LayoutSize(uint32_t layoutId, uint32_t* outWidth, uint32_t* outHeight)
         {
@@ -109,6 +110,7 @@ namespace wxl_db2
             &BuildForCharacter, &BuildForCreature, &ChrModelForRace, &OptionCount, &OptionAt,
             &ChoiceCount, &ChoiceAt, &LayoutForModel, &LayoutSize, &SectionCount, &SectionAt,
             &OptionName, &ChoiceName, &ChrModelForCreatureModel, &ResolveChoices, &ResolveExtraChoices,
+            &DisplayForChrModel,
         };
     }
 

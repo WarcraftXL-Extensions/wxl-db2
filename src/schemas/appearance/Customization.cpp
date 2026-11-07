@@ -86,6 +86,13 @@ namespace wxl_db2::appearance
         return model ? t->chrModel.Value(*model, "CharComponentTextureLayoutID") : 0;
     }
 
+    uint32_t DisplayForChrModel(uint32_t chrModelId)
+    {
+        const AppearanceTables* t = LoadedTables();
+        const wdc5::Row* model = t ? t->chrModel.Find(chrModelId) : nullptr;
+        return model ? t->chrModel.Value(*model, "DisplayID") : 0;
+    }
+
     bool LayoutSize(uint32_t layoutId, uint32_t& outWidth, uint32_t& outHeight)
     {
         const AppearanceTables* t = LoadedTables();
