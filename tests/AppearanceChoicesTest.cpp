@@ -101,6 +101,16 @@ int main()
     Check(Has16(r.governed, 2) && Has16(r.governed, 22) && Has16(r.governed, 4001) && Has16(r.governed, 3508),
           "hair, chin and earrings geosets governed");
 
+    // A creature display of geoset data: gnoll2.m2's 122080, one geoset of each of its 13 groups.
+    app::Recipe creature;
+    if (app::BuildForCreature(122080, creature))
+    {
+        std::vector<uint16_t> g = creature.geosets;
+        std::sort(g.begin(), g.end());
+        const std::vector<uint16_t> want = {102, 202, 303, 401, 502, 605, 702, 802, 903, 1001, 1102, 1201, 1302};
+        Check(g == want, "display 122080's geosets: group GeosetIndex + 1 at GeosetValue");
+    }
+
     for (uint32_t s = 0; s < 2; ++s)
     {
         const std::vector<uint32_t> c = Resolve(9, s, 0, nullptr);
