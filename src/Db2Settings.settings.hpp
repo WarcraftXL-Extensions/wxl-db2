@@ -11,12 +11,14 @@ struct wxl::SettingsTraits<::Db2Settings>
     static constexpr const char* kSection = "Db2";
     static constexpr ::wxl::SettingInfo kInfos[] = {
         {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid types and materials, ground effects and their doodads, sound tables, creature and game object\ndisplays and emotes retail DB2 files add, when the archives hold them, beside the client's own (LiquidType,\nLiquidMaterial, GroundEffectTexture, GroundEffectDoodad, the sound tables, CreatureDisplayInfo,\nCreatureDisplayInfoExtra, CreatureModelData, GameObjectDisplayInfo, Emotes), whose rows stay as the client\nloads them.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailSpellVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,\nSpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's\nSpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the\nclient's row of its id. Off: the client's own spell visuals.", 0.0, -1.0, 0.0, "checkbox"},
         {"ListfileFallback", WXL_SETTING_KIND_BOOL, "Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and\nModelFilePath tables do not name. Off: no listfile.csv is read.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
     static void Each(Self& s, F&& f)
     {
         f(kInfos[0], s.NativeTables);
-        f(kInfos[1], s.ListfileFallback);
+        f(kInfos[1], s.RetailSpellVisuals);
+        f(kInfos[2], s.ListfileFallback);
     }
 };

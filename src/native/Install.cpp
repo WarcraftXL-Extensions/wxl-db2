@@ -8,11 +8,15 @@
 #include "tables/NativeTable.hpp"
 #include "tables/DisplayTables.hpp"
 #include "tables/SoundTables.hpp"
+#include "tables/SpellVisualTables.hpp"
 
 #include "wxl/Hook.hpp"
 #include "wxl/Log.hpp"
 #include "wxl/offsets/SI2.hpp"
 #include "wxl/offsets/WowClientDB_Common.hpp"
+#include "wxl/offsets/free/S.hpp"
+
+#include <cstdio>
 
 namespace wxl_db2
 {
@@ -25,6 +29,8 @@ namespace wxl_db2
         using SoundLoad = decltype(&native::WowClientDB_Common_ZoneMusicRec_Load);
         wxl::Hook<SoundLoad> g_soundTables[6];
         wxl::Hook<SoundLoad> g_displayTables[5];
+        wxl::Hook<SoundLoad> g_spellVisualTables[4];
+        wxl::Hook<void(__cdecl*)()> g_spellVisualsInitialize;
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
         wxl::Hook<void(__cdecl*)()> g_initZoneIntros;
 
@@ -33,6 +39,31 @@ namespace wxl_db2
         {
             g_initZoneIntros();
             sound::WidenIntroDelays();
+        }
+
+        // SpellVisualsInitialize (WowClientInit 0x004042A7, after StaticDBLoadAll) builds the model attach list of each
+        // kit from SpellVisualKitModelAttach (SpellVisualsInitializeModelAttachLookup 0x007FBE90): the retail kits'
+        // lists counted after it, as PlaySpellVisualKit reads them (SpellVisualsGetModelAttachRecCount 0x007FA9F0).
+        void __cdecl SpellVisualsInitialize()
+        {
+            g_spellVisualsInitialize();
+            const tables::RetailKits kits = tables::JoinedRetailKits();
+            if (!kits.count)
+                return;
+            const auto count = reinterpret_cast<uint32_t(__cdecl*)(uint32_t)>(wxl::offsets::SpellVisualsGetModelAttachRecCount);
+            uint32_t listed = 0, rows = 0;
+            for (uint32_t i = 0; i < kits.count; ++i)
+                if (const uint32_t n = count(static_cast<uint32_t>(kits.ids[i])))
+                    ++listed, rows += n;
+            const bool ready = listed == kits.withAttaches && rows == kits.attaches;
+            char text[256];
+            std::snprintf(text, sizeof text, "spell visuals: SpellVisualsInitialize listed the model attaches of %u of the %u "
+                          "retail kits (%u rows; the join made %u kits with %u rows): %s", listed, kits.count, rows,
+                          kits.withAttaches, kits.attaches, ready ? "the tables were ready" : "NOT the joined tables");
+            if (ready)
+                wxl::Log::Info("{}", text);
+            else
+                wxl::Log::Warn("{}", text);
         }
 
         void LogLoad(bool warning, const char* text)
@@ -109,6 +140,27 @@ namespace wxl_db2
         };
         for (size_t i = 0; i < 5; ++i)
             Replace(g_displayTables[i], displays[i].name, displays[i].address, displays[i].with);
+
+        // The spell visual tables: the client's rows, the retail rows of the retail visuals replacing those of their ids
+        // (tables/SpellVisualTables.hpp); then the check after the client built its model attach lists.
+        tables::SetRetailSpellVisuals(s.RetailSpellVisuals);
+        tables::SetSpellVisualLog(&LogLoad);
+        const SoundHook visuals[] = {
+            {"WowClientDB_Common<SpellVisualRec>::Load", off::WowClientDB_Common_SpellVisualRec::Load,
+             &native::WowClientDB_Common_SpellVisualRec_Load},
+            {"WowClientDB_Common<SpellVisualKitRec>::Load", off::WowClientDB_Common_SpellVisualKitRec::Load,
+             &native::WowClientDB_Common_SpellVisualKitRec_Load},
+            {"WowClientDB_Common<SpellVisualEffectNameRec>::Load", off::WowClientDB_Common_SpellVisualEffectNameRec::Load,
+             &native::WowClientDB_Common_SpellVisualEffectNameRec_Load},
+            {"WowClientDB_Common<SpellVisualKitModelAttachRec>::Load", off::WowClientDB_Common_SpellVisualKitModelAttachRec::Load,
+             &native::WowClientDB_Common_SpellVisualKitModelAttachRec_Load},
+        };
+        if (s.RetailSpellVisuals)
+        {
+            for (size_t i = 0; i < 4; ++i)
+                Replace(g_spellVisualTables[i], visuals[i].name, visuals[i].address, visuals[i].with);
+            Replace(g_spellVisualsInitialize, "SpellVisualsInitialize", off::SpellVisualsInitialize, &SpellVisualsInitialize);
+        }
 
         // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
         Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, &sound::GetSoundKitDef);

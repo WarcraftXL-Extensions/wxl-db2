@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The client's spell visual tables (SpellVisual, SpellVisualKit, SpellVisualEffectName, SpellVisualKitModelAttach)
+// joined to the rows the retail spell visual tables make (schemas/spellvisual), when the archives hold them: a retail
+// row replaces the client's row of its id (Blizzard kept the ids: 92-98 % of the shared ids hold the same content), the
+// client's rows of other ids stay as it loaded them.
+
+#pragma once
+
+#include "tables/NativeTable.hpp"
+#include "tables/SpellVisualRecords.hpp"
+
+#include <cstdint>
+
+namespace wxl_db2::tables
+{
+    /// The tables, in the order of their reports.
+    enum class SpellVisualTable : uint8_t
+    {
+        SpellVisual,
+        SpellVisualKit,
+        SpellVisualEffectName,
+        SpellVisualKitModelAttach,
+        Count,
+    };
+
+    /// Whether the retail rows join the client's tables (Db2Settings::RetailSpellVisuals; on by default). Set before
+    /// the client's tables load.
+    void SetRetailSpellVisuals(bool on);
+
+    /// After the client's own load of `table` (`db` its WowClientDB<T>, `stringBytes` its file's string block): the
+    /// retail rows joined. The retail tables are read once, on the first of the four loads.
+    void JoinSpellVisualTable(SpellVisualTable table, void* db, const char* file, int32_t line, uint32_t stringBytes);
+
+    /// The last join of each table.
+    const Report& SpellVisualTableReport(SpellVisualTable table);
+    const char* SpellVisualTableName(SpellVisualTable table);
+
+    /// The retail kits joined (ids), for the check after the client built its model attach lists; and how many of
+    /// them have model attach rows.
+    struct RetailKits
+    {
+        const int32_t* ids = nullptr;
+        uint32_t count = 0;
+        uint32_t withAttaches = 0;
+        uint32_t attaches = 0;
+    };
+    RetailKits JoinedRetailKits();
+
+    /// Where the joins' lines go (the four tables' and the translation's summary); none by default.
+    void SetSpellVisualLog(LogFn log);
+
+    /// Forgets the retail rows read (tests: each load reads the files again).
+    void ResetSpellVisuals();
+}

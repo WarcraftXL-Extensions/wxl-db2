@@ -49,6 +49,14 @@ other extensions' questions are answered from the rest.
   variations by race with no bound), and a `CreatureDisplayInfo` row whose model `CreatureModelData` lacks; a
   display whose extra row went shows without one. An id the client's own tables hold keeps the client's row (and
   its files). An emote's animation past the client's 506 (0..505) is skipped by its animation code.
+- **Spell visuals.** When your data holds the retail spell visual tables (`SpellVisual`, `SpellVisualEvent`,
+  `SpellVisualKit`, `SpellVisualKitEffect`, `SpellVisualKitModelAttach`, `SpellVisualEffectName`, `SpellVisualAnim`),
+  their visuals become the client's own `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and
+  `SpellVisualEffectName` rows (see *Spell visuals: what a retail visual becomes*), so a spell naming a retail visual
+  plays it with the client's own visual code. Here the retail row **replaces** the client's row of its id (Blizzard
+  kept the ids, and most shared ids hold the same content), and a retail kit's model attaches replace the client's
+  rows of that kit; every other row stays as the client loads it. An effect name the client already holds keeps the
+  client's name (the client finds some by name, `HARDCODED Mount Poof`).
 - **Asset numbers to file names.** Newer content names its textures, models and sounds by number; wxl-db2
   turns that number into the file's path from small tables in your data, no `listfile.csv` needed
   (see *Where the names come from*). One lookup serves every extension.
@@ -62,7 +70,7 @@ other extensions' questions are answered from the rest.
 - **Any other table.** An extension can describe a table of its own and read its rows by field name.
 
 Nothing is converted or written to disk: the tables are read from the client's files, the liquid,
-ground effect, sound, display and emote tables at start, the others when first needed.
+ground effect, sound, display, emote and spell visual tables at start, the others when first needed.
 
 ## ðŸ“¦ Install
 
@@ -89,6 +97,7 @@ World of Warcraft\
 |---|---|---|
 | `NativeTables` | on | The liquid types and materials, ground effects and their doodads, the sound tables and the sound kits, the creature and game object displays and the emotes `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables and sounds, untouched. |
 
+| `RetailSpellVisuals` | on | With `NativeTables`: the retail spell visuals your data holds made into the client's `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and `SpellVisualEffectName` rows, each replacing the client's row of its id. Off: the client's own spell visuals. |
 | `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
 
 A change takes effect on the next launch.
@@ -124,7 +133,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
 | Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables; sparse WDC5 tables are refused) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
-| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed |
+| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed |
 | Permissions | `low_level` (the replaced functions) |
 | Load stage | `engine` (the default) |
 
@@ -272,6 +281,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | Newer textures or models do not show | the `names:` lines: which tables were found (`DBFilesClient\TextureFilePath.db2`, `ModelFilePath.db2`), how many rows and bytes each holds, `names: ... refused: <why>` for a malformed one, `names: no TextureFilePath.db2 or ModelFilePath.db2 ...` when the data holds neither. Developer: `ListfileFallback = true` reads `listfile.csv` files again |
 | A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason (`not a supported DB2`, `layout hash does not match`) |
 | A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
+| A retail spell visual does not show | the `spell visuals:` line: how many visuals, kits, model attaches and effect names were made and what was not carried (or `no retail tables` and why); each table's line (`SpellVisual: N retail rows, M rows of the client's file replaced, K left out with them, J kept`); `spell visuals: SpellVisualsInitialize listed the model attaches of N of the M retail kits ... the tables were ready` once the client built its lists. A model path `fdid\<number>.m2` is one no `ModelFilePath.db2` names |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 
 ### Sounds: what a retail kit becomes
@@ -296,6 +306,29 @@ to the largest retail id), so the engine's shutdown and restart treat it as its 
 per `TerrainTypeSounds` id: a `TerrainType` or `FootstepTerrainLookup` row whose terrain sound lies past them is left
 out (the client would read or write past the cache). A pallet column narrower than 32 bits (`u8`, `u16`) is read to
 its width: the 32 bits a pallet stores can carry other bits above it.
+
+### Spell visuals: what a retail visual becomes
+
+A visual is made from every `SpellVisual` row the data holds and what it reaches; a kit, attach or name no visual
+reaches is not made. Each line of the client's `SpellVisualRec` / `SpellVisualKitRec` and the source:
+
+| Client field | From | Note |
+|---|---|---|
+| `SpellVisual.m_precastKit` | the visual's `SpellVisualEvent` of `StartEvent` 1 | The moments are proven on the 9 392 visuals both clients hold: events 1 -> precast (2 631 of 2 784), 3 -> cast (4 928 of 5 171), 6 on caster or target (target type 1, 2) -> impact (8 140 of 8 466; retail plays the client's impact kit on both), 6 on type 4 -> target impact, 6 on type 3 -> instant area, 5 -> impact area, 9 -> persistent area, 7 and the visual's `StateKit` -> state (3 738 of 3 859), 8 -> state done, 11 -> channel, 4 -> missile targeting. The client has one kit a moment: the first event (by id) fills it |
+| `m_hasMissile`, `m_missileModel` | 0 | a missile is a `SpellVisualMissile` set: not carried |
+| `m_missileAttachment`, `m_missileCastOffset`, `m_missileImpactOffset`, `m_animEventSoundID` | the same columns | |
+| `m_missileDestinationAttachment` | 1 | the client numbers it its own way; read only for a missile |
+| `m_flags` | 0 | other meanings |
+| `SpellVisualKit.m_animID`, `m_startAnimID` | the kit's first `SpellVisualAnim` effect (`EffectType` 6): `LoopAnimID`, `InitialAnimID` | -1 for none, past the client's `AnimationData` (505) or by `AnimKitID` |
+| `m_soundID` | the kit's first `SoundKit` effect (`EffectType` 5), by effect id | played through the client's `SoundEntries` or the retail kit (`wxl.sound`) |
+| effect slots, `m_worldEffect`, `m_shakeID`, `m_charProc` | 0, 0, 0, -1 | a retail kit carries its models as model attaches; procedures, camera effects and effect types 4, 7..20 are not carried |
+| `SpellVisualKitModelAttach` | the kit's `EffectType` 2 effects: the `SpellVisualKitModelAttach` row of that id, its parent the kit | `SpellVisualEffectNameID`, `AttachmentID`, `Offset`, `Yaw`, `Pitch`, `Roll`; not carried: `Scale`, `PositionerID`, `StartDelay`, animations, variations |
+| `SpellVisualEffectName.m_fileName` | `ModelFileDataID`'s path (the name tables) | |
+| `m_name` | the client's own name for an id it holds, else the model's file name | |
+| `m_areaEffectSize`, `m_scale`, `m_minAllowedScale`, `m_maxAllowedScale` | `EffectRadius`, `Scale`, `MinAllowedScale`, `MaxAllowedScale` | |
+
+The four tables load in `StaticDBLoadAll` (`ClientDBInitialize`), before `SpellVisualsInitialize` builds the model
+attach list of each kit (`WowClientInit` 0x004042A7): the line after it says how many retail kits it listed.
 
 ## ðŸ“„ License
 

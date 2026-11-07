@@ -114,6 +114,13 @@ namespace wxl_db2::tables
     Outcome AddNative(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, const char* file,
                       int32_t line, Report& report)
     {
+        // A binding whose retail rows win joins through JoinRows: this load keeps the client's rows.
+        if (binding.retailWins)
+        {
+            report = Report{};
+            std::snprintf(report.why, sizeof report.why, "a binding whose retail rows win joins through JoinRows");
+            return report.outcome = Outcome::Refused;
+        }
         Stock stock;
         if (*table.loaded && *table.numRecords > 0)
         {
