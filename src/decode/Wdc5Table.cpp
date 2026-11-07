@@ -14,6 +14,13 @@ namespace wxl_db2::wdc5
 {
     namespace
     {
+        bool g_fieldOffsets = true;
+    }
+
+    void ReadFieldsAtTheirOffsets(bool on) { g_fieldOffsets = on; }
+
+    namespace
+    {
         constexpr uint32_t kIdBytes = 4;
         constexpr uint32_t kStringBytes = 4; // a string field is an uncompressed 32-bit distance
 
@@ -155,7 +162,7 @@ namespace wxl_db2::wdc5
                     uint32_t* values = wide.data() + base + m_fieldOffsets[field];
                     // Each field from its own bit offset: a record may leave bits between fields (an uncompressed
                     // field starts on a byte, e.g. CreatureModelData's CollisionWidth at bit 248 after SizeClass ends at 244).
-                    if (!bits.SeekBit(meta.columns[field].recordOffsetBits))
+                    if (g_fieldOffsets && !bits.SeekBit(meta.columns[field].recordOffsetBits))
                         return Fail(error, "WDC5: a field's offset is past its record");
                     if (!DecodeField(bits, row.id, meta, field, elements, values, error)) return false;
                     if (inlineId && field == header.idIndex) row.id = elements == 0 ? 0 : values[0];

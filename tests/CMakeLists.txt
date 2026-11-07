@@ -97,3 +97,10 @@ wxl_add_unit_test(wxl-db2-appearance-choices SOURCES AppearanceChoicesTest.cpp $
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-appearance-choices PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_APPEARANCE_DIR=$ENV{WXL_DB2_APPEARANCE_DIR}")
+
+# Every WDC5 table of some folders decoded with each field after the one before (the decoder before it read fields at
+# their own bit offsets) and at its offset: the same rows and values field by field, or each difference with its layout
+# (WXL_DB2_COMPARE_DIRS, folders separated by '|'; skipped without).
+wxl_add_unit_test(wxl-db2-wdc5-offsets SOURCES Wdc5OffsetsCompare.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-decode)
+set_tests_properties(wxl-db2-wdc5-offsets PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
+    ENVIRONMENT "WXL_DB2_COMPARE_DIRS=$ENV{WXL_DB2_COMPARE_DIRS}")

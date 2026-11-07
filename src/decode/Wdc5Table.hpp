@@ -48,6 +48,10 @@ namespace wxl_db2::wdc5
     /// a row, what the sorted form costs at worst, for a lookup without a search); otherwise sorted ids.
     constexpr uint64_t kDenseRatio = 2;
 
+    /// Whether each field is read from its own bit offset (the default), or each after the one before as the decoder
+    /// read them before 2026-11-07: for a tool comparing the two (Wdc5OffsetsCompare), never set by the extension.
+    void ReadFieldsAtTheirOffsets(bool on);
+
     class Table
     {
     public:
