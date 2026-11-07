@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 3
+#define WXL_APPEARANCE_API_VERSION 4
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -91,7 +91,9 @@ typedef struct WXL_AppearanceApi
                                     const uint32_t* choiceIds, uint32_t choiceCount,
                                     WXL_Recipe* out);
 
-    /// A creature or NPC from its CreatureDisplayInfo id. @return nonzero when out was filled.
+    /// A creature or NPC from its CreatureDisplayInfo id: its model, and when the model has geoset data
+    /// (CreatureModelData.CreatureGeosetDataID) the geoset of each CreatureDisplayInfoGeosetData row, group
+    /// GeosetIndex + 1 (version 4: before it, GeosetIndex itself). @return nonzero when out was filled.
     int(__cdecl* BuildForCreature)(uint32_t creatureDisplayInfoId, WXL_Recipe* out);
 
     /// The ChrModel a race and sex resolve to; 0 when none.

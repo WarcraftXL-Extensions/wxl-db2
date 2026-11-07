@@ -11,8 +11,7 @@ namespace wxl_db2::appearance
     {
         constexpr uint32_t kGeosetGroupStride = 100;
 
-        /// A geoset group and value as the one id a submesh carries. For a creature the group is
-        /// CreatureDisplayInfoGeosetData's GeosetIndex, taken as the group itself (not checked on a model).
+        /// A geoset group and value as the one id a submesh carries.
         constexpr uint16_t GeosetId(uint32_t group, uint32_t value)
         {
             return static_cast<uint16_t>(group * kGeosetGroupStride + value);
@@ -123,9 +122,16 @@ namespace wxl_db2::appearance
         out.modelFileDataId = ModelFileFromDisplay(*t, creatureDisplayInfoId);
         if (!out.modelFileDataId) return false;
 
+        // A display's geosets count when its model has geoset data (CreatureModelData.CreatureGeosetDataID); each row
+        // shows group GeosetIndex + 1 at GeosetValue (wowdev M2/.skin "Creature Geoset Data Example", the retail
+        // ApplyMonsterGeosets: mesh 100 * (GeosetIndex + 1) + GeosetValue). Display 122080 (gnoll2.m2): indexes 0..12
+        // over the model's groups 1..13, 605 for index 5 value 5 where the model has 602..605.
+        const wdc5::Row* display = t->displayInfo.Find(creatureDisplayInfoId);
+        const wdc5::Row* model = display ? t->modelData.Find(t->displayInfo.Value(*display, "ModelID")) : nullptr;
+        if (!model || !t->modelData.Value(*model, "CreatureGeosetDataID")) return true;
         if (const RowList* geosets = RowsOf(t->geosetsByDisplay, creatureDisplayInfoId))
             for (const wdc5::Row* row : *geosets)
-                out.geosets.push_back(GeosetId(t->creatureGeoset.Value(*row, "GeosetIndex"),
+                out.geosets.push_back(GeosetId(t->creatureGeoset.Value(*row, "GeosetIndex") + 1,
                                                t->creatureGeoset.Value(*row, "GeosetValue")));
         return true;
     }
