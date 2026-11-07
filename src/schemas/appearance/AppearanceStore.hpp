@@ -20,6 +20,7 @@ namespace wxl_db2::appearance
         uint32_t textureLayoutId = 0;    // the sheet layout `layers` address
 
         std::vector<uint16_t> geosets; // final submesh ids: group * 100 + value
+        std::vector<uint16_t> governed; // every geoset a choice of the recipe's options names (shown only when in `geosets`)
         std::vector<WXL_TextureLayer> layers;
         std::vector<WXL_AttachedModel> attached;
 
@@ -28,6 +29,7 @@ namespace wxl_db2::appearance
         {
             modelFileDataId = skeletonFileDataId = textureLayoutId = 0;
             geosets.clear();
+            governed.clear();
             layers.clear();
             attached.clear();
         }
@@ -43,6 +45,7 @@ namespace wxl_db2::appearance
         uint32_t materials = 0, skinnedModels = 0, textureLayers = 0, textureLayouts = 0;
         uint32_t textureSections = 0;
         uint32_t displayInfos = 0, modelData = 0, creatureGeosets = 0;
+        uint32_t reqs = 0, reqChoices = 0, conversions = 0;
     };
 
     /// How the load went; the first call to any function here loads the tables.
@@ -55,6 +58,14 @@ namespace wxl_db2::appearance
 
     /// A creature from its CreatureDisplayInfo id; false when the entry or its model is absent.
     bool BuildForCreature(uint32_t creatureDisplayInfoId, Recipe& out);
+
+    /// The ChrModel a CreatureModelData id is drawn as (the model of ChrModel.DisplayID), with its race and sex; 0
+    /// when none.
+    uint32_t ChrModelForCreatureModel(uint32_t creatureModelDataId, uint32_t& outRace, uint32_t& outSex);
+
+    /// One choice per option of a character's ChrModel (WXL_AppearanceApi::ResolveChoices).
+    uint32_t ResolveChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                            const uint32_t* extraChoices, uint32_t extraCount, uint32_t* out, uint32_t capacity);
 
     /// The ChrModel of a race and sex, 0 when none.
     uint32_t ChrModelForRace(uint32_t chrRaceId, uint32_t sex);

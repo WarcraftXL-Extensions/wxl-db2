@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A character's choices and geosets on real tables: WXL_DB2_APPEARANCE_DIR names a folder holding DBFilesClient\ with
+// the character tables (a deployment's db patch); skipped without. Goblins (race 9): the client's appearance bytes
+// through ChrCustomizationConversion, a death knight's eyes, earrings that need their ears, the first allowed choices
+// of a display without them, and each recipe's governed geosets.
+
+#include "Check.hpp"
+
+#include "schemas/appearance/AppearanceStore.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace
+{
+    using test::Check;
+    namespace app = wxl_db2::appearance;
+
+    std::vector<uint32_t> Resolve(uint32_t race, uint32_t sex, uint32_t cls, const uint8_t* bytes,
+                                  std::vector<uint32_t> extra = {})
+    {
+        uint32_t out[64];
+        const uint32_t n = app::ResolveChoices(race, sex, cls, bytes, extra.data(), static_cast<uint32_t>(extra.size()), out, 64);
+        return {out, out + n};
+    }
+
+    bool Has(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
+    bool Has16(const std::vector<uint16_t>& v, uint16_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
+
+    void Print(const char* what, uint32_t race, uint32_t sex, const std::vector<uint32_t>& choices)
+    {
+        app::Recipe r;
+        app::BuildForCharacter(race, sex, choices.data(), static_cast<uint32_t>(choices.size()), r);
+        std::printf("%s: %zu choices:", what, choices.size());
+        for (uint32_t c : choices)
+            std::printf(" %u(%s)", c, app::ChoiceName(c) ? app::ChoiceName(c) : "?");
+        std::printf("\n  shown:");
+        for (uint16_t g : r.geosets)
+            std::printf(" %u", g);
+        std::printf("\n  governed: %zu\n", r.governed.size());
+    }
+}
+
+int main()
+{
+    const char* dir = std::getenv("WXL_DB2_APPEARANCE_DIR");
+    if (!dir || !*dir)
+    {
+        std::printf("no WXL_DB2_APPEARANCE_DIR: skipped\n");
+        return 77;
+    }
+    std::filesystem::current_path(dir);
+    Check(app::Status().loaded, "the appearance tables load");
+    if (!app::Status().loaded)
+        std::printf("  %s\n", app::Status().error.c_str());
+    Check(app::Status().conversions > 0 && app::Status().reqs > 0 && app::Status().reqChoices > 0,
+          "the conversion and requirement tables load");
+
+    // goblin male: ChrModel 17; female 18 (ChrRaceXChrModel).
+    Check(app::ChrModelForRace(9, 0) == 17 && app::ChrModelForRace(9, 1) == 18, "goblins are ChrModels 17 and 18");
+    uint32_t race = 0, sex = 9;
+    Check(app::ChrModelForCreatureModel(831, race, sex) == 17 && race == 9 && sex == 0, "CreatureModelData 831 is ChrModel 17");
+    Check(app::ChrModelForCreatureModel(832, race, sex) == 18 && race == 9 && sex == 1, "CreatureModelData 832 is ChrModel 18");
+
+    // No bytes: one choice per option, the first allowed: hair Topknot (1456), no earrings (9153), no nose ring (9166).
+    const std::vector<uint32_t> none = Resolve(9, 0, 0, nullptr);
+    Print("male, no bytes", 9, 0, none);
+    // 13 options; Eye Style's choices are all of a requirement not offered at creation (ReqType 2): left without.
+    Check(none.size() == 12, "a choice for each option offered at creation (12 of 13)");
+    Check(Has(none, 1456) && Has(none, 9153) && Has(none, 9166), "the first allowed: Topknot, no earrings, no nose ring");
+
+    // Bytes (skin 0, face 0, hair style 0, hair colour 0, facial hair 0): the conversion's choices.
+    const uint8_t zero[5] = {0, 0, 0, 0, 0};
+    const std::vector<uint32_t> fromBytes = Resolve(9, 0, 0, zero);
+    Print("male, bytes 0", 9, 0, fromBytes);
+    Check(Has(fromBytes, 1426), "skin byte 0 -> Skin Color 1426 (conversion 1376)");
+    Check(Has(fromBytes, 1488), "facial hair byte 0 -> Ears 'Sharp' 1488");
+
+    // A death knight: the Eye Color choice kept for class 6 (5676: geosets 1701 and 5100).
+    const std::vector<uint32_t> dk = Resolve(9, 0, 6, zero);
+    Print("male death knight", 9, 0, dk);
+    Check(Has(dk, 5676), "a death knight takes the eyes kept for its class");
+    // Its face: the converted one (1446) is of every class but death knights (ClassMask 32735): the first allowed, 1451.
+    Check(Has(dk, 1451) && !Has(dk, 1446), "and a face its requirement allows it");
+    app::Recipe r;
+    app::BuildForCharacter(9, 0, dk.data(), static_cast<uint32_t>(dk.size()), r);
+    Check(Has16(r.geosets, 1701) && Has16(r.governed, 1702) && Has16(r.governed, 5100), "its glow shown, the other eyes governed");
+
+    // Earrings "Studs" (9158) need the ears 'Sharp' (1488); with 'Round' (1489) they are put back to none.
+    const std::vector<uint32_t> studs = Resolve(9, 0, 0, zero, {1489, 9158});
+    Check(Has(studs, 1489) && !Has(studs, 9158) && Has(studs, 9153), "earrings that need other ears put back to none");
+    const std::vector<uint32_t> studsSharp = Resolve(9, 0, 0, zero, {1488, 9158});
+    Check(Has(studsSharp, 9158), "earrings kept with the ears they need");
+
+    // Governed: the hair style option governs every hair geoset; a style shows one.
+    app::BuildForCharacter(9, 0, fromBytes.data(), static_cast<uint32_t>(fromBytes.size()), r);
+    Check(Has16(r.governed, 2) && Has16(r.governed, 22) && Has16(r.governed, 4001) && Has16(r.governed, 3508),
+          "hair, chin and earrings geosets governed");
+
+    for (uint32_t s = 0; s < 2; ++s)
+    {
+        const std::vector<uint32_t> c = Resolve(9, s, 0, nullptr);
+        Print(s ? "female, no bytes" : "male, no bytes (again)", 9, s, c);
+    }
+    return test::Result();
+}

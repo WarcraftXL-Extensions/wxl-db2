@@ -28,6 +28,8 @@ namespace wxl_db2
             out->layerCount = static_cast<uint32_t>(recipe.layers.size());
             out->attached = recipe.attached.data();
             out->attachedCount = static_cast<uint32_t>(recipe.attached.size());
+            out->governedGeosets = recipe.governed.data();
+            out->governedCount = static_cast<uint32_t>(recipe.governed.size());
             return 1;
         }
 
@@ -80,11 +82,26 @@ namespace wxl_db2
         const char* __cdecl OptionName(uint32_t optionId) { return appearance::OptionName(optionId); }
         const char* __cdecl ChoiceName(uint32_t choiceId) { return appearance::ChoiceName(choiceId); }
 
+        uint32_t __cdecl ChrModelForCreatureModel(uint32_t creatureModelDataId, uint32_t* outRace, uint32_t* outSex)
+        {
+            uint32_t race = 0, sex = 0;
+            const uint32_t model = appearance::ChrModelForCreatureModel(creatureModelDataId, race, sex);
+            if (outRace) *outRace = race;
+            if (outSex) *outSex = sex;
+            return model;
+        }
+
+        uint32_t __cdecl ResolveChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                                        const uint32_t* extra, uint32_t extraCount, uint32_t* out, uint32_t capacity)
+        {
+            return out ? appearance::ResolveChoices(chrRaceId, sex, classId, legacyBytes, extra, extraCount, out, capacity) : 0;
+        }
+
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
             &BuildForCharacter, &BuildForCreature, &ChrModelForRace, &OptionCount, &OptionAt,
             &ChoiceCount, &ChoiceAt, &LayoutForModel, &LayoutSize, &SectionCount, &SectionAt,
-            &OptionName, &ChoiceName,
+            &OptionName, &ChoiceName, &ChrModelForCreatureModel, &ResolveChoices,
         };
     }
 

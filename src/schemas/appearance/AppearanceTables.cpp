@@ -170,12 +170,42 @@ namespace wxl_db2::appearance
             kCharComponentTextureSectionsFields, kCharComponentTextureSectionsRelations,
         };
 
+        // The links between choices (wowdev ChrCustomizationReq / ReqChoice) and the client's five appearance bytes
+        // to choices (ChrCustomizationConversion): optional, a set without them builds recipes as before.
+        constexpr Field kChrCustomizationReqFields[] = {
+            { "ReqSource_lang" }, { "ReqType" }, { "ClassMask" }, { "RegionGroupMask" }, { "ReqAchievementID" },
+            { "ReqQuestID" }, { "OverrideArchive" }, { "ReqItemModifiedAppearanceID" }, { "RaceMasks", 2 },
+        };
+        constexpr Definition kChrCustomizationReq{
+            "chrcustomizationreq", "DBFilesClient\\chrcustomizationreq.db2", 0xCA154412u, kChrCustomizationReqFields, {}, false,
+        };
+
+        constexpr Field kChrCustomizationReqChoiceFields[] = {
+            { "ChrCustomizationChoiceID" },
+        };
+        constexpr Relation kChrCustomizationReqChoiceRelations[] = {
+            { "ChrCustomizationReqID", RelationSource::ParentId, {}, 0, "chrcustomizationreq" },
+        };
+        constexpr Definition kChrCustomizationReqChoice{
+            "chrcustomizationreqchoice", "DBFilesClient\\chrcustomizationreqchoice.db2", 0xF925BC6Fu,
+            kChrCustomizationReqChoiceFields, kChrCustomizationReqChoiceRelations, false,
+        };
+
+        constexpr Field kChrCustomizationConversionFields[] = {
+            { "ChrRacesID" }, { "Sex" }, { "OptionID" }, { "Data" }, { "ChrCustomizationChoiceID" },
+            { "DependentOptionID" }, { "DependentData" }, { "Field_3_4_0_45166_007" },
+        };
+        constexpr Definition kChrCustomizationConversion{
+            "chrcustomizationconversion", "DBFilesClient\\chrcustomizationconversion.db2", 0x98D50CBDu,
+            kChrCustomizationConversionFields, {}, false,
+        };
+
         constexpr Definition kDefinitions[] = {
             kChrRaceXChrModel, kChrModel, kChrCustomizationOption, kChrCustomizationChoice,
             kChrCustomizationElement, kChrCustomizationGeoset, kChrCustomizationSkinnedModel,
             kChrCustomizationMaterial, kChrModelTextureLayer, kCreatureDisplayInfo,
             kCreatureModelData, kCreatureDisplayInfoGeosetData, kCharComponentTextureLayouts,
-            kCharComponentTextureSections,
+            kCharComponentTextureSections, kChrCustomizationReq, kChrCustomizationReqChoice, kChrCustomizationConversion,
         };
 
         StoreStatus g_status;
@@ -198,6 +228,8 @@ namespace wxl_db2::appearance
                 { &t.textureLayer, &s.textureLayers },  { &t.displayInfo, &s.displayInfos },
                 { &t.modelData, &s.modelData },         { &t.creatureGeoset, &s.creatureGeosets },
                 { &t.textureLayout, &s.textureLayouts }, { &t.textureSection, &s.textureSections },
+                { &t.req, &s.reqs },                    { &t.reqChoice, &s.reqChoices },
+                { &t.conversion, &s.conversions },
             };
             static_assert(std::size(loads) == std::size(kDefinitions));
 
@@ -208,6 +240,13 @@ namespace wxl_db2::appearance
                 if (loads[i].table->Load(kDefinitions[i], &tableError))
                 {
                     *loads[i].rows = static_cast<uint32_t>(loads[i].table->Rows().size());
+                    continue;
+                }
+                // An optional table missing leaves its links out (logged), the recipes still built.
+                if (!kDefinitions[i].required)
+                {
+                    Log::Info("appearance: {} not read ({}): built without it", std::string(kDefinitions[i].name).c_str(),
+                              tableError.c_str());
                     continue;
                 }
                 allOk = false;
@@ -252,6 +291,23 @@ namespace wxl_db2::appearance
                 t.choicesByOption[t.choice.Value(row, "ChrCustomizationOptionID")].push_back(&row);
             SortByOrderIndex(t.optionsByModel, t.option);
             SortByOrderIndex(t.choicesByOption, t.choice);
+
+            for (const wdc5::Row& row : t.reqChoice.Rows())
+                t.reqChoicesByReq[row.parentId].push_back(t.reqChoice.Value(row, "ChrCustomizationChoiceID"));
+            for (const wdc5::Row& row : t.conversion.Rows())
+                t.conversionsByKey[ConversionKey(t.conversion.Value(row, "ChrRacesID"), t.conversion.Value(row, "Sex"),
+                                                 t.conversion.Value(row, "OptionID"), t.conversion.Value(row, "Data"))]
+                    .push_back(&row);
+            // A ChrModel drawn by a display (ChrModel.DisplayID) is drawn by every display of that display's model.
+            for (const wdc5::Row& row : t.raceModel.Rows())
+            {
+                const uint32_t chrModel = t.raceModel.Value(row, "ChrModelID");
+                const wdc5::Row* model = t.chrModel.Find(chrModel);
+                const wdc5::Row* display = model ? t.displayInfo.Find(t.chrModel.Value(*model, "DisplayID")) : nullptr;
+                if (!display) continue;
+                t.chrModelByCreatureModel[t.displayInfo.Value(*display, "ModelID")] = {
+                    chrModel, t.raceModel.Value(row, "ChrRacesID"), t.raceModel.Value(row, "Sex")};
+            }
         }
 
         void Load()
@@ -277,10 +333,11 @@ namespace wxl_db2::appearance
             BuildIndexes();
             Log::Info("appearance: {} chr model(s) over {} race/sex pair(s), {} option(s) and"
                      " {} choice(s) expanding to {} element(s), {} creature display(s) |"
-                     " {} sheet layout(s) tiled by {} section(s)",
+                     " {} sheet layout(s) tiled by {} section(s) | {} requirement(s) naming {} choice(s),"
+                     " {} conversion(s) of the client's appearance bytes",
                      g_status.chrModels, static_cast<unsigned>(g_tables.modelByRaceSex.size()), g_status.options,
                      g_status.choices, g_status.elements, g_status.displayInfos, g_status.textureLayouts,
-                     g_status.textureSections);
+                     g_status.textureSections, g_status.reqs, g_status.reqChoices, g_status.conversions);
         }
     }
 

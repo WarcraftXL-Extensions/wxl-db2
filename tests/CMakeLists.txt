@@ -86,3 +86,14 @@ wxl_add_stock_test(wxl-db2-display-stock SOURCES DisplayStockTest.cpp LINK wxl-d
 target_include_directories(wxl-db2-display-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-display-stock PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_DISPLAY_DBC=$ENV{WXL_DB2_DISPLAY_DBC};WXL_DB2_DISPLAY_DIR=$ENV{WXL_DB2_DISPLAY_DIR}")
+
+# A character's choices and geosets on real tables (WXL_DB2_APPEARANCE_DIR: a folder holding DBFilesClient\ with the
+# character tables, e.g. a deployment's db patch; skipped without): the client's appearance bytes by
+# ChrCustomizationConversion, a class's choice, requirements between choices, the governed geosets.
+file(GLOB WXL_DB2_APPEARANCE_SRC CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/schemas/appearance/*.cpp")
+wxl_add_unit_test(wxl-db2-appearance-choices SOURCES AppearanceChoicesTest.cpp ${WXL_DB2_APPEARANCE_SRC}
+    "${PROJECT_SOURCE_DIR}/src/table/Db2Table.cpp" "${PROJECT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
+    "${PROJECT_SOURCE_DIR}/src/io/ClientFile.cpp"
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+set_tests_properties(wxl-db2-appearance-choices PROPERTIES SKIP_RETURN_CODE 77
+    ENVIRONMENT "WXL_DB2_APPEARANCE_DIR=$ENV{WXL_DB2_APPEARANCE_DIR}")
