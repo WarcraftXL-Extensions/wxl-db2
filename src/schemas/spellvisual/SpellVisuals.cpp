@@ -68,6 +68,9 @@ namespace wxl_db2::spellvisual
         // SpellVisualKitEffect.EffectType (wowdev DB/SpellVisualKitEffect).
         constexpr uint32_t kProcedural = 1, kModelAttach = 2, kCameraEffect = 3, kSound = 5, kAnim = 6;
 
+        // M2 attachment 19 Base (wowdev M2 attachments): the model's origin.
+        constexpr int32_t kAttachBase = 19;
+
         float AsFloat(uint32_t v) { return std::bit_cast<float>(v); }
         int32_t Int8(uint32_t v) { return static_cast<int8_t>(v & 0xFF); }
         int32_t Int16(uint32_t v) { return static_cast<int16_t>(v & 0xFFFF); }
@@ -164,7 +167,7 @@ namespace wxl_db2::spellvisual
             visualRows.push_back(&r);
         std::sort(visualRows.begin(), visualRows.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
         std::vector<uint32_t> kitOrder;
-        std::unordered_set<uint32_t> kitSeen;
+        std::unordered_set<uint32_t> kitSeen, lasting, placed;
         const auto wantKit = [&](uint32_t kit) {
             if (kit && kitSeen.insert(kit).second)
                 kitOrder.push_back(kit);
@@ -224,6 +227,15 @@ namespace wxl_db2::spellvisual
                                   offsetof(gen::SpellVisualRec, m_missileTargetingKit), offsetof(gen::SpellVisualRec, m_instantAreaKit),
                                   offsetof(gen::SpellVisualRec, m_impactAreaKit), offsetof(gen::SpellVisualRec, m_persistentAreaKit) })
                 wantKit(static_cast<uint32_t>(*reinterpret_cast<int32_t*>(rec + slot)));
+            // The kits that last on a unit (its aura's state, its channel) and those played at a place (missile
+            // targeting, the area kits).
+            for (int32_t slot : { offsetof(gen::SpellVisualRec, m_stateKit), offsetof(gen::SpellVisualRec, m_channelKit) })
+                if (const int32_t kit = *reinterpret_cast<int32_t*>(rec + slot))
+                    lasting.insert(static_cast<uint32_t>(kit));
+            for (int32_t slot : { offsetof(gen::SpellVisualRec, m_missileTargetingKit), offsetof(gen::SpellVisualRec, m_instantAreaKit),
+                                  offsetof(gen::SpellVisualRec, m_impactAreaKit), offsetof(gen::SpellVisualRec, m_persistentAreaKit) })
+                if (const int32_t kit = *reinterpret_cast<int32_t*>(rec + slot))
+                    placed.insert(static_cast<uint32_t>(kit));
             out.visuals.push_back(v);
         }
 
@@ -293,6 +305,16 @@ namespace wxl_db2::spellvisual
                         a.m_parentSpellVisualKitID = static_cast<int32_t>(kitId);
                         a.m_spellVisualEffectNameID = static_cast<int32_t>(attachTable.Value(*m, "SpellVisualEffectNameID"));
                         a.m_attachmentID = Int8(attachTable.Value(*m, "AttachmentID"));
+                        // Retail -1 is the model's origin, the effect following the unit (the parachute of kit 8582
+                        // rides with the player); the client's -1 is a place in the world: CGObject_C::PlaySpellVisualKit
+                        // (0x00745230, the model attach loop after 0x00745A78) creates a CEffect at the object's
+                        // position then (GetPosition, vtable +0x30; flag 0x200), like the kit's world effect +0x38,
+                        // and it stays there. On a kit that lasts on a unit (state, channel), the origin becomes the
+                        // model's Base (19: its origin, the feet), which PlayEffectName attaches; a one-shot kit (precast,
+                        // cast, impact: the effect plays out where it started, and outlives a unit that leaves) and a kit
+                        // played at a place keep -1.
+                        if (a.m_attachmentID == -1 && lasting.count(kitId) && !placed.count(kitId))
+                            a.m_attachmentID = kAttachBase, ++lost.originAttaches;
                         for (int i = 0; i < 3; ++i)
                             a.m_offset[i] = AsFloat(attachTable.Value(*m, "Offset", i));
                         a.m_yaw = AsFloat(attachTable.Value(*m, "Yaw"));

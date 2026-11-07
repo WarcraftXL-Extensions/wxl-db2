@@ -105,11 +105,12 @@ namespace wxl_db2::tables
                           "%u missile sets, %u visual flags, %u sounds after a kit's first, %u animations after a kit's "
                           "first, %u animations by AnimKit or past AnimationData, %u procedures, %u camera effects, %u other "
                           "effects, %u attach scales, %u positioners, %u start delays, %u shared attaches, %u ids absent "
-                          "from their table, %u names without a model; %u models no name table names (fdid\\<id>.m2)",
+                          "from their table, %u names without a model; %u models no name table names (fdid\\<id>.m2); %u origin "
+                          "attaches of a state or channel kit on its Base (19)",
                           g_built.visuals.size(), g_built.kits.size(), g_built.attaches.size(), g_built.names.size(),
                           l.extraKits, l.unknownEvents, l.missiles, l.flags, l.extraSounds, l.extraAnims, l.animKits,
                           l.procedures, l.cameras, l.otherEffects, l.scaledAttaches, l.positioners, l.delayedAttaches,
-                          l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels);
+                          l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels, l.originAttaches);
             Log(false, text);
         }
 
