@@ -66,6 +66,7 @@ namespace wxl_db2::spellvisual
         uint32_t positioners = 0;      // model attaches placed by a positioner
         uint32_t delayedAttaches = 0;  // model attaches with a start delay
         uint32_t sharedAttaches = 0;   // model attaches another kit already names (3.3.5: one parent)
+        uint32_t originAttaches = 0;   // retail origin (-1) attaches of a state or channel kit made Base (19): carried, counted
         uint32_t missingRows = 0;      // ids an event, effect or attach names that its table lacks
         uint32_t modellessNames = 0;   // effect names without a model (a texture alone)
         uint32_t unnamedModels = 0;    // models no name table names when the tables load (the fallback path)

@@ -225,11 +225,14 @@ namespace
         Check(poof && poof->m_parentSpellVisualKitID == 112445 && poof->m_spellVisualEffectNameID == 1185 &&
                   poof->m_attachmentID == 34,
               "SpellVisualKitModelAttach: 389093 on kit 112445, effect name 1185, chest (34)");
-        Check(chuteModel && chuteModel->m_parentSpellVisualKitID == 8582 && chuteModel->m_attachmentID == -1 &&
+        Check(chuteModel && chuteModel->m_parentSpellVisualKitID == 8582 && chuteModel->m_attachmentID == 19 &&
                   Near(chuteModel->m_offset[2], 1.0f),
-              "SpellVisualKitModelAttach: 281165 on kit 8582, the origin (-1), 1 yard up");
-        Check(blast && blast->m_parentSpellVisualKitID == 248373 && blast->m_spellVisualEffectNameID == 49469,
-              "SpellVisualKitModelAttach: 595948 on kit 248373, effect name 49469");
+              "SpellVisualKitModelAttach: 281165 on kit 8582 (a state kit), the retail origin (-1) on Base (19): it follows "
+              "the unit, 1 yard up");
+        Check(blast && blast->m_parentSpellVisualKitID == 248373 && blast->m_spellVisualEffectNameID == 49469 &&
+                  blast->m_attachmentID == -1,
+              "SpellVisualKitModelAttach: 595948 on kit 248373 (a cast kit: one shot), effect name 49469, the origin kept "
+              "as the client's -1 (the world)");
 
         // Effect names: the model's path; an id the client holds keeps its name.
         const SpellVisualEffectNameRec* poofName = Rec(names->db, 1185);
