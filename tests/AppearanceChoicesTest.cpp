@@ -65,6 +65,10 @@ int main()
     uint32_t race = 0, sex = 9;
     Check(app::ChrModelForCreatureModel(831, race, sex) == 17 && race == 9 && sex == 0, "CreatureModelData 831 is ChrModel 17");
     Check(app::ChrModelForCreatureModel(832, race, sex) == 18 && race == 9 && sex == 1, "CreatureModelData 832 is ChrModel 18");
+    // The retail player displays (ChrModel.DisplayID): the human woman's 56658 (ChrModel 2), the dwarf man's 49242.
+    Check(app::DisplayForChrModel(app::ChrModelForRace(1, 1)) == 56658, "the human woman's ChrModel is drawn with display 56658");
+    Check(app::DisplayForChrModel(app::ChrModelForRace(3, 0)) == 49242, "the dwarf man's ChrModel is drawn with display 49242");
+    Check(app::DisplayForChrModel(0) == 0, "no display for an unknown ChrModel");
 
     // No bytes: one choice per option, the first allowed: hair Topknot (1456), no earrings (9153), no nose ring (9166).
     const std::vector<uint32_t> none = Resolve(9, 0, 0, nullptr);

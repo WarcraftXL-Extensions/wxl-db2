@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 5
+#define WXL_APPEARANCE_API_VERSION 6
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -143,6 +143,10 @@ typedef struct WXL_AppearanceApi
     /// (may be null) receives the count of the row's own choices.
     uint32_t(__cdecl* ResolveExtraChoices)(uint32_t creatureDisplayInfoExtraId, uint32_t chrRaceId, uint32_t sex,
                                            uint32_t classId, uint32_t* out, uint32_t capacity, uint32_t* outNamed);
+
+    /// Version 6: the CreatureDisplayInfo a ChrModel is drawn with (ChrModel.DisplayID: the retail player's display of
+    /// its race and sex); 0 when the ChrModel is unknown.
+    uint32_t(__cdecl* DisplayForChrModel)(uint32_t chrModelId);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus
