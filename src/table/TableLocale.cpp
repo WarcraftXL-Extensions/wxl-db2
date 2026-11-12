@@ -41,9 +41,10 @@ namespace wxl_db2::locale
 
         /// The client's own choice of its locale archives: OpenArchives (0x00405DD0) opens Data\<locale>\ by the CVar
         /// "locale" (CVar::Lookup("locale") at 0x00405E06, its string value), which LocaleCallback copies to
-        /// s_localeCode; the same source here. GetLocale reads another index (0x00C5DE9C), written only from Wow.ini
-        /// (InitializeWowConfig, 0x00406406): without Wow.ini it says enUS on a frFR client, so it is only logged, and the
-        /// fallback when the CVar names no locale the client knows. enGB is enUS, as for the client.
+        /// s_localeCode; the same source here. GetLocale reads another index (0x00C5DE9C; InitializeWowConfig writes it
+        /// from Wow.ini at 0x00406406, and a frFR client without Wow.ini still reads 2 there: its other writer is not
+        /// known), so it is only logged, and the fallback when the CVar names no locale the client knows. enGB is enUS,
+        /// as for the client.
         void ResolveFromClient()
         {
             char code[5] = {};

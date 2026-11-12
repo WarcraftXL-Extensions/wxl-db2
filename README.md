@@ -152,8 +152,8 @@ DBFilesClient\frFR\chrraces.db2    the same rows, French texts
 
 Every table wxl-db2 reads, and every table another extension asks the `wxl.db2` service for, is looked for in the
 client's locale first: the `locale` CVar (Config.wtf), which the client also opens its `Data\<locale>\` archives by, read
-once at the first table load; an unknown value falls back to `GetLocale()`'s, then enUS. `GetLocale()` alone is not
-enough: it reads the language Wow.ini sets, and says `enUS` without Wow.ini, whatever the archives. A locale file whose
+once at the first table load; an unknown value falls back to `GetLocale()`'s, then enUS. `GetLocale()` reads another
+value (the language Wow.ini sets, among others), logged beside it. A locale file whose
 header names another locale is refused and the plain file read. The client's own `.dbc` tables are not touched:
 they carry their own language columns.
 
