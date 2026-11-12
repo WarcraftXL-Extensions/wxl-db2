@@ -56,6 +56,8 @@ namespace wxl_db2::sound
 
     private:
         void Index();
+        /// Whether every kit id is one the client's kit array may hold (kMaxKitId); `error` says which is not.
+        bool InRange(std::string* error);
 
         Table m_kits, m_entries;
         std::vector<std::pair<uint32_t, uint32_t>> m_byKit;   // (kit id, entry row), sorted by kit then entry id
@@ -82,6 +84,11 @@ namespace wxl_db2::sound
     /// The flags of SoundKit the client reads (PlaySoundKit, Wow.exe 0x004C6A40): 0x20 no duplicates, 0x200 looping,
     /// 0x400 varied pitch, 0x800 varied volume.
     constexpr uint32_t kClientFlags = 0x20 | 0x200 | 0x400 | 0x800;
+
+    /// The largest kit id the tables may hold: the client keeps a pointer for every id up to the largest served
+    /// (SI2's kit array, schemas/sound/KitServer), and exits on an allocation it cannot give. DEVINÉ, the value:
+    /// the limit of a table's index by id (tables/NativeTable.hpp: 16 777 216 slots); SoundKit 12.1.7 reaches 378 391.
+    inline constexpr uint32_t kMaxKitId = (1u << 24) - 1;
 
     /// A FileDataID's path, or null when no table names it.
     using NameFn = const char* (*)(uint32_t fileDataId);

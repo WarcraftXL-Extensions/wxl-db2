@@ -59,7 +59,9 @@ namespace wxl_db2::wdc5
             {
                 if (section.tactKeyLookup == 0) continue;
                 uint32_t count = 0;
-                if (!cursor.Read(count) || !cursor.Skip(static_cast<size_t>(count) * sizeof(uint32_t)))
+                // The count against the bytes left first: times 4 it can pass 32 bits.
+                if (!cursor.Read(count) || count > (cursor.Size() - cursor.Position()) / sizeof(uint32_t) ||
+                    !cursor.Skip(static_cast<size_t>(count) * sizeof(uint32_t)))
                     return Fail(error, "WDC5: truncated encrypted-id list");
             }
             return true;
@@ -153,10 +155,10 @@ namespace wxl_db2::wdc5
         // One packed index selects a run of `elements` consecutive pallet values.
         uint64_t palletIndex = 0;
         if (!ReadBits(bits, column.value2, palletIndex)) return Fail(error, "WDC5: invalid pallet-array index");
-        const size_t first = static_cast<size_t>(palletIndex) * elements;
+        const uint64_t first = palletIndex * elements; // 64 bits: an index of 32 bits times the elements passes 32
         if (first > pallet.size() || elements > pallet.size() - first)
             return Fail(error, "WDC5: pallet-array index is outside its pallet");
-        std::copy_n(pallet.begin() + first, elements, values);
+        std::copy_n(pallet.begin() + static_cast<size_t>(first), elements, values);
         return true;
     }
 }

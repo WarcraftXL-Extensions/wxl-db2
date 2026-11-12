@@ -12,6 +12,11 @@ wxl_add_stock_test(wxl-db2-liquid-stock SOURCES LiquidStockTest.cpp ${WXL_DB2_GE
 target_include_directories(wxl-db2-liquid-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-liquid-stock PROPERTIES ENVIRONMENT "WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
 
+# The replaced loads on a truncated or damaged DB2, on the stock image: the file refused with its line, the client's own
+# table as Wow.exe loads it, no allocation the client could not give (it exits on one), no exception out of the load.
+wxl_add_stock_test(wxl-db2-harden-native SOURCES HardenNativeTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-harden-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
 wxl_add_stock_test(wxl-db2-liquid-bindings SOURCES LiquidBindingsTest.cpp LINK wxl-db2-tables)
 target_include_directories(wxl-db2-liquid-bindings PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-liquid-bindings PROPERTIES LABELS corpus

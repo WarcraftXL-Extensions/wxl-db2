@@ -80,6 +80,9 @@ wxl_add_baseline_check(wxl-db2 SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 wxl_add_unit_test(wxl-db2-decode-test SOURCES tests/DecodeTest.cpp LINK wxl-db2-decode)
 wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-decode)
+# A truncated or damaged WDC5 file under the services' decoder: refused with a reason, nothing sized by a count the file
+# does not back, no exception out of the load (every shorter file, every header field set to values no file holds).
+wxl_add_unit_test(wxl-db2-harden-decode SOURCES tests/HardenDecodeTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 # The flat storage: dense and sorted indexes, extreme ids, copies, strings, narrow columns, against the old layout.
 wxl_add_unit_test(wxl-db2-flat-test SOURCES tests/FlatStorageTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 # Real tables, old layout against flat: parity row for row and the bytes each holds (skipped without the files).

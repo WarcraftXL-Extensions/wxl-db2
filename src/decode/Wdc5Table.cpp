@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <exception>
+#include <limits>
 #include <unordered_map>
 
 namespace wxl_db2::wdc5
@@ -35,6 +37,39 @@ namespace wxl_db2::wdc5
                 return Fail(error, "WDC5: records exist but the section table is empty");
             if ((header.flags & kFlagSparse) != 0)
                 return Fail(error, "WDC5: sparse tables are not supported by this compatibility layer");
+            return true;
+        }
+
+        /// Each section's records, strings and id list lie in the file, the sections together state no more of them
+        /// than it holds (sections never share bytes) and as many records as the header: only then do those counts
+        /// size the table. `strings` is the sections' string bytes. A header or a section stating more than the
+        /// file's bytes back would otherwise reserve by that count (std::length_error, std::bad_alloc) before any
+        /// block is read. The 1 165 WDC5 tables of 12.1.7 and the deployed ones all agree with their sections.
+        bool CheckSections(const Header& header, const Metadata& meta, size_t size, uint64_t& strings, std::string* error)
+        {
+            uint64_t records = 0, recordBytes = 0, idBytes = 0;
+            for (const SectionHeader& section : meta.sections)
+            {
+                if (section.fileOffset > size) return Fail(error, "WDC5: section offset is outside the file");
+                const uint64_t room = size - section.fileOffset;
+                const uint64_t bytes = uint64_t{section.recordCount} * header.recordSize;
+                if (bytes > (std::numeric_limits<size_t>::max)()) return Fail(error, "WDC5: record byte count overflow");
+                if (bytes > room) return Fail(error, "WDC5: truncated record block");
+                if (section.stringTableSize > room - bytes) return Fail(error, "WDC5: truncated record/string block");
+                if (section.idListSize > room - bytes - section.stringTableSize) return Fail(error, "WDC5: truncated id list");
+                // A record of no bytes is backed by its id alone.
+                if (header.recordSize == 0 && section.recordCount > section.idListSize / kIdBytes)
+                    return Fail(error, "WDC5: records of no bytes without an id each");
+                recordBytes += bytes;
+                idBytes += section.idListSize;
+                records += section.recordCount;
+                strings += section.stringTableSize;
+            }
+            if (recordBytes > size || strings > size || idBytes > size)
+                return Fail(error, "WDC5: the sections state more records or strings than the file holds");
+            if (records != header.recordCount)
+                return Fail(error, "WDC5: the header states " + std::to_string(header.recordCount) + " records, its sections " +
+                                       std::to_string(records));
             return true;
         }
 
@@ -103,6 +138,28 @@ namespace wxl_db2::wdc5
     bool Table::Load(const void* bytes, size_t size, const std::vector<FieldShape>& shapes,
                      uint32_t expectedLayoutHash, std::string* error)
     {
+        // Memory running out while decoding refuses the table as a damaged file does: nothing is thrown at the caller.
+        try
+        {
+            return Decode(bytes, size, shapes, expectedLayoutHash, error);
+        }
+        catch (const std::exception&)
+        {
+            *this = Table{};
+            try
+            {
+                Fail(error, "WDC5: not enough memory to decode the table");
+            }
+            catch (...)
+            {
+            }
+            return false;
+        }
+    }
+
+    bool Table::Decode(const void* bytes, size_t size, const std::vector<FieldShape>& shapes,
+                       uint32_t expectedLayoutHash, std::string* error)
+    {
         *this = Table{};
         if (error) error->clear();
         if (!bytes || size < sizeof(Header)) return Fail(error, "WDC5: file is smaller than its header");
@@ -126,10 +183,13 @@ namespace wxl_db2::wdc5
         const bool inlineId = (header.flags & kFlagNonInlineId) == 0;
         const bool keyedById = (header.flags & kFlagSecondaryKey) != 0;
         const size_t columns = m_fieldOffsets.back();
-        size_t stringBytes = 1;
-        for (const SectionHeader& section : meta.sections) stringBytes += section.stringTableSize;
+        uint64_t stringBytes = 0;
+        if (!CheckSections(header, meta, size, stringBytes, error)) return false;
+        // The header's count is now the sections', which the file's bytes back.
+        if (uint64_t{header.recordCount} * columns > (std::numeric_limits<size_t>::max)() / sizeof(uint32_t))
+            return Fail(error, "WDC5: more values than memory can hold");
         m_rows.reserve(header.recordCount);
-        m_strings.reserve(stringBytes);
+        m_strings.reserve(static_cast<size_t>(stringBytes) + 1);
         std::vector<uint32_t> wide; // every record's values at 4 bytes: packed narrower once all are known
         wide.reserve(static_cast<size_t>(header.recordCount) * columns);
         CopyList copies;

@@ -3,6 +3,7 @@
 
 #include "Services.hpp"
 
+#include "Guard.hpp"
 #include "api/Db2Api.h"
 #include "table/Db2Table.hpp"
 
@@ -10,6 +11,8 @@
 
 #include <cstdio>
 #include <cstring>
+#include <exception>
+#include <memory>
 #include <vector>
 
 using namespace wxl;
@@ -47,21 +50,29 @@ namespace wxl_db2
                 return nullptr;
             }
 
-            std::vector<Field> fields(definition->fieldCount);
-            for (uint32_t i = 0; i < definition->fieldCount; ++i)
-                fields[i] = Field{ definition->fields[i].name, definition->fields[i].elements };
-            std::vector<Relation> relations(definition->relationCount);
-            for (uint32_t i = 0; i < definition->relationCount; ++i) relations[i] = ToRelation(definition->relations[i]);
+            // The caller is another module: what the load throws (memory running out) is its error text, not an exception.
+            try
+            {
+                std::vector<Field> fields(definition->fieldCount);
+                for (uint32_t i = 0; i < definition->fieldCount; ++i)
+                    fields[i] = Field{ definition->fields[i].name, definition->fields[i].elements };
+                std::vector<Relation> relations(definition->relationCount);
+                for (uint32_t i = 0; i < definition->relationCount; ++i) relations[i] = ToRelation(definition->relations[i]);
 
-            const Definition def{
-                OrEmpty(definition->name), OrEmpty(definition->filename), definition->layoutHash,
-                fields, relations, definition->required != 0,
-            };
-            auto* table = new Table();
-            std::string error;
-            if (table->Load(def, &error)) return table;
-            delete table;
-            WriteError(errorBuf, errorBufSize, error.c_str());
+                const Definition def{
+                    OrEmpty(definition->name), OrEmpty(definition->filename), definition->layoutHash,
+                    fields, relations, definition->required != 0,
+                };
+                auto table = std::make_unique<Table>();
+                std::string error;
+                if (table->Load(def, &error)) return table.release();
+                WriteError(errorBuf, errorBufSize, error.c_str());
+            }
+            catch (const std::exception& e)
+            {
+                if (errorBuf && errorBufSize)
+                    std::snprintf(errorBuf, errorBufSize, "DB2: %s: %s", OrEmpty(definition->filename), e.what());
+            }
             return nullptr;
         }
 
@@ -113,7 +124,9 @@ namespace wxl_db2
 
         const WXL_Db2Api g_api = {
             sizeof(WXL_Db2Api), WXL_DB2_API_VERSION,
-            &Load, &Release, &RowCount, &RowAt, &FindRow, &RowId, &RowParentId,
+            // The load and the release behind a guarded entry (Guard.hpp). The reads as they are: a loaded table's
+            // reads are noexcept, and a guarded entry's "nothing" would be 0, a field's index for FieldIndex.
+            WXL_DB2_ENTRY(Load), WXL_DB2_ENTRY(Release), &RowCount, &RowAt, &FindRow, &RowId, &RowParentId,
             &Value, &FieldIndex, &ElementCount, &RelationKey, &LayoutHash, &TableHash, &String,
         };
     }

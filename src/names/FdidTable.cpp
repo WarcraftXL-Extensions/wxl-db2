@@ -3,6 +3,7 @@
 
 #include "names/FdidTable.hpp"
 
+#include "Guard.hpp"
 #include "schemas/fdid/FdidResolver.hpp"
 
 namespace wxl_db2::names
@@ -11,7 +12,8 @@ namespace wxl_db2::names
     {
         const WXL_FdidApi g_api = {
             sizeof(WXL_FdidApi), WXL_FDID_API_VERSION,
-            &fdid::Name, &fdid::Name, &fdid::ResolveMaterialTexture, &fdid::Name, &fdid::NameOr,
+            WXL_DB2_ENTRY(fdid::Name), WXL_DB2_ENTRY(fdid::Name), WXL_DB2_ENTRY(fdid::ResolveMaterialTexture),
+            WXL_DB2_ENTRY(fdid::Name), WXL_DB2_ENTRY(fdid::NameOr),
         };
     }
 

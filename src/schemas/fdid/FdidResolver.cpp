@@ -3,6 +3,7 @@
 
 #include "FdidResolver.hpp"
 
+#include "Guard.hpp"
 #include "names/PackNames.hpp"
 #include "table/Db2Table.hpp"
 
@@ -71,7 +72,14 @@ namespace wxl_db2::fdid
 
     const char* ResolveMaterialTexture(uint32_t materialResourcesId, uint32_t usageHint)
     {
-        std::call_once(g_loadOnce, IndexMaterials);
+        // An exception out of the load leaves no material indexed, once (std::call_once would run it again and rethrow).
+        std::call_once(g_loadOnce, [] {
+            guard::Contained(IndexMaterials, [](const char* what) {
+                g_texturesByMaterial.clear();
+                Log::Warn("db2-fdid: TextureFileData.db2 is refused ({}); every lookup keyed on a material resource id"
+                          " will resolve to nothing", what);
+            });
+        });
         const uint32_t fileDataId = TextureForMaterial(materialResourcesId, usageHint);
         return fileDataId ? Name(fileDataId) : nullptr;
     }

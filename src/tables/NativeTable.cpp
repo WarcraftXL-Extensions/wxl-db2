@@ -16,6 +16,8 @@
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <exception>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -148,8 +150,10 @@ namespace wxl_db2::tables
             report.outcome = Outcome::Refused;
             report.fileBytes = size;
             uint8_t* records = nullptr;
-            std::deque<std::string> texts;   // FileDataID columns' paths, until the strings are packed
-            const bool ok = [&] {
+            const char* const stringsBefore = *table.strings;
+            const auto decode = [&] {
+                // FileDataID columns' paths, until the strings are packed. In here: a deque allocates when made.
+                std::deque<std::string> texts;
                 if (!bytes)
                     return Fail(report, "the file cannot be read whole");
                 ByteCursor cursor(bytes, size);
@@ -168,6 +172,10 @@ namespace wxl_db2::tables
                 std::vector<Copy> copies;
                 if (!ReadSections(cursor, header, meta, sections, copies, report))
                     return false;
+                // A section without an id list reads each row's id in the id column: one of the file's fields.
+                for (const Section& s : sections)
+                    if (!s.skipped && s.count && !s.ids && header.idIndex >= header.fieldCount)
+                        return Fail(report, "its id column is not one of its fields");
 
                 Decoder decoder{header, meta, sections, binding, std::vector<uint8_t>(header.fieldCount, 0)};
                 for (const Section& s : sections)
@@ -180,11 +188,16 @@ namespace wxl_db2::tables
                 for (const wdc5::SectionHeader& s : meta.sections)
                     report.sourceStringBytes += s.stringTableSize;
 
-                uint32_t decoded = 0;
+                uint64_t decoded = 0;
                 for (const Section& s : sections)
                     decoded += s.skipped ? 0 : s.count;
                 std::unordered_map<uint32_t, uint32_t> firstById;   // a copy takes the first row of its source id
-                const uint32_t rows = decoded + static_cast<uint32_t>(copies.size());
+                // In 64 bits, then against what one block may hold: the sections' rows are backed by the file's bytes
+                // (ReadSections), the client's records are wider than the file's.
+                const uint64_t stated = decoded + copies.size();
+                if (stated * binding.recordSize > (std::numeric_limits<size_t>::max)() / 2)
+                    return Fail(report, "more rows than one block of records can hold");
+                const uint32_t rows = static_cast<uint32_t>(stated);
                 if (!rows)
                     return true;
                 std::vector<uint8_t> carried(rows, 0);   // per row: which untranslated columns hold an id
@@ -286,6 +299,25 @@ namespace wxl_db2::tables
                 report.stockRows = stock.rows;
                 report.addedRows = added;
                 report.rows = stock.rows + added;
+                // The index by id the table then holds, over the client's ids and the added ones (the bounds as the
+                // client starts them): refused before anything of the client's table changes when it spans too far.
+                if (added)
+                {
+                    int32_t lowest = stock.rows ? std::min(stock.minID, 0xFFFFFFF) : 0xFFFFFFF;
+                    int32_t highest = stock.rows ? std::max(stock.maxID, 0) : 0;
+                    for (uint32_t r = 0; r < added; ++r)
+                    {
+                        int32_t id;
+                        std::memcpy(&id, records + size_t(r) * binding.recordSize + binding.idOffset, 4);
+                        lowest = std::min(lowest, id), highest = std::max(highest, id);
+                    }
+                    if (!IndexSlots(lowest, highest))
+                    {
+                        std::snprintf(report.why, sizeof report.why, "its ids %d to %d span more than an index by id may "
+                                      "hold (%u)", lowest, highest, kMaxIndexSlots);
+                        return false;
+                    }
+                }
                 if (!stock.rows)
                     return PackStrings(records, added, binding, file, line, table, report) ||
                            Fail(report, "no memory for the strings");
@@ -326,7 +358,18 @@ namespace wxl_db2::tables
                 Free(stock.byId);
                 Free(const_cast<char*>(before));
                 return true;
-            }();
+            };
+            // Memory running out in the decoding refuses the file as a damaged one: no exception leaves the load, which
+            // the client calls. Nothing of the client's table has changed where the decoding can throw.
+            bool ok = false;
+            try
+            {
+                ok = decode();
+            }
+            catch (const std::exception&)
+            {
+                Fail(report, "not enough memory to decode it");
+            }
 
             if (!ok)
             {
@@ -379,8 +422,32 @@ namespace wxl_db2::tables
                     *table.maxID = idOf(r) > *table.maxID ? idOf(r) : *table.maxID;
                     *table.minID = idOf(r) < *table.minID ? idOf(r) : *table.minID;
                 }
-                const size_t slots = size_t(*table.maxID - *table.minID + 1);
-                void** byId = static_cast<void**>(Alloc(slots * sizeof(void*), kIndexFile, kIndexLine));
+                // The span was checked before anything of the client's table changed. The client's allocator ends the
+                // game rather than return null; a stand-in that does leaves the table empty.
+                const size_t slots = IndexSlots(*table.minID, *table.maxID);
+                void** byId = slots ? static_cast<void**>(Alloc(slots * sizeof(void*), kIndexFile, kIndexLine)) : nullptr;
+                if (!byId)
+                {
+                    Free(records);
+                    Free(bytes);
+                    if (*table.strings != stringsBefore)
+                        Free(const_cast<char*>(*table.strings));
+                    *table.strings = nullptr;
+                    *table.records = nullptr;
+                    *table.recordsById = nullptr;
+                    *table.numRecords = 0;
+                    *table.maxID = 0;
+                    *table.minID = 0xFFFFFFF;
+                    *table.loaded = 0;
+                    Fail(report, "no memory for the index by id: the table is left empty");
+                    if (g_log)
+                    {
+                        char text[256];
+                        std::snprintf(text, sizeof text, "%s: %s: %s", binding.table, binding.file, report.why);
+                        g_log(true, text);
+                    }
+                    return report.outcome = Outcome::Refused;
+                }
                 std::memset(byId, 0, slots * sizeof(void*));
                 for (uint32_t r = 0; r < rows; ++r)
                     byId[idOf(r) - *table.minID] = records + size_t(r) * binding.recordSize;

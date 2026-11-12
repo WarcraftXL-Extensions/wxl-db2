@@ -3,6 +3,7 @@
 
 #include "SoundKits.hpp"
 
+#include "Guard.hpp"
 #include "names/PackNames.hpp"
 
 #include "wxl/Log.hpp"
@@ -39,7 +40,7 @@ namespace wxl_db2::sound
         if (!m_kits.Load(kKitTable, error) || !m_entries.Load(kEntryTable, error))
             return false;
         Index();
-        return true;
+        return InRange(error);
     }
 
     bool KitTables::LoadBytes(const void* kits, size_t kitBytes, const void* entries, size_t entryBytes, std::string* error)
@@ -47,7 +48,20 @@ namespace wxl_db2::sound
         if (!m_kits.LoadBytes(kKitTable, kits, kitBytes, error) || !m_entries.LoadBytes(kEntryTable, entries, entryBytes, error))
             return false;
         Index();
-        return true;
+        return InRange(error);
+    }
+
+    // A kit id past kMaxKitId (a damaged row) would size the client's kit array past what its allocator gives.
+    bool KitTables::InRange(std::string* error)
+    {
+        if (m_maxId <= kMaxKitId)
+            return true;
+        if (error)
+            *error = "soundkit.db2: a kit id of " + std::to_string(m_maxId) + " is past the " + std::to_string(kMaxKitId) +
+                     " the client's kit array may hold";
+        m_byKit.clear();
+        m_maxId = 0;
+        return false;
     }
 
     void KitTables::Index()
@@ -152,14 +166,22 @@ namespace wxl_db2::sound
 
         void LoadOnce()
         {
+            // An exception out of the load leaves no retail kit, once (std::call_once would run it again and rethrow).
             std::call_once(g_once, [] {
-                std::string error;
-                g_loaded = g_tables.Load(&error);
-                if (g_loaded)
-                    wxl::Log::Info("sound: SoundKit.db2 {} kits (ids up to {}), SoundKitEntry.db2 {} entries; {} bytes of index",
-                                   g_tables.Kits(), g_tables.MaxId(), g_tables.Entries(), g_tables.Bytes());
-                else
-                    wxl::Log::Info("sound: no retail kits ({}): only the client's SoundEntries play", error.c_str());
+                guard::Contained(
+                    [] {
+                        std::string error;
+                        g_loaded = g_tables.Load(&error);
+                        if (g_loaded)
+                            wxl::Log::Info("sound: SoundKit.db2 {} kits (ids up to {}), SoundKitEntry.db2 {} entries; {} bytes of index",
+                                           g_tables.Kits(), g_tables.MaxId(), g_tables.Entries(), g_tables.Bytes());
+                        else
+                            wxl::Log::Info("sound: no retail kits ({}): only the client's SoundEntries play", error.c_str());
+                    },
+                    [](const char* what) {
+                        g_loaded = false;
+                        wxl::Log::Warn("sound: the retail kits are refused ({}): only the client's SoundEntries play", what);
+                    });
             });
         }
 

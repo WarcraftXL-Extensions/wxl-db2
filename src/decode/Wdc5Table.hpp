@@ -79,6 +79,9 @@ namespace wxl_db2::wdc5
         static constexpr uint32_t kNotString = ~0u;
         static constexpr uint32_t kNoRow = ~0u;
 
+        bool Decode(const void* bytes, size_t size, const std::vector<FieldShape>& shapes, uint32_t expectedLayoutHash,
+                    std::string* error);
+
         void ReadStringShapes(const Metadata& meta, size_t fieldCount);
         void AppendCopies(std::vector<std::pair<uint32_t, uint32_t>>& copies);
         void Pack(const std::vector<uint32_t>& wide);

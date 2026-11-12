@@ -177,6 +177,25 @@ Tables load on first use. A missing or refused table is logged, and the calls th
 `Data\Patch-Z.MPQ\DBFilesClient\<name>.db2`, an unpacked patch archive), then from the client's
 archives; the WDC1/2/3 path tables from a loose file, then the archives.
 
+### A damaged file is refused, the game goes on
+
+A truncated or damaged file is refused whole, with one line naming it and the reason; the client's own table
+stays as it loaded it, a service answers "not found":
+
+- every count a file states (records, strings, ids, copies) is checked against the bytes it holds, in 64 bits,
+  before anything is sized by it; the sections together state no more than the file, and as many records as the
+  header (every 12.1.7 table does);
+- an index by id (a pointer for each id from the lowest to the highest) spans at most 16 777 216 ids, a 64 MiB
+  index, and a retail sound kit's id stays under that too: the client exits on an allocation it cannot give
+  (`SMemAlloc` 0x0076E540 reports it and ends the process), so ids that span further are refused before the index is
+  asked for. The limit is a choice, twice the largest id of any 12.1.7 table (8 585 101, a FileDataID);
+- no exception leaves a replaced load or a service call (`src/Guard.hpp`): memory running out while a table decodes
+  is a refusal like the others, and a load that runs once is marked failed instead of run again.
+
+`wxl-db2-harden-decode` and `wxl-db2-harden-native` hold the cases: every shorter file, every header and section
+field set to values no file holds, record bytes that overflow 32 bits, an id column past the fields, ids spanning
+gigabytes, and each allocation of a load failed in turn.
+
 ```
 src/
 â”œâ”€â”€ Module.cpp       the extension entry: publishes the services, starts the light refresh
@@ -241,6 +260,11 @@ The tests, declared in the root `CMakeLists.txt`:
 - `wxl-db2-load` loads the DLL in the SDK's fake host and checks what it publishes;
 - `wxl-db2-decode-test` decodes WDC5 and WDC3 tables built in memory and checks the lookups;
 - `wxl-db2-string-test` reads the string fields of tables built in memory;
+- `wxl-db2-harden-decode` gives the services' decoder damaged tables built in memory (every shorter file, every
+  header, section and field-metadata value set to counts no file holds): each is refused with a reason, nothing is
+  thrown; `wxl-db2-harden-native` does the same to the replaced loads beside the stock `Wow.exe` (`WXL_WOW_EXE`),
+  with ids spanning past the index's limit and each allocation of a load failed in turn: the client's `.dbc` stays
+  as `Wow.exe` loads it, nothing is asked of its allocator that it could not give, nothing is thrown;
 - `wxl-db2-flat-test` checks the flat storage on tables built in memory (dense and sorted indexes, ids at 0, 1, 2^31
   and 2^32-1, duplicate ids, copy tables, strings, column widths) against the previous layout;
 - `wxl-db2-footprint` is the parity check and the byte count on real tables (above);
@@ -279,7 +303,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | Symptom | Look at |
 |---|---|
 | Newer textures or models do not show | the `names:` lines: which tables were found (`DBFilesClient\TextureFilePath.db2`, `ModelFilePath.db2`), how many rows and bytes each holds, `names: ... refused: <why>` for a malformed one, `names: no TextureFilePath.db2 or ModelFilePath.db2 ...` when the data holds neither. Developer: `ListfileFallback = true` reads `listfile.csv` files again |
-| A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason (`not a supported DB2`, `layout hash does not match`) |
+| A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason after the file's path (`DBFilesClient\<name>.db2: WDC5: truncated record block`, `layout hash does not match`, `the header states N records, its sections M`); for a table the client loads, the warning `<Table>: <file> left to the client's own table: <why>` (`a section's records lie outside the file`, `its ids A to B span more than an index by id may hold (16777216)`, `not enough memory to decode it`): the client's own rows stay. `db2: <entry> stopped an exception` is memory running out past those checks |
 | A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
 | A retail spell visual does not show | the `spell visuals:` line: how many visuals, kits, model attaches and effect names were made and what was not carried (or `no retail tables` and why); each table's line (`SpellVisual: N retail rows, M rows of the client's file replaced, K left out with them, J kept`); `spell visuals: SpellVisualsInitialize listed the model attaches of N of the M retail kits ... the tables were ready` once the client built its lists. A model path `fdid\<number>.m2` is one no `ModelFilePath.db2` names |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |

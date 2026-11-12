@@ -32,12 +32,30 @@ namespace wxl_db2
 
     bool Table::Load(const Definition& definition, std::string* error)
     {
-        std::vector<wdc5::FieldShape> shapes;
-        if (!Bind(definition, shapes, error)) return false;
+        // Memory running out (the file's buffer, the names bound) refuses the table: nothing is thrown at the caller.
+        try
+        {
+            std::vector<wdc5::FieldShape> shapes;
+            if (!Bind(definition, shapes, error)) return false;
 
-        const std::string path = ArchivePath(definition.filename);
-        std::vector<uint8_t> bytes;
-        if (!ReadTableFile(path, bytes)) return Fail(error, "DB2: unable to read " + path);
-        return m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, error);
+            const std::string path = ArchivePath(definition.filename);
+            std::vector<uint8_t> bytes;
+            if (!ReadTableFile(path, bytes)) return Fail(error, "DB2: unable to read " + path);
+            if (m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, error)) return true;
+            // A refused file is named with its reason.
+            if (error) *error = path + ": " + *error;
+            return false;
+        }
+        catch (const std::exception&)
+        {
+            try
+            {
+                Fail(error, "DB2: not enough memory to read a table");
+            }
+            catch (...)
+            {
+            }
+            return false;
+        }
     }
 }
