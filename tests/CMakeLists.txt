@@ -114,6 +114,13 @@ wxl_add_unit_test(wxl-db2-appearance-rules SOURCES AppearanceRulesTest.cpp ${WXL
 set_tests_properties(wxl-db2-appearance-rules PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_APPEARANCE_DIR=$ENV{WXL_DB2_APPEARANCE_DIR};WXL_DB2_RULES_OUT=$ENV{WXL_DB2_RULES_OUT};WXL_DB2_RULES_DOMAIN=$ENV{WXL_DB2_RULES_DOMAIN};WXL_DB2_RULES_MEASURE=$ENV{WXL_DB2_RULES_MEASURE}")
 
+# The tables' texts in the client's locale (table/TableLocale.hpp): the locale's folder, the header's locale field, and on
+# real files (WXL_DB2_LOCALE_EN, WXL_DB2_LOCALE_FR: an enUS and a frFR dbfilesclient folder with chrraces.db2; skipped
+# without) a table read from DBFilesClient\frFR\ first, else the plain file.
+wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77
+    ENVIRONMENT "WXL_DB2_LOCALE_EN=$ENV{WXL_DB2_LOCALE_EN};WXL_DB2_LOCALE_FR=$ENV{WXL_DB2_LOCALE_FR}")
+
 # Every WDC5 table of some folders decoded with each field after the one before (the decoder before it read fields at
 # their own bit offsets) and at its offset: the same rows and values field by field, or each difference with its layout
 # (WXL_DB2_COMPARE_DIRS, folders separated by '|'; skipped without).

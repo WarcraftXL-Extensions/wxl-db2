@@ -110,9 +110,25 @@ World of Warcraft\
 | `RetailRaces` | on | With `NativeTables`: the races your data's `chrraces.db2` holds and the client's `ChrRaces` lacks, added as 3.3.5 rows, each a race no player takes. Off: the client's own races; an NPC of another race is then drawn without its extra row. |
 | `RetailRacesPast32` | on | With `RetailRaces`: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask (`PlayableRaceBit` 0 to 31). Off: no race past 32. |
 | `RetailRaceClasses` | on | With `RetailRaces`: the classes your data's `charbaseinfo.db2` gives the races `ChrRaces` holds and the client's `CharBaseInfo` has no row for, less the classes `ChrClasses` lacks. Off: the client's own `CharBaseInfo`. |
+| `LocalizedTables` | on | The retail tables' texts in your client's language (`GetLocale()`: `frFR`, `deDE`...): a table is read from `DBFilesClient\<locale>\<name>.db2` when your data holds that file (the same rows, its texts in that language; its header must name the locale), else from `DBFilesClient\<name>.db2`. Off, or an `enUS` client: the plain files. |
 | `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
 
 A change takes effect on the next launch.
+
+### Texts in your language
+
+A retail `.db2` file holds the texts of **one** locale (its header's `locale` field: `0x1` enUS, `0x4` frFR). The
+plain files your data ships are usually enUS; a translated table sits beside it under the locale's folder:
+
+```text
+DBFilesClient\chrraces.db2         the rows, English texts
+DBFilesClient\frFR\chrraces.db2    the same rows, French texts
+```
+
+Every table wxl-db2 reads, and every table another extension asks the `wxl.db2` service for, is looked for in the
+client's locale first (the value `GetLocale()` returns, read once at the first table load). A locale file whose
+header names another locale is refused and the plain file read. The client's own `.dbc` tables are not touched:
+they carry their own language columns.
 
 ### Where the names come from
 
@@ -329,6 +345,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
 | A retail spell visual does not show | the `spell visuals:` line: how many visuals, kits, model attaches and effect names were made and what was not carried (or `no retail tables` and why); each table's line (`SpellVisual: N retail rows, M rows of the client's file replaced, K left out with them, J kept`); `spell visuals: SpellVisualsInitialize listed the model attaches of N of the M retail kits ... the tables were ready` once the client built its lists. A model path `fdid\<number>.m2` is one no `ModelFilePath.db2` names |
 | A retail race's NPC has no look, or a race is missing | the `races:` line: the races added to `ChrRaces` with their displays, those past 32 added by their `PlayableRaceBit`, those never added and why; then `race classes:` for `CharBaseInfo`: the rows added by race, the classes left out because `ChrClasses` lacks them. An added race is never listed on the creation screen: wxl-db2 flags it as a race no player takes |
+| A retail text stays in English | the `texts:` lines: `texts: locale frFR (GetLocale: ...)` once, then per table `texts: DBFilesClient\<name>.db2 read in frFR`, or `in enUS (no DBFilesClient\frFR\<name>.db2)` when your data has no translated copy, or `... refused: header locale 0x1, frFR is 0x4` for a copy of the wrong language. `LocalizedTables = false` reads the plain files only |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 
 ### Sounds: what a retail kit becomes

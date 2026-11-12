@@ -6,10 +6,22 @@
 #include "native/Install.hpp"
 #include "schemas/light/LightStore.hpp"
 #include "services/Services.hpp"
+#include "table/TableLocale.hpp"
 
 #include "wxl/wxl.hpp"
 
 using namespace wxl;
+
+namespace
+{
+    void LogTexts(bool warning, const char* text)
+    {
+        if (warning)
+            Log::Warn("{}", text);
+        else
+            Log::Info("{}", text);
+    }
+}
 
 class Db2 : public Extension
 {
@@ -18,6 +30,8 @@ class Db2 : public Extension
     void OnStart() override
     {
         m_settings.Start();
+        // Before any table load: the locale itself is read at the first one (the client sets it after the archives open).
+        wxl_db2::locale::Configure(m_settings.Values().LocalizedTables, &LogTexts);
         wxl_db2::InstallNative(m_settings.Values());
         wxl_db2::names::SetListfileFallback(m_settings.Values().ListfileFallback);
         wxl_db2::PublishDb2();

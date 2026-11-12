@@ -37,6 +37,11 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// spells' skill lines; the creation screen for its class buttons. Off: the client's own CharBaseInfo.
     WXL_SETTING() bool RetailRaceClasses = true;
 
+    /// The retail tables' texts in the client's locale (GetLocale: frFR, deDE...): a table is read from
+    /// DBFilesClient\<locale>\<name>.db2 when the data holds that file (the same rows, the texts of that locale; its
+    /// header must name the locale), else from DBFilesClient\<name>.db2 (enUS). Off, or an enUS client: the plain files.
+    WXL_SETTING() bool LocalizedTables = true;
+
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.
     WXL_SETTING() bool ListfileFallback = false;
