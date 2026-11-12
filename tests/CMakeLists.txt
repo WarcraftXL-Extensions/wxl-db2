@@ -117,6 +117,8 @@ set_tests_properties(wxl-db2-appearance-rules PROPERTIES SKIP_RETURN_CODE 77
 # The tables' texts in the client's locale (table/TableLocale.hpp): the locale's folder, the header's locale field, and on
 # real files (WXL_DB2_LOCALE_EN, WXL_DB2_LOCALE_FR: an enUS and a frFR dbfilesclient folder with chrraces.db2; skipped
 # without) a table read from DBFilesClient\frFR\ first, else the plain file.
+# Prefetch's pieces (wxl.db2 version 3): a file read on the calling thread and decoded on another reads as Table::Load reads it.
+wxl_add_unit_test(wxl-db2-prefetch SOURCES PrefetchTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_LOCALE_EN=$ENV{WXL_DB2_LOCALE_EN};WXL_DB2_LOCALE_FR=$ENV{WXL_DB2_LOCALE_FR}")

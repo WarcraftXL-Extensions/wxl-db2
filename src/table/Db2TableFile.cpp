@@ -32,6 +32,28 @@ namespace wxl_db2
         }
     }
 
+    bool ReadTableBytes(std::string_view filename, std::vector<uint8_t>& bytes, std::string& path, bool& localized, std::string& why)
+    {
+        path      = ArchivePath(filename);
+        localized = false;
+        why.clear();
+        bytes.clear();
+        if (const std::string& name = locale::Current(); !name.empty())
+        {
+            const std::string localizedPath = locale::LocalizedPath(path, name);
+            if (!ReadTableFile(localizedPath, bytes))
+                why = "no " + localizedPath;
+            else if (locale::Accept(bytes.data(), bytes.size(), name, &why))
+            {
+                localized = true;
+                return true;
+            }
+            else
+                why = localizedPath + " refused: " + why;
+        }
+        return ReadTableFile(path, bytes);
+    }
+
     bool Table::Load(const Definition& definition, std::string* error)
     {
         // Memory running out (the file's buffer, the names bound) refuses the table: nothing is thrown at the caller.

@@ -105,4 +105,9 @@ namespace wxl_db2
 
     /// Checks a set of definitions together (names, fields, relation targets) before any is decoded.
     bool ValidateDefinitions(std::span<const Definition> definitions, std::string* error = nullptr);
+
+    /// The bytes Table::Load decodes for a table file, read on the calling thread (the client's files: the main thread only): the client's
+    /// locale's file when the data holds one of that locale (`localized`), else the plain file (`why` says why not the locale's). `path`
+    /// is the plain file's path, the one Table::Load notes. False when neither could be read.
+    bool ReadTableBytes(std::string_view filename, std::vector<uint8_t>& bytes, std::string& path, bool& localized, std::string& why);
 }

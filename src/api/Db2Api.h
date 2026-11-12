@@ -13,7 +13,7 @@ extern "C" {
 
 // Tables and rows are opaque handles: only wxl-db2 dereferences them.
 
-#define WXL_DB2_API_VERSION 2
+#define WXL_DB2_API_VERSION 3
 
 /// Where a relationship takes its key from.
 #define WXL_DB2_RELATION_FIELD     0
@@ -97,6 +97,14 @@ typedef struct WXL_Db2Api
     /// tables read as Load reads them.
     void*(__cdecl* LoadWithKinds)(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf,
                                   size_t errorBufSize);
+
+    /// Version 3. Reads the table's file now (the locale's file first, as Load does) and decodes it on a thread of its own, then returns:
+    /// the decoding of a large table (Spell.db2, SpellMisc.db2: 420 000 rows, a second or more) no longer stops the frame that needs it.
+    /// The next Load or LoadWithKinds of the same file, fields, kinds, layout and relations takes that table, waiting for the thread if it
+    /// has not finished; a decoding that failed is done again by that Load, which then says why. fieldKinds as LoadWithKinds (NULL: every
+    /// field a value). Call it from the client's main thread, as Load. @return 1 when the reading started now or earlier, 0 when the
+    /// definition is refused or the file cannot be read.
+    int(__cdecl* Prefetch)(const WXL_Db2Definition* definition, const uint8_t* fieldKinds);
 } WXL_Db2Api;
 
 #ifdef __cplusplus

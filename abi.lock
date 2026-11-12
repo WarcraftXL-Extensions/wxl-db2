@@ -39,7 +39,7 @@ struct WXL_ChrOption size=16 align=4
   4 | uint32_t optionType
   8 | uint32_t orderIndex
   12 | uint32_t flags
-struct WXL_Db2Api size=68 align=4
+struct WXL_Db2Api size=72 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | void *(*)(const WXL_Db2Definition *, char *, size_t) __attribute__((cdecl)) Load
@@ -57,6 +57,7 @@ struct WXL_Db2Api size=68 align=4
   56 | uint32_t (*)(void *) __attribute__((cdecl)) TableHash
   60 | const char *(*)(void *, const void *, const char *, uint32_t) __attribute__((cdecl)) String
   64 | void *(*)(const WXL_Db2Definition *, const uint8_t *, char *, size_t) __attribute__((cdecl)) LoadWithKinds
+  68 | int (*)(const WXL_Db2Definition *, const uint8_t *) __attribute__((cdecl)) Prefetch
 struct WXL_Db2Definition size=32 align=4
   0 | const char * name
   4 | const char * filename
