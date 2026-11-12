@@ -214,13 +214,39 @@ namespace wxl_db2::appearance
             kCreatureDisplayInfoOptionFields, {}, false,
         };
 
+        // The other targets of a choice's elements (wowdev WoWDBDefs, the 12.1.7 layouts): a face's bone set, the
+        // changes a skin makes to its items' geosets, the model a choice swaps in. Optional: a set without one leaves
+        // those elements counted and undescribed.
+        constexpr Field kChrCustomizationBoneSetFields[] = {
+            { "BoneFileDataID" }, { "ModelFileDataID" },
+        };
+        constexpr Definition kChrCustomizationBoneSet{
+            "chrcustomizationboneset", "DBFilesClient\\chrcustomizationboneset.db2", 0xCC2CFF6Eu,
+            kChrCustomizationBoneSetFields, {}, false,
+        };
+
+        constexpr Field kChrCustItemGeoModifyFields[] = {
+            { "GeosetType" }, { "Original" }, { "Override" },
+        };
+        constexpr Definition kChrCustItemGeoModify{
+            "chrcustitemgeomodify", "DBFilesClient\\chrcustitemgeomodify.db2", 0x2986E1F3u, kChrCustItemGeoModifyFields, {}, false,
+        };
+
+        constexpr Field kChrCustomizationCondModelFields[] = {
+            { "CreatureModelDataID" }, { "Field_9_0_1_34081_001", 4 },
+        };
+        constexpr Definition kChrCustomizationCondModel{
+            "chrcustomizationcondmodel", "DBFilesClient\\chrcustomizationcondmodel.db2", 0x601A4522u,
+            kChrCustomizationCondModelFields, {}, false,
+        };
+
         constexpr Definition kDefinitions[] = {
             kChrRaceXChrModel, kChrModel, kChrCustomizationOption, kChrCustomizationChoice,
             kChrCustomizationElement, kChrCustomizationGeoset, kChrCustomizationSkinnedModel,
             kChrCustomizationMaterial, kChrModelTextureLayer, kCreatureDisplayInfo,
             kCreatureModelData, kCreatureDisplayInfoGeosetData, kCharComponentTextureLayouts,
             kCharComponentTextureSections, kChrCustomizationReq, kChrCustomizationReqChoice, kChrCustomizationConversion,
-            kCreatureDisplayInfoOption,
+            kCreatureDisplayInfoOption, kChrCustomizationBoneSet, kChrCustItemGeoModify, kChrCustomizationCondModel,
         };
 
         StoreStatus g_status;
@@ -245,6 +271,8 @@ namespace wxl_db2::appearance
                 { &t.textureLayout, &s.textureLayouts }, { &t.textureSection, &s.textureSections },
                 { &t.req, &s.reqs },                    { &t.reqChoice, &s.reqChoices },
                 { &t.conversion, &s.conversions },      { &t.displayOption, &s.displayOptions },
+                { &t.boneSet, &s.boneSets },            { &t.itemGeoModify, &s.itemGeoModifies },
+                { &t.condModel, &s.condModels },
             };
             static_assert(std::size(loads) == std::size(kDefinitions));
 
@@ -356,11 +384,13 @@ namespace wxl_db2::appearance
             Log::Info("appearance: {} chr model(s) over {} race/sex pair(s), {} option(s) and"
                      " {} choice(s) expanding to {} element(s), {} creature display(s) |"
                      " {} sheet layout(s) tiled by {} section(s) | {} requirement(s) naming {} choice(s),"
-                     " {} conversion(s) of the client's appearance bytes | {} display option(s) over {} extra row(s)",
+                     " {} conversion(s) of the client's appearance bytes | {} display option(s) over {} extra row(s) |"
+                     " {} bone set(s), {} item geoset change(s), {} conditional model(s)",
                      g_status.chrModels, static_cast<unsigned>(g_tables.modelByRaceSex.size()), g_status.options,
                      g_status.choices, g_status.elements, g_status.displayInfos, g_status.textureLayouts,
                      g_status.textureSections, g_status.reqs, g_status.reqChoices, g_status.conversions,
-                     g_status.displayOptions, static_cast<unsigned>(g_tables.choicesByExtra.size()));
+                     g_status.displayOptions, static_cast<unsigned>(g_tables.choicesByExtra.size()), g_status.boneSets,
+                     g_status.itemGeoModifies, g_status.condModels);
         }
     }
 

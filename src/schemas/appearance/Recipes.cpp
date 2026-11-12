@@ -114,6 +114,67 @@ namespace wxl_db2::appearance
         return out.modelFileDataId != 0;
     }
 
+    bool ExtrasForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount, Extras& out)
+    {
+        out.Clear();
+        const AppearanceTables* t = LoadedTables();
+        if (!t) return false;
+        const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
+        if (pair == t->modelByRaceSex.end() || !t->chrModel.Find(pair->second)) return false;
+
+        // The element's targets in the order of WXL_ELEMENT_*.
+        static constexpr const char* kTargets[WXL_ELEMENT_KINDS] = {
+            "ChrCustomizationGeosetID",      "ChrCustomizationSkinnedModelID", "ChrCustomizationMaterialID",
+            "ChrCustomizationBoneSetID",     "ChrCustomizationCondModelID",    "ChrCustomizationDisplayInfoID",
+            "ChrCustItemGeoModifyID",        "ChrCustomizationVoiceID",        "AnimKitID",
+            "ParticleColorID",               "ChrCustGeoComponentLinkID",
+        };
+        for (uint32_t i = 0; i < choiceCount; ++i)
+        {
+            const RowList* elements = RowsOf(t->elementsByChoice, choiceIds[i]);
+            if (!elements) continue;
+            for (const wdc5::Row* element : *elements)
+            {
+                // As the recipe takes it: an element of a related choice applies only with that choice.
+                const uint32_t needs = t->element.Value(*element, "RelatedChrCustomizationChoiceID");
+                if (needs && !Contains(choiceIds, choiceCount, needs)) continue;
+                for (uint32_t kind = 0; kind < WXL_ELEMENT_KINDS; ++kind)
+                    if (t->element.Value(*element, kTargets[kind])) ++out.elements[kind];
+
+                if (const uint32_t id = t->element.Value(*element, "ChrCustomizationBoneSetID"))
+                {
+                    if (const wdc5::Row* set = t->boneSet.Find(id))
+                        out.boneSets.push_back({t->boneSet.Value(*set, "BoneFileDataID"), t->boneSet.Value(*set, "ModelFileDataID"),
+                                                choiceIds[i]});
+                    else
+                        ++out.missingRows;
+                }
+                if (const uint32_t id = t->element.Value(*element, "ChrCustItemGeoModifyID"))
+                {
+                    if (const wdc5::Row* change = t->itemGeoModify.Find(id))
+                        out.itemGeoModifies.push_back({t->itemGeoModify.Value(*change, "GeosetType"),
+                                                       t->itemGeoModify.Value(*change, "Original"),
+                                                       t->itemGeoModify.Value(*change, "Override")});
+                    else
+                        ++out.missingRows;
+                }
+                if (const uint32_t id = t->element.Value(*element, "ChrCustomizationCondModelID"))
+                {
+                    const wdc5::Row* cond = t->condModel.Find(id);
+                    if (cond && !out.condModelCreatureModelDataId)
+                    {
+                        out.condModelCreatureModelDataId = t->condModel.Value(*cond, "CreatureModelDataID");
+                        const wdc5::Row* model = t->modelData.Find(out.condModelCreatureModelDataId);
+                        out.condModelFileDataId = model ? t->modelData.Value(*model, "FileDataID") : 0;
+                    }
+                    else if (!cond)
+                        ++out.missingRows;
+                }
+            }
+        }
+        return true;
+    }
+
     bool BuildForCreature(uint32_t creatureDisplayInfoId, Recipe& out)
     {
         out.Clear();

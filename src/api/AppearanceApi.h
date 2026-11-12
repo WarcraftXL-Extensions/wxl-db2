@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 6
+#define WXL_APPEARANCE_API_VERSION 7
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -51,6 +51,62 @@ typedef struct WXL_Recipe
     const uint16_t* governedGeosets;
     uint32_t        governedCount;
 } WXL_Recipe;
+
+/// A look's bone set (ChrCustomizationBoneSet): a file of bone matrices (.bone: bone ids and a matrix each, the
+/// pose of one variation of the model's sequence 808) and the model those bones are the bones of.
+typedef struct WXL_BoneSet
+{
+    uint32_t boneFileDataId;
+    uint32_t modelFileDataId;
+    uint32_t choiceId; ///< the ChrCustomizationChoice naming it
+} WXL_BoneSet;
+
+/// A change a look makes to its items' geosets (ChrCustItemGeoModify): in the geoset group `geosetType`, an item's
+/// geoset value `original` is shown as `replacement`.
+typedef struct WXL_ItemGeoModify
+{
+    uint32_t geosetType;
+    uint32_t original;
+    uint32_t replacement;
+} WXL_ItemGeoModify;
+
+/// The targets of a ChrCustomizationElement, in the order of WXL_LookExtras::elements.
+enum
+{
+    WXL_ELEMENT_GEOSET,
+    WXL_ELEMENT_SKINNED_MODEL,
+    WXL_ELEMENT_MATERIAL,
+    WXL_ELEMENT_BONE_SET,
+    WXL_ELEMENT_COND_MODEL,
+    WXL_ELEMENT_DISPLAY_INFO,
+    WXL_ELEMENT_ITEM_GEO_MODIFY,
+    WXL_ELEMENT_VOICE,
+    WXL_ELEMENT_ANIM_KIT,
+    WXL_ELEMENT_PARTICLE_COLOR,
+    WXL_ELEMENT_GEO_COMPONENT_LINK,
+    WXL_ELEMENT_KINDS
+};
+
+/// What a look's choices name beside its geosets, texture layers and attached models (WXL_Recipe). The arrays belong
+/// to the service and stay valid until the calling thread's next ExtrasForCharacter call.
+typedef struct WXL_LookExtras
+{
+    /// The look's elements by target (an element of a related choice not taken is not counted).
+    uint32_t elements[WXL_ELEMENT_KINDS];
+    /// The elements whose target row the set lacks (a bone set, item change or model no deployed row describes).
+    uint32_t missingRows;
+
+    const WXL_BoneSet* boneSets;
+    uint32_t           boneSetCount;
+
+    const WXL_ItemGeoModify* itemGeoModifies;
+    uint32_t                 itemGeoModifyCount;
+
+    /// The model a choice of the look draws the character with instead of its ChrModel's
+    /// (ChrCustomizationCondModel): its CreatureModelData id and that row's file, 0 when none.
+    uint32_t condModelCreatureModelDataId;
+    uint32_t condModelFileDataId;
+} WXL_LookExtras;
 
 /// One region of a composited sheet, in the sheet's pixels. UVs normalise against the layout's own
 /// size (LayoutSize), not against the sections.
@@ -147,6 +203,13 @@ typedef struct WXL_AppearanceApi
     /// Version 6: the CreatureDisplayInfo a ChrModel is drawn with (ChrModel.DisplayID: the retail player's display of
     /// its race and sex); 0 when the ChrModel is unknown.
     uint32_t(__cdecl* DisplayForChrModel)(uint32_t chrModelId);
+
+    /// Version 7: what a character's choices name beside the recipe (BuildForCharacter with the same arguments):
+    /// its elements counted by target, its bone sets, its items' geoset changes and its conditional model.
+    /// `outSize` is sizeof(WXL_LookExtras) as the caller knows it: no more is written. @return nonzero when out
+    /// was filled (the race and sex have a ChrModel).
+    int(__cdecl* ExtrasForCharacter)(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
+                                     WXL_LookExtras* out, uint32_t outSize);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus
