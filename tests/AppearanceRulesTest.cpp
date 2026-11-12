@@ -7,9 +7,11 @@
 // five bytes read backwards give the choices back, and LegacyValues answers as it did before the rule was one.
 //
 // WXL_DB2_RULES_OUT: a file the verdicts are written to (tests/RulesDump.hpp), to compare with a server's validation
-// of the same tables. WXL_DB2_RULES_DOMAIN and WXL_DB2_RULES_MEASURE: a file of appearance bytes ("race sex class |
-// skins | faces | hair styles | hair colours | facial hairs", values separated by spaces) and a file for the count of
-// the looks ResolveChoices gives from them that the rule refuses.
+// of the same tables. WXL_DB2_RULES_DOMAIN and WXL_DB2_RULES_MEASURE: a file of appearance bytes and a file for the
+// count of the looks ResolveChoices gives from them that the rule refuses. A line of the first is "race sex class |
+// skin:face ... | style:colour ... | facial ..." (the pairs and values a client offers), "race sex class legacy" for
+// every value LegacyValues gives each byte, "race sex class each" for every value the conversion names, one byte at a
+// time, or "race sex class none" for a look of no bytes.
 
 #include "Check.hpp"
 #include "RulesDump.hpp"
@@ -179,7 +181,7 @@ namespace
 
     /// The looks ResolveChoices gives from appearance bytes, held to the rule: how many hold a choice it refuses,
     /// which choices, and how many looks CompleteChoices would give otherwise from the same bytes.
-    void Measure(const char* domainFile, const char* outFile)
+    void Measure(const app::AppearanceTables& t, const char* domainFile, const char* outFile)
     {
         std::ifstream domain(domainFile);
         std::FILE* out = std::fopen(outFile, "w");
@@ -193,6 +195,7 @@ namespace
             uint64_t looks = 0;
             std::string example;
         };
+        using Pair = std::array<uint8_t, 2>;
         uint64_t allLooks = 0, allRefused = 0, allChanged = 0;
         std::string line;
         const auto start = std::chrono::steady_clock::now();
@@ -202,79 +205,128 @@ namespace
             std::istringstream in(line);
             uint32_t race = 0, sex = 0, cls = 0;
             in >> race >> sex >> cls;
-            std::array<std::vector<uint8_t>, 5> values;
+            std::vector<Pair> skinFace, styleColour;
+            std::vector<uint8_t> facial;
             std::string token;
-            int byte = -1;
+            int group = -1;
+            bool legacy = false, each = false, noBytes = false;
             while (in >> token)
             {
-                if (token == "|")
-                    ++byte;
-                else if (byte >= 0 && byte < 5)
-                    values[static_cast<size_t>(byte)].push_back(static_cast<uint8_t>(std::stoul(token)));
+                if (token == "legacy")
+                    legacy = true;
+                else if (token == "each")
+                    each = true;
+                else if (token == "none")
+                    noBytes = true;
+                else if (token == "|")
+                    ++group;
+                else if (const size_t colon = token.find(':'); colon != std::string::npos)
+                {
+                    const Pair pair{static_cast<uint8_t>(std::stoul(token.substr(0, colon))), static_cast<uint8_t>(std::stoul(token.substr(colon + 1)))};
+                    (group == 0 ? skinFace : styleColour).push_back(pair);
+                }
+                else
+                    facial.push_back(static_cast<uint8_t>(std::stoul(token)));
             }
-            for (auto& v : values)
-                if (v.empty()) v.push_back(0);
+            if (legacy)
+            {
+                // Every value of every byte, a byte of no value left 0.
+                const auto valuesOf = [&](uint32_t byte) {
+                    std::vector<uint8_t> v = LegacyValues(race, sex, cls, byte);
+                    if (v.empty()) v.push_back(0);
+                    return v;
+                };
+                for (const uint8_t skin : valuesOf(0))
+                    for (const uint8_t face : valuesOf(1)) skinFace.push_back({skin, face});
+                for (const uint8_t style : valuesOf(2))
+                    for (const uint8_t colour : valuesOf(3)) styleColour.push_back({style, colour});
+                facial = valuesOf(4);
+            }
+            if (skinFace.empty()) skinFace.push_back({0, 0});
+            if (styleColour.empty()) styleColour.push_back({0, 0});
+            if (facial.empty()) facial.push_back(0);
+            std::vector<std::array<uint8_t, 5>> bytesOf;
+            if (each)
+            {
+                // Every value the conversion names for a byte, the other bytes 0.
+                for (uint32_t byte = 0; byte < 5; ++byte)
+                    for (uint32_t value = 0; value < 256; ++value)
+                        if (t.conversionsByKey.count(app::ConversionKey(race, sex, byte + 1, value)))
+                        {
+                            std::array<uint8_t, 5> one{};
+                            one[byte] = static_cast<uint8_t>(value);
+                            bytesOf.push_back(one);
+                        }
+            }
+            else if (noBytes)
+                bytesOf.push_back({});
+            else
+                for (const Pair& sf : skinFace)
+                    for (const Pair& sc : styleColour)
+                        for (const uint8_t hair : facial) bytesOf.push_back({sf[0], sf[1], sc[0], sc[1], hair});
 
             uint64_t looks = 0, refusedLooks = 0, changedLooks = 0;
-            std::map<std::array<uint32_t, 4>, Case> cases;   // option, choice, rule, requirement -> looks
+            std::map<std::array<uint32_t, 5>, Case> cases;   // option, choice, rule, requirement, of the option -> looks
             std::map<std::array<uint32_t, 3>, Case> changes; // option, resolved choice, completed choice -> looks
-            uint8_t b[5];
-            for (const uint8_t skin : values[0])
-                for (const uint8_t face : values[1])
-                    for (const uint8_t hair : values[2])
-                        for (const uint8_t colour : values[3])
-                            for (const uint8_t facial : values[4])
-                            {
-                                b[0] = skin, b[1] = face, b[2] = hair, b[3] = colour, b[4] = facial;
-                                char text[32];
-                                std::snprintf(text, sizeof text, "%u,%u,%u,%u,%u", skin, face, hair, colour, facial);
-                                uint32_t resolved[64];
-                                const uint32_t n = std::min<uint32_t>(app::ResolveChoices(race, sex, cls, b, nullptr, 0, resolved, 64), 64);
-                                std::vector<WXL_RuledChoice> list;
-                                for (uint32_t i = 0; i < n; ++i) list.push_back({0, resolved[i], {}});
-                                ++looks;
-                                if (app::JudgeChoices(race, sex, cls, list.data(), n))
-                                {
-                                    ++refusedLooks;
-                                    for (const WXL_RuledChoice& e : list)
-                                        if (e.verdict.rule)
-                                        {
-                                            Case& c = cases[{e.optionId, e.choiceId, e.verdict.rule, e.verdict.requirementId}];
-                                            if (!c.looks++) c.example = text;
-                                        }
-                                }
-                                const std::vector<WXL_RuledChoice> completed = Complete(race, sex, cls, b);
-                                bool changed = completed.size() != list.size();
-                                for (const WXL_RuledChoice& e : list)
-                                {
-                                    const auto same = std::find_if(completed.begin(), completed.end(), [&](const WXL_RuledChoice& c) {
-                                        return c.optionId == e.optionId;
-                                    });
-                                    const uint32_t now = same == completed.end() ? 0 : same->choiceId;
-                                    if (now == e.choiceId) continue;
-                                    changed = true;
-                                    Case& c = changes[{e.optionId, e.choiceId, now}];
-                                    if (!c.looks++) c.example = text;
-                                }
-                                for (const WXL_RuledChoice& c : completed)
-                                    if (std::none_of(list.begin(), list.end(), [&](const WXL_RuledChoice& e) { return e.optionId == c.optionId; }))
-                                    {
-                                        Case& added = changes[{c.optionId, 0, c.choiceId}];
-                                        if (!added.looks++) added.example = text;
-                                    }
-                                changedLooks += changed;
-                            }
+            for (const std::array<uint8_t, 5>& look : bytesOf)
+            {
+                const uint8_t* b = noBytes ? nullptr : look.data();
+                const auto bytesText = [&] {
+                    char text[32];
+                    std::snprintf(text, sizeof text, "%u,%u,%u,%u,%u", look[0], look[1], look[2], look[3], look[4]);
+                    return noBytes ? std::string("none") : std::string(text);
+                };
+                uint32_t resolved[64];
+                const uint32_t n = std::min<uint32_t>(app::ResolveChoices(race, sex, cls, b, nullptr, 0, resolved, 64), 64);
+                WXL_RuledChoice list[64];
+                for (uint32_t i = 0; i < n; ++i) list[i] = {0, resolved[i], {}};
+                ++looks;
+                if (app::JudgeChoices(race, sex, cls, list, n))
+                {
+                    ++refusedLooks;
+                    for (uint32_t i = 0; i < n; ++i)
+                        if (const WXL_RuledChoice& e = list[i]; e.verdict.rule)
+                        {
+                            Case& c = cases[{e.optionId, e.choiceId, e.verdict.rule, e.verdict.requirementId, e.verdict.ofOption}];
+                            if (!c.looks++) c.example = bytesText();
+                        }
+                }
+                WXL_RuledChoice completed[64];
+                const uint32_t m = std::min<uint32_t>(app::CompleteChoices(race, sex, cls, b, nullptr, 0, completed, 64), 64);
+                bool changed = false;
+                for (uint32_t i = 0; i < n; ++i)
+                {
+                    uint32_t now = 0;
+                    for (uint32_t k = 0; k < m; ++k)
+                        if (completed[k].optionId == list[i].optionId) now = completed[k].choiceId;
+                    if (now == list[i].choiceId) continue;
+                    changed = true;
+                    Case& c = changes[{list[i].optionId, list[i].choiceId, now}];
+                    if (!c.looks++) c.example = bytesText();
+                }
+                for (uint32_t k = 0; k < m; ++k)
+                {
+                    bool had = false;
+                    for (uint32_t i = 0; i < n; ++i) had = had || list[i].optionId == completed[k].optionId;
+                    if (had) continue;
+                    changed = true;
+                    Case& c = changes[{completed[k].optionId, 0, completed[k].choiceId}];
+                    if (!c.looks++) c.example = bytesText();
+                }
+                changedLooks += changed;
+            }
             std::fprintf(out, "race %u sex %u class %u: %llu looks, %llu hold a choice the rule refuses, %llu differ once completed by the rule\n",
                          race, sex, cls, static_cast<unsigned long long>(looks), static_cast<unsigned long long>(refusedLooks),
                          static_cast<unsigned long long>(changedLooks));
             for (const auto& [key, c] : cases)
-                std::fprintf(out, "  refused: option %u (%s) choice %u (%s) rule %u requirement %u: %llu looks, e.g. bytes %s\n", key[0],
-                             Name(app::OptionName(key[0])), key[1], Name(app::ChoiceName(key[1])), key[2], key[3],
+                std::fprintf(out, "  refused: option %u (%s) choice %u (%s) rule %u requirement %u%s: %llu looks, e.g. bytes %s\n", key[0],
+                             Name(app::OptionName(key[0])), key[1], Name(app::ChoiceName(key[1])), key[2], key[3], key[4] ? " (the option's)" : "",
                              static_cast<unsigned long long>(c.looks), c.example.c_str());
             for (const auto& [key, c] : changes)
                 std::fprintf(out, "  differs: option %u (%s) choice %u (%s) -> %u (%s): %llu looks, e.g. bytes %s\n", key[0],
                              Name(app::OptionName(key[0])), key[1], Name(app::ChoiceName(key[1])), key[2], Name(app::ChoiceName(key[2])),
                              static_cast<unsigned long long>(c.looks), c.example.c_str());
+            std::fflush(out);
             allLooks += looks, allRefused += refusedLooks, allChanged += changedLooks;
         }
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -310,6 +362,12 @@ int main()
         return test::Result();
     }
     const app::AppearanceTables& t = *app::LoadedTables();
+    // A measure is run alone: the checks below are another run's.
+    if (!domainFile.empty() && !measureFile.empty())
+    {
+        Measure(t, domainFile.c_str(), measureFile.c_str());
+        return test::Result();
+    }
     Check(app::Status().reqs > 0 && app::Status().reqChoices > 0 && app::Status().conversions > 0,
           "the requirement and conversion tables load");
     std::printf("races read for their bit: %u\n", app::Status().races);
@@ -640,6 +698,5 @@ int main()
         else
             Check(false, "the verdicts' file opens");
     }
-    if (!domainFile.empty() && !measureFile.empty()) Measure(domainFile.c_str(), measureFile.c_str());
     return test::Result();
 }
