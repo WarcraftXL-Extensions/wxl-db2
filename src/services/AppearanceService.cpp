@@ -135,6 +135,13 @@ namespace wxl_db2
             return appearance::LegacyValues(chrRaceId, sex, classId, byteIndex, out, out ? capacity : 0);
         }
 
+        uint32_t __cdecl ResolveGivenChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                                             WXL_GivenChoice* given, uint32_t givenCount, uint32_t* out, uint32_t capacity)
+        {
+            return appearance::ResolveGivenChoices(chrRaceId, sex, classId, legacyBytes, given, given ? givenCount : 0, out,
+                                                   out ? capacity : 0);
+        }
+
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
             WXL_DB2_ENTRY(BuildForCharacter), WXL_DB2_ENTRY(BuildForCreature), WXL_DB2_ENTRY(ChrModelForRace),
@@ -143,6 +150,7 @@ namespace wxl_db2
             WXL_DB2_ENTRY(SectionAt), WXL_DB2_ENTRY(OptionName), WXL_DB2_ENTRY(ChoiceName),
             WXL_DB2_ENTRY(ChrModelForCreatureModel), WXL_DB2_ENTRY(ResolveChoices), WXL_DB2_ENTRY(ResolveExtraChoices),
             WXL_DB2_ENTRY(DisplayForChrModel), WXL_DB2_ENTRY(ExtrasForCharacter), WXL_DB2_ENTRY(LegacyValues),
+            WXL_DB2_ENTRY(ResolveGivenChoices),
         };
     }
 
