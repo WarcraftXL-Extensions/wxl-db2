@@ -94,6 +94,61 @@ namespace wxl_db2::appearance
         }
     }
 
+    namespace
+    {
+        /// Whether a new player of a class may take a choice: one of no requirement, or of a requirement open to
+        /// players at creation: ReqType bit 0 (on the deployed 12.1.7 table: 3 on every ordinary choice; 2 on the
+        /// choices of NPC looks alone, "Skardyn", "Primalist - Earth"; 4 on "Transmog": DEVINÉ from those names, and
+        /// from the counts the rule gives, which are the client's own of before 9.0: a human man 10 skins, a death
+        /// knight 13), the class in its ClassMask, and nothing to have earned (achievement, quest, item appearance). A
+        /// requirement the set does not hold is no condition, as Allowed takes it.
+        bool OpenAtCreation(const AppearanceTables& t, const wdc5::Row& choice, uint32_t classId)
+        {
+            const uint32_t reqId = t.choice.Value(choice, "ChrCustomizationReqID");
+            const wdc5::Row* req = reqId ? t.req.Find(reqId) : nullptr;
+            if (!req) return true;
+            if (!(t.req.Value(*req, "ReqType") & 1)) return false;
+            const uint32_t classes = t.req.Value(*req, "ClassMask");
+            if (classes && classes != kAllClasses && !(classes & (1u << (ClassFor(classId) - 1)))) return false;
+            return !t.req.Value(*req, "ReqAchievementID") && !t.req.Value(*req, "ReqQuestID") &&
+                   !t.req.Value(*req, "ReqItemModifiedAppearanceID");
+        }
+    }
+
+    uint32_t LegacyValues(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex, uint8_t* out,
+                          uint32_t capacity)
+    {
+        const AppearanceTables* t = LoadedTables();
+        if (!t || byteIndex > 4) return 0;
+        const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
+        if (pair == t->modelByRaceSex.end()) return 0;
+        const RowList* options = RowsOf(t->optionsByModel, pair->second);
+        if (!options) return 0;
+        uint32_t n = 0;
+        // A byte: every value it can hold. A value's rows name a choice of each option the byte stood for (a goblin's
+        // facial hair byte: ears, nose, chin, earrings, nose ring), several of one option when the choice depends on
+        // another byte (a face by its skin): the value is open when each of those options has an open choice.
+        for (uint32_t data = 0; data < 256; ++data)
+        {
+            const auto it = t->conversionsByKey.find(ConversionKey(chrRaceId, sex, byteIndex + 1, data));
+            if (it == t->conversionsByKey.end()) continue;
+            std::unordered_map<uint32_t, bool> open; // option -> one of its choices is open
+            for (const wdc5::Row* row : it->second)
+            {
+                const wdc5::Row* choice = t->choice.Find(t->conversion.Value(*row, "ChrCustomizationChoiceID"));
+                if (!choice) continue;
+                const uint32_t of = t->choice.Value(*choice, "ChrCustomizationOptionID");
+                if (!of || std::none_of(options->begin(), options->end(), [&](const wdc5::Row* o) { return o->id == of; }))
+                    continue;
+                open[of] = open[of] || OpenAtCreation(*t, *choice, classId);
+            }
+            if (open.empty() || std::any_of(open.begin(), open.end(), [](const auto& o) { return !o.second; })) continue;
+            if (out && n < capacity) out[n] = static_cast<uint8_t>(data);
+            ++n;
+        }
+        return n;
+    }
+
     uint32_t ChrModelForCreatureModel(uint32_t creatureModelDataId, uint32_t& outRace, uint32_t& outSex)
     {
         const AppearanceTables* t = LoadedTables();

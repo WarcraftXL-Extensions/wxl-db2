@@ -31,6 +31,29 @@ namespace
     bool Has(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
     bool Has16(const std::vector<uint16_t>& v, uint16_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
 
+    /// The values an appearance byte may take, as text: "9 (0-8)", "13 (0-9 12-14)", "0".
+    std::string Values(uint32_t race, uint32_t sex, uint32_t cls, uint32_t byte)
+    {
+        uint8_t v[256];
+        const uint32_t n = app::LegacyValues(race, sex, cls, byte, v, 256);
+        std::string text = std::to_string(n);
+        for (uint32_t i = 0; i < n;)
+        {
+            uint32_t j = i;
+            while (j + 1 < n && v[j + 1] == v[j] + 1) ++j;
+            text += (i ? " " : " (") + std::to_string(v[i]) + (j > i ? "-" + std::to_string(v[j]) : "");
+            i = j + 1;
+        }
+        return n ? text + ")" : text;
+    }
+
+    /// A race, sex and class's five bytes: "skin ..., face ..., hair ..., colour ..., facial ...".
+    std::string Bytes(uint32_t race, uint32_t sex, uint32_t cls)
+    {
+        return "skin " + Values(race, sex, cls, 0) + ", face " + Values(race, sex, cls, 1) + ", hair " + Values(race, sex, cls, 2) +
+               ", colour " + Values(race, sex, cls, 3) + ", facial " + Values(race, sex, cls, 4);
+    }
+
     void Print(const char* what, uint32_t race, uint32_t sex, const std::vector<uint32_t>& choices)
     {
         app::Recipe r;
@@ -214,6 +237,69 @@ int main()
                 cloak = cloak && change.geosetType == 15 && change.replacement == change.original + 9;
             Check(cloak, "each the cloak's value n shown as n + 9");
         }
+    }
+
+    // The values the client's five appearance bytes may take (LegacyValues): the conversion's, less those whose choices
+    // a new player of the class may not take. Counted on the deployed tables by an independent reader (Tools\python
+    // db2 with the same rule): goblins, whose skins 9 to 11 and faces past the first half are a death knight's and
+    // skins 12 to 18 NPCs' (ReqType 2), 19 "Transmog" (ReqType 4).
+    std::printf("goblin man: %s; death knight: %s\n", Bytes(9, 0, 1).c_str(), Bytes(9, 0, 6).c_str());
+    std::printf("goblin woman: %s; death knight: %s\n", Bytes(9, 1, 1).c_str(), Bytes(9, 1, 6).c_str());
+    Check(Bytes(9, 0, 1) == "skin 9 (0-8), face 5 (0-4), hair 19 (0-18), colour 12 (0-11), facial 25 (0-24)",
+          "a goblin man's bytes: 9 skins, 5 faces, 19 hair styles, 12 colours, 25 of the ears to nose ring byte");
+    Check(Bytes(9, 0, 6) == "skin 12 (0-11), face 5 (5-9), hair 19 (0-18), colour 12 (0-11), facial 25 (0-24)",
+          "a goblin death knight: the 3 skins and the 5 faces kept for its class");
+    Check(Bytes(9, 1, 1) == "skin 9 (0-8), face 10 (0-9), hair 17 (0-16), colour 12 (0-11), facial 25 (0-24)" &&
+              Bytes(9, 1, 6) == "skin 12 (0-11), face 8 (10-17), hair 17 (0-16), colour 12 (0-11), facial 25 (0-24)",
+          "a goblin woman's bytes, and a death knight's");
+    {
+        // Every value of every byte gives, through ResolveChoices, a look whose choices stand (none put back to
+        // another): the converted choice of the byte's own option is in the look.
+        uint32_t wrong = 0, looks = 0;
+        for (const uint32_t cls : {1u, 6u})
+            for (uint32_t sex = 0; sex < 2; ++sex)
+                for (uint32_t byte = 0; byte < 5; ++byte)
+                {
+                    uint8_t v[256], base[5] = {};
+                    for (uint32_t b = 0; b < 5; ++b) // a valid look to start from: each byte's first value
+                        if (app::LegacyValues(9, sex, cls, b, v, 256)) base[b] = v[0];
+                    const std::vector<uint32_t> first = Resolve(9, sex, cls, base);
+                    const uint32_t n = app::LegacyValues(9, sex, cls, byte, v, 256);
+                    for (uint32_t i = 1; i < n; ++i)
+                    {
+                        uint8_t bytes[5] = {base[0], base[1], base[2], base[3], base[4]};
+                        bytes[byte] = v[i];
+                        ++looks;
+                        if (Resolve(9, sex, cls, bytes) == first) ++wrong;
+                    }
+                }
+        std::printf("goblins: %u looks of one byte changed, %u the same as the first\n", looks, wrong);
+        Check(looks > 200 && wrong == 0, "each value of a byte changes the goblin's choices");
+    }
+    Check(app::LegacyValues(9, 0, 1, 5, nullptr, 0) == 0 && app::LegacyValues(250, 0, 1, 0, nullptr, 0) == 0,
+          "no value for a byte past the fifth, nor for a race of no ChrModel");
+    {
+        uint8_t two[2] = {0xEE, 0xEE};
+        Check(app::LegacyValues(9, 0, 1, 0, two, 2) == 9 && two[0] == 0 && two[1] == 1 && app::LegacyValues(9, 0, 1, 0, nullptr, 0) == 9,
+              "the count is of all the values, whatever the room given");
+    }
+    if (app::ChrModelForRace(37, 0))
+    {
+        std::printf("mechagnome man: %s; death knight: %s\n", Bytes(37, 0, 1).c_str(), Bytes(37, 0, 6).c_str());
+        std::printf("mechagnome woman: %s\n", Bytes(37, 1, 1).c_str());
+        Check(Bytes(37, 0, 1) == "skin 15 (0-14), face 5 (0-4), hair 7 (0-6), colour 7 (0-6), facial 6 (0-5)",
+              "a mechagnome man's bytes: 15 skins, 5 faces, 7 hair styles, 7 colours, 6 facial hairs");
+        Check(Bytes(37, 1, 1) == "skin 15 (0-14), face 6 (0-5), hair 8 (0-7), colour 7 (0-6), facial 0",
+              "a mechagnome woman's: no facial hair byte");
+        Check(Bytes(37, 0, 6) == "skin 15 (0-14), face 0, hair 7 (0-6), colour 7 (0-6), facial 6 (0-5)",
+              "a mechagnome death knight has no face of before 9.0: its face byte holds no value");
+    }
+    if (app::ChrModelForRace(1, 0))
+    {
+        std::printf("human man: %s; death knight: %s\n", Bytes(1, 0, 1).c_str(), Bytes(1, 0, 6).c_str());
+        Check(Bytes(1, 0, 1) == "skin 10 (0-9), face 12 (0-11), hair 17 (0-16), colour 13 (0-12), facial 9 (0-8)",
+              "a human man's bytes");
+        Check(Values(1, 0, 6, 0) == "13 (0-9 12-14)", "a human death knight's skins: the ten and its own three");
     }
     return test::Result();
 }
