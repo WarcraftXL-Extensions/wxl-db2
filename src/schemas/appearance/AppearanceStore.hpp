@@ -100,6 +100,11 @@ namespace wxl_db2::appearance
     uint32_t ResolveExtraChoices(uint32_t creatureDisplayInfoExtraId, uint32_t chrRaceId, uint32_t sex, uint32_t classId,
                                  uint32_t* out, uint32_t capacity, uint32_t* outNamed);
 
+    /// The values an appearance byte may take for a new player (WXL_AppearanceApi::LegacyValues); `out` may be
+    /// null to count.
+    uint32_t LegacyValues(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex, uint8_t* out,
+                          uint32_t capacity);
+
     /// The ChrModel of a race and sex, 0 when none.
     uint32_t ChrModelForRace(uint32_t chrRaceId, uint32_t sex);
 

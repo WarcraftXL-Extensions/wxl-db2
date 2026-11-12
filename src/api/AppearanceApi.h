@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 7
+#define WXL_APPEARANCE_API_VERSION 8
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -210,6 +210,18 @@ typedef struct WXL_AppearanceApi
     /// was filled (the race and sex have a ChrModel).
     int(__cdecl* ExtrasForCharacter)(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
                                      WXL_LookExtras* out, uint32_t outSize);
+
+    /// Version 8: the values one of the client's five appearance bytes may take for a new player of a race, sex and
+    /// class: `byteIndex` 0 skin, 1 face, 2 hair style, 3 hair colour, 4 facial hair (ChrCustomizationConversion's
+    /// OptionID - 1, the order ResolveChoices takes the bytes in). A value is one the conversion names (its Data) whose
+    /// choices are open to that player: for each option its rows name, one choice at least of no requirement, or of a
+    /// requirement a player meets at creation (ChrCustomizationReq: ReqType bit 0, the class in its ClassMask, no
+    /// achievement, quest nor item). Ascending, written to `out` (at most `capacity`), the count of all of them
+    /// returned: 0 for a byte the race has no conversion for, a race of no ChrModel, or an index past 4. What a
+    /// screen of the client's five appearance buttons needs to cycle a race the client's own CharSections has no
+    /// variation for.
+    uint32_t(__cdecl* LegacyValues)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex,
+                                    uint8_t* out, uint32_t capacity);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus
