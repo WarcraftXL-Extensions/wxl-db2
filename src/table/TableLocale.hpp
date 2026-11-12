@@ -24,7 +24,7 @@ namespace wxl_db2::locale
     /// The locale whose files are tried first: "" when off or when the client's locale is enUS (the plain files' own).
     const std::string& Current();
 
-    /// The locale's index in the client's list (GetLocale's names: enUS koKR frFR deDE zhCN zhTW esES esMX ruRU), -1 when
+    /// The locale's index in the client's list (s_iniLocaleNames: enUS koKR frFR deDE zhCN zhTW esES esMX ruRU), -1 when
     /// it is not there. The DB2 header's locale field is 1 << index (enUS 0x1 and frFR 0x4 measured on 12.1.7 files).
     int Index(std::string_view name);
 
