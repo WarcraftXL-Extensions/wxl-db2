@@ -151,9 +151,13 @@ namespace wxl_db2
             }
             if (entry->localized) locale::Note(entry->path, true, {});
             else if (!locale::Current().empty()) locale::Note(entry->path, false, entry->why);
+            // What the table holds in memory for the rest of the session (a 32-bit client's address space is counted): its own vectors.
+            const wdc5::Footprint bytes = table->Measure();
             wxl::Log::Info("db2: {} decoded on a thread of its own in {:.0f} ms ({} rows); asked for {:.0f} ms after its file was read, "
-                           "{:.1f} ms waited",
-                           entry->path, entry->decodeMs, table->Rows().size(), asked - entry->started, waited);
+                           "{:.1f} ms waited; {:.1f} MiB held (rows {:.1f}, values {:.1f}, strings {:.1f}, id index {:.1f}, layout {:.2f})",
+                           entry->path, entry->decodeMs, table->Rows().size(), asked - entry->started, waited, bytes.Total() / 1048576.0,
+                           bytes.rowBytes / 1048576.0, bytes.valueBytes / 1048576.0, bytes.stringBytes / 1048576.0,
+                           bytes.indexBytes / 1048576.0, bytes.metaBytes / 1048576.0);
             return table.release();
         }
 

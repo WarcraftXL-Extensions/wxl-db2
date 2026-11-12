@@ -87,6 +87,8 @@ namespace wxl_db2
 
         uint32_t LayoutHash() const noexcept { return m_table.LayoutHash(); }
         uint32_t TableHash() const noexcept { return m_table.TableHash(); }
+        /// Where the decoded table's bytes sit (wdc5::Table::Measure: rows, packed values, strings, id index, layout).
+        wdc5::Footprint Measure() const noexcept { return m_table.Measure(); }
 
     private:
         struct RelationBinding
