@@ -23,11 +23,13 @@ namespace wxl_db2
         size_t operator()(std::string_view value) const noexcept { return std::hash<std::string_view>{}(value); }
     };
 
-    /// A physical WDC field in file order. Arrays use elements > 1.
+    /// A physical WDC field in file order. Arrays use elements > 1. `string`: its elements are strings, which a sparse
+    /// table (offset map, strings inline) can only read declared (wdc5::FieldShape::string); other tables ignore it.
     struct Field
     {
         std::string_view name;
         uint16_t elements = 1;
+        bool string = false;
     };
 
     /// Where a relationship takes its key from.

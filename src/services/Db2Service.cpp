@@ -9,6 +9,7 @@
 
 #include "api/Services.hpp"
 
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -42,7 +43,7 @@ namespace wxl_db2
                      r.targetField ? r.targetField : "@id" };
         }
 
-        void* __cdecl Load(const WXL_Db2Definition* definition, char* errorBuf, size_t errorBufSize)
+        void* LoadTable(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf, size_t errorBufSize)
         {
             if (!definition)
             {
@@ -55,7 +56,18 @@ namespace wxl_db2
             {
                 std::vector<Field> fields(definition->fieldCount);
                 for (uint32_t i = 0; i < definition->fieldCount; ++i)
-                    fields[i] = Field{ definition->fields[i].name, definition->fields[i].elements };
+                {
+                    const uint8_t kind = fieldKinds ? fieldKinds[i] : WXL_DB2_FIELD_VALUE;
+                    if (kind != WXL_DB2_FIELD_VALUE && kind != WXL_DB2_FIELD_STRING)
+                    {
+                        if (errorBuf && errorBufSize)
+                            std::snprintf(errorBuf, errorBufSize, "DB2: %s: field %u has an unknown kind %u",
+                                          OrEmpty(definition->filename), i, kind);
+                        return nullptr;
+                    }
+                    fields[i] = Field{ definition->fields[i].name, definition->fields[i].elements,
+                                       kind == WXL_DB2_FIELD_STRING };
+                }
                 std::vector<Relation> relations(definition->relationCount);
                 for (uint32_t i = 0; i < definition->relationCount; ++i) relations[i] = ToRelation(definition->relations[i]);
 
@@ -74,6 +86,17 @@ namespace wxl_db2
                     std::snprintf(errorBuf, errorBufSize, "DB2: %s: %s", OrEmpty(definition->filename), e.what());
             }
             return nullptr;
+        }
+
+        void* __cdecl Load(const WXL_Db2Definition* definition, char* errorBuf, size_t errorBufSize)
+        {
+            return LoadTable(definition, nullptr, errorBuf, errorBufSize);
+        }
+
+        void* __cdecl LoadWithKinds(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf,
+                                    size_t errorBufSize)
+        {
+            return LoadTable(definition, fieldKinds, errorBuf, errorBufSize);
         }
 
         void __cdecl Release(void* table) { delete AsTable(table); }
@@ -128,8 +151,12 @@ namespace wxl_db2
             // reads are noexcept, and a guarded entry's "nothing" would be 0, a field's index for FieldIndex.
             WXL_DB2_ENTRY(Load), WXL_DB2_ENTRY(Release), &RowCount, &RowAt, &FindRow, &RowId, &RowParentId,
             &Value, &FieldIndex, &ElementCount, &RelationKey, &LayoutHash, &TableHash, &String,
+            WXL_DB2_ENTRY(LoadWithKinds),
         };
     }
+
+    // abi.lock's layout on the 32-bit client: version 2 appends LoadWithKinds after String.
+    static_assert(sizeof(void*) != 4 || (sizeof(WXL_Db2Api) == 68 && offsetof(WXL_Db2Api, LoadWithKinds) == 64));
 
     void PublishDb2() { Publish<WXL_Db2Api>(&g_api); }
 }

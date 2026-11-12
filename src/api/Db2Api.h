@@ -13,12 +13,16 @@ extern "C" {
 
 // Tables and rows are opaque handles: only wxl-db2 dereferences them.
 
-#define WXL_DB2_API_VERSION 1
+#define WXL_DB2_API_VERSION 2
 
 /// Where a relationship takes its key from.
 #define WXL_DB2_RELATION_FIELD     0
 #define WXL_DB2_RELATION_ROW_ID    1
 #define WXL_DB2_RELATION_PARENT_ID 2
+
+/// A field's kind (version 2, LoadWithKinds).
+#define WXL_DB2_FIELD_VALUE  0 ///< numbers (in a table that is not sparse, a string field reads as one too)
+#define WXL_DB2_FIELD_STRING 1 ///< strings: a sparse table's are inline in its records and read only declared
 
 /// One physical WDC field in file order. Arrays use elements > 1.
 typedef struct WXL_Db2Field
@@ -85,6 +89,14 @@ typedef struct WXL_Db2Api
     /// A string field's text by name, valid until Release: "" when the row holds no string, NULL when
     /// the field is unknown or not an uncompressed 32-bit column, or the element or offset is out of range.
     const char*(__cdecl* String)(void* table, const void* row, const char* field, uint32_t element);
+
+    /// Version 2. Load, with each field's kind: fieldKinds[i], a WXL_DB2_FIELD_*, for definition->fields[i] (NULL:
+    /// every field a value). A sparse table (records reached through an offset map, strings inline, e.g. Spell.db2,
+    /// ItemSparse.db2) reads only with its string fields named; String then reads them, and Value gives a string
+    /// field's place in the table's text. Its sections under an encryption key are left out (no key is known). Other
+    /// tables read as Load reads them.
+    void*(__cdecl* LoadWithKinds)(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf,
+                                  size_t errorBufSize);
 } WXL_Db2Api;
 
 #ifdef __cplusplus
