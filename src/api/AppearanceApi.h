@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 9
+#define WXL_APPEARANCE_API_VERSION 10
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -156,6 +156,94 @@ typedef struct WXL_GivenChoice
     uint32_t shownChoice; ///< out: the choice its option has in the look (its own when kept; 0: no such option)
 } WXL_GivenChoice;
 
+/// Version 10: the rule an entry of a player's list (an option and the choice taken for it) is refused by. One rule,
+/// the one a server holding the same tables applies to the list a client sends: TrinityCore's
+/// WorldSession::ValidateAppearance and MeetsChrCustomizationReq, hardened twice (a requirement without a row
+/// refuses, and ReqType must have bit 0). An entry is asked, in this order, and the first rule that refuses is its
+/// verdict: the model, the option, the option's own requirement, the choice, the choice's requirement; a requirement
+/// is asked its row, ReqType, ClassMask, RaceMasks, what is to be earned, and for a choice the choices it needs.
+enum
+{
+    WXL_RULE_ACCEPTED           = 0,
+    WXL_RULE_NO_MODEL           = 1,  ///< the race and sex have no ChrModel (ChrRaceXChrModel)
+    WXL_RULE_DUPLICATE_OPTION   = 2,  ///< a list only: a later entry names the same option (the last one stands)
+    WXL_RULE_NOT_AN_OPTION      = 3,  ///< no such ChrCustomizationOption, or not one of the race and sex's ChrModel
+    WXL_RULE_NOT_A_CHOICE       = 4,  ///< no such ChrCustomizationChoice, or not a choice of that option
+    WXL_RULE_NO_REQUIREMENT_ROW = 5,  ///< it names a ChrCustomizationReq the set does not hold
+    WXL_RULE_NOT_FOR_PLAYERS    = 6,  ///< ReqType without bit 0 (an NPC's choice, a transmogrification's). DEVINÉ
+    WXL_RULE_OTHER_CLASS        = 7,  ///< ClassMask (not 0) without the class's bit, 1 << (class - 1); class 0 has none
+    WXL_RULE_OTHER_RACE         = 8,  ///< RaceMasks (64 bits, neither 0 nor -1) without the race's bit
+    WXL_RULE_EARNED             = 9,  ///< an achievement, a quest or an item appearance is asked: always refused
+    WXL_RULE_NEEDS_CHOICE       = 10  ///< a choice only: the list lacks a choice it needs (ChrCustomizationReqChoice)
+};
+
+/// Why an entry or an option is refused, or that it is not.
+typedef struct WXL_RuleVerdict
+{
+    uint32_t rule;           ///< WXL_RULE_*
+    uint32_t ofOption;       ///< nonzero: the option itself is refused (rule 3, or 5 to 9 by the option's Requirement)
+    uint32_t requirementId;  ///< rules 5 to 10: the ChrCustomizationReq that refuses; 0 otherwise
+    uint32_t neededOptionId; ///< rule 10: the option one of whose choices the list lacks; 0 otherwise
+} WXL_RuleVerdict;
+
+/// One entry of a player's list (a ChrCustomizationOption and the ChrCustomizationChoice taken for it), and its verdict.
+typedef struct WXL_RuledChoice
+{
+    uint32_t        optionId; ///< in; 0 for the choice's own option (written back when the choice is known)
+    uint32_t        choiceId; ///< in
+    WXL_RuleVerdict verdict;  ///< out
+} WXL_RuledChoice;
+
+/// How near one of the client's appearance bytes is to a look (WXL_LegacyLook::exact).
+enum
+{
+    WXL_LEGACY_NEAREST  = 0, ///< no value of the byte names all the look's choices of its options: the nearest. DEVINÉ
+    WXL_LEGACY_EXACT    = 1, ///< the byte's value names, for each option it stands for, the look's own choice
+    WXL_LEGACY_NO_VALUE = 2  ///< the race, sex and class have no value for the byte: left 0
+};
+
+/// The client's five appearance bytes for a look (LegacyBytesForChoices).
+typedef struct WXL_LegacyLook
+{
+    uint8_t  bytes[5];       ///< skin, face, hair style, hair colour, facial hair
+    uint8_t  exact[5];       ///< WXL_LEGACY_* for each
+    uint8_t  padding[2];
+    uint32_t namedOptions;   ///< the options the five bytes name through ChrCustomizationConversion
+    uint32_t matchedOptions; ///< those of them whose choice named by the bytes is the look's own
+} WXL_LegacyLook;
+
+/// Version 10: every column of a ChrCustomizationOption row (OptionAt gives four of them).
+typedef struct WXL_ChrOptionInfo
+{
+    uint32_t id;
+    uint32_t chrModelId;
+    uint32_t categoryId;    ///< ChrCustomizationCategoryID: the ChrCustomizationCategory row the option is listed under
+    uint32_t optionType;
+    uint32_t orderIndex;
+    uint32_t flags;
+    uint32_t requirementId; ///< Requirement: a ChrCustomizationReq, 0 for none
+    uint32_t secondaryId;
+    uint32_t secondaryOrderIndex;
+    uint32_t chrCustomizationId;
+    uint32_t addedInPatch;
+    uint32_t barberShopCostModifier; ///< the bits of a float
+} WXL_ChrOptionInfo;
+
+/// Version 10: every column of a ChrCustomizationChoice row (ChoiceAt gives five of them).
+typedef struct WXL_ChrChoiceInfo
+{
+    uint32_t id;
+    uint32_t optionId;
+    uint32_t requirementId;    ///< ChrCustomizationReqID, 0 for none
+    uint32_t visRequirementId; ///< ChrCustomizationVisReqID, 0 for none
+    uint32_t orderIndex;
+    uint32_t uiOrderIndex;
+    uint32_t flags;
+    uint32_t addedInPatch;
+    uint32_t soundKitId;
+    uint32_t swatchColor[2];
+} WXL_ChrChoiceInfo;
+
 typedef struct WXL_AppearanceApi
 {
     uint32_t structSize;
@@ -256,6 +344,74 @@ typedef struct WXL_AppearanceApi
     /// requirements, else its first allowed choice. With no given choice the result is ResolveChoices' own.
     uint32_t(__cdecl* ResolveGivenChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
                                            WXL_GivenChoice* given, uint32_t givenCount, uint32_t* out, uint32_t capacity);
+
+    // Version 10: who may take a choice. The calls below hold no state and read the tables alone: the same answer
+    // for the same arguments, from any thread, and no limit of their own on a list's length. `classId` is the
+    // character's class (1 to 32); with 0, every requirement that names classes refuses, as the server's does. None
+    // of them changes what ResolveChoices, ResolveExtraChoices, ResolveGivenChoices or LegacyValues answer.
+
+    /// Whether an option is open to a character: an option of the race and sex's ChrModel whose own requirement
+    /// (ChrCustomizationOption.Requirement) the character meets. The choices a requirement needs are not asked of an
+    /// option. @return WXL_RULE_* (0: open); the verdict is written to `out` (may be null).
+    uint32_t(__cdecl* RuleForOption)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId,
+                                     WXL_RuleVerdict* out);
+
+    /// Whether a choice may stand in a character's list: its option open (RuleForOption), the choice one of that
+    /// option (`optionId` 0: its own), its requirement met (ChrCustomizationChoice.ChrCustomizationReqID), and the
+    /// choices it needs in `look`: for each option its requirement's ChrCustomizationReqChoice rows name, one of
+    /// that option's needed choices among the look's entries. The choice is judged in the place of the look's own
+    /// entry of its option, which is not read; the look's other entries are read, not judged. A null `look` asks
+    /// nothing of the needed choices: whether the choice is open to the character at all.
+    /// @return WXL_RULE_* (0: it may); the verdict is written to `out` (may be null).
+    uint32_t(__cdecl* RuleForChoice)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId, uint32_t choiceId,
+                                     const WXL_RuledChoice* look, uint32_t lookCount, WXL_RuleVerdict* out);
+
+    /// An option's choices a character may take in a look, by OrderIndex: those RuleForChoice accepts with the same
+    /// arguments. Written to `out` (at most `capacity`, may be null), the count of all of them returned: 0 for an
+    /// option that is not open, or none of whose choices may stand in that look (earrings the ears do not carry).
+    uint32_t(__cdecl* OfferedChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId,
+                                      const WXL_RuledChoice* look, uint32_t lookCount, uint32_t* out, uint32_t capacity);
+
+    /// The server's validation of a list, entry by entry: each entry's verdict against the list as it is given (the
+    /// choices an entry needs are looked for among all the entries, refused ones too, as the server does). The order
+    /// is free; of two entries of one option the earlier is WXL_RULE_DUPLICATE_OPTION. An empty list is accepted.
+    /// @return the number of entries refused: 0 when the server accepts the list (once sorted by option).
+    uint32_t(__cdecl* JudgeChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, WXL_RuledChoice* list, uint32_t count);
+
+    /// What is left of a list once every entry the server would refuse is taken out, and after them every entry
+    /// that needed one taken out, until the server accepts what is left: the largest part of the list it accepts,
+    /// the same whatever the order. The entries stay where they are: a kept one has verdict.rule 0, one taken out the
+    /// rule that took it out. For a sender that would rather lose an entry than have the whole list refused.
+    /// @return the number of entries kept.
+    uint32_t(__cdecl* FilterChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, WXL_RuledChoice* list, uint32_t count);
+
+    /// A whole look the server accepts, around the entries given: one choice for every open option that has a choice
+    /// to offer, in option order (OrderIndex), written to `out` (at most `capacity`, each verdict.rule 0), the count
+    /// returned (0 when no ChrModel). A given entry is kept unless FilterChoices would take it out of the look; its
+    /// verdict is written back (`given` may be null: none). An option no kept entry stands for takes the choice the
+    /// client's five appearance bytes name for it (ChrCustomizationConversion; `legacyBytes` null for none) when
+    /// that choice may stand, else its first offered choice (OfferedChoices in the look so far), and is left out
+    /// when it has none. The list a creation panel shows and sends: with no entry and no bytes, a new character's
+    /// first look; after a click, the look with the clicked entry in the place of its option's, the choices that
+    /// needed the one replaced put back to their option's first offered.
+    uint32_t(__cdecl* CompleteChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                                       WXL_RuledChoice* given, uint32_t givenCount, WXL_RuledChoice* out, uint32_t capacity);
+
+    /// The client's five appearance bytes nearest to a look (ChrCustomizationConversion read backwards), for
+    /// CMSG_CHAR_CREATE and for whoever draws the character from its bytes alone. Each byte takes, among the values
+    /// LegacyValues gives the race, sex and class (among all the conversion's when it gives none), the value whose
+    /// rows name the most of the look's choices; then, DEVINÉ, for the options left unmatched the nearest swatch
+    /// colour (red, green and blue apart, squared) where both choices have one, then the nearest OrderIndex, then
+    /// the lowest value. A byte another depends on is taken first (a face by its skin). `outSize` is
+    /// sizeof(WXL_LegacyLook) as the caller knows it. @return nonzero when `out` was filled (the race and sex have a
+    /// ChrModel and the set holds the conversion).
+    int(__cdecl* LegacyBytesForChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint32_t* choiceIds,
+                                        uint32_t choiceCount, WXL_LegacyLook* out, uint32_t outSize);
+
+    /// Every column of an option or of a choice row; `outSize` is the caller's sizeof. @return nonzero when the row
+    /// is in the set.
+    int(__cdecl* OptionInfo)(uint32_t chrCustomizationOptionId, WXL_ChrOptionInfo* out, uint32_t outSize);
+    int(__cdecl* ChoiceInfo)(uint32_t chrCustomizationChoiceId, WXL_ChrChoiceInfo* out, uint32_t outSize);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus
