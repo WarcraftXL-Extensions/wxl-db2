@@ -103,6 +103,17 @@ wxl_add_unit_test(wxl-db2-appearance-choices SOURCES AppearanceChoicesTest.cpp $
 set_tests_properties(wxl-db2-appearance-choices PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_APPEARANCE_DIR=$ENV{WXL_DB2_APPEARANCE_DIR}")
 
+# Who may take a choice (wxl.appearance version 10) on the same real tables (WXL_DB2_APPEARANCE_DIR; skipped without):
+# the rule choice by choice, a list judged, filtered and completed, the five bytes read backwards, LegacyValues as
+# before. WXL_DB2_RULES_OUT: a file for the rule's verdicts, to compare with a server's validation of the same tables;
+# WXL_DB2_RULES_DOMAIN and WXL_DB2_RULES_MEASURE: appearance bytes, and a file for the count of their looks the rule refuses.
+wxl_add_unit_test(wxl-db2-appearance-rules SOURCES AppearanceRulesTest.cpp ${WXL_DB2_APPEARANCE_SRC}
+    "${PROJECT_SOURCE_DIR}/src/table/Db2Table.cpp" "${PROJECT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
+    "${PROJECT_SOURCE_DIR}/src/io/ClientFile.cpp"
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+set_tests_properties(wxl-db2-appearance-rules PROPERTIES SKIP_RETURN_CODE 77
+    ENVIRONMENT "WXL_DB2_APPEARANCE_DIR=$ENV{WXL_DB2_APPEARANCE_DIR};WXL_DB2_RULES_OUT=$ENV{WXL_DB2_RULES_OUT};WXL_DB2_RULES_DOMAIN=$ENV{WXL_DB2_RULES_DOMAIN};WXL_DB2_RULES_MEASURE=$ENV{WXL_DB2_RULES_MEASURE}")
+
 # Every WDC5 table of some folders decoded with each field after the one before (the decoder before it read fields at
 # their own bit offsets) and at its offset: the same rows and values field by field, or each difference with its layout
 # (WXL_DB2_COMPARE_DIRS, folders separated by '|'; skipped without).

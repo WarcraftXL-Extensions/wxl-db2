@@ -15,6 +15,33 @@ namespace wxl_db2::appearance
     using RowList = std::vector<const wdc5::Row*>;
     using RowIndex = std::unordered_map<uint32_t, RowList>;
 
+    /// A ChrCustomizationReq as the rule of who may take a choice reads it (Rules.cpp).
+    struct ReqRule
+    {
+        uint32_t reqType = 0;
+        uint32_t classMask = 0; // 0: no class asked; else a class's bit is 1 << (class - 1)
+        uint64_t raceMask = 0;  // RaceMasks[0] | RaceMasks[1] << 32; 0 and all ones: no race asked
+        bool earned = false;    // an achievement, a quest or an item appearance is asked
+        /// The choices it needs (ChrCustomizationReqChoice), grouped by the option of the needed choice: one of
+        /// each group is asked.
+        struct Need
+        {
+            uint32_t optionId = 0;
+            std::vector<uint32_t> choices;
+        };
+        std::vector<Need> needs;
+    };
+
+    /// The columns of an option and of a choice the rule reads.
+    struct OptionRule
+    {
+        uint32_t chrModel = 0, requirement = 0;
+    };
+    struct ChoiceRule
+    {
+        uint32_t option = 0, requirement = 0;
+    };
+
     struct AppearanceTables
     {
         Table raceModel, chrModel, option, choice, element, geoset, skinnedModel;
@@ -23,6 +50,7 @@ namespace wxl_db2::appearance
         Table req, reqChoice, conversion; // optional: empty when the set has none
         Table displayOption;              // optional: CreatureDisplayInfoOption
         Table boneSet, itemGeoModify, condModel; // optional: the targets of a choice's other elements
+        Table races;                             // optional: the retail ChrRaces, for a race's bit (PlayableRaceBit)
 
         std::unordered_map<uint64_t, uint32_t> modelByRaceSex; // RaceSexKey -> ChrModel id
         RowIndex elementsByChoice;
@@ -39,6 +67,13 @@ namespace wxl_db2::appearance
             uint32_t chrModel, race, sex;
         };
         std::unordered_map<uint32_t, ChrModelOf> chrModelByCreatureModel;    // CreatureModelData id -> its ChrModel
+
+        // Who may take a choice (Rules.cpp): the requirement rows, and each option's and choice's own columns. A
+        // choice whose option has no row is not listed: it is no choice of any option.
+        std::unordered_map<uint32_t, ReqRule> reqRules;
+        std::unordered_map<uint32_t, OptionRule> optionRules;
+        std::unordered_map<uint32_t, ChoiceRule> choiceRules;
+        std::unordered_map<uint32_t, uint8_t> raceBits; // race -> ChrRaces.PlayableRaceBit, where it is 0 to 31
     };
 
     constexpr uint64_t ConversionKey(uint32_t race, uint32_t sex, uint32_t option, uint32_t data)

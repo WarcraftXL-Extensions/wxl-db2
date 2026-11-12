@@ -5,6 +5,7 @@
 #include "tables/RaceTables.hpp"
 
 #include "tables/RaceRecords.hpp"
+#include "tables/RetailRaces.hpp"
 
 #include "table/Db2Table.hpp"
 
@@ -23,27 +24,10 @@ namespace wxl_db2::tables
         namespace off = wxl::offsets;
         using gen::ChrRacesRec;
 
-        // chrraces.db2 12.1.7 (WoWDBDefs ChrRaces.dbd, layout 4F44C796): every physical field in file order, the id
-        // not inline.
-        constexpr Field kChrRacesFields[] = {
-            { "ClientPrefix" }, { "ClientFileString" }, { "Name_lang" }, { "Name_female_lang" },
-            { "Name_lowercase_lang" }, { "Name_female_lowercase_lang" }, { "Lore_name_lang" },
-            { "Lore_name_female_lang" }, { "Lore_name_lower_lang" }, { "Lore_name_lower_female_lang" },
-            { "LoreDescription_lang" }, { "Short_name_lang" }, { "Short_name_female_lang" }, { "Short_name_lower_lang" },
-            { "Short_name_lower_female_lang" }, { "Flags" }, { "FactionID" }, { "CinematicSequenceID" },
-            { "ResSicknessSpellID" }, { "SplashSoundID" }, { "CreateScreenFileDataID" }, { "SelectScreenFileDataID" },
-            { "LowResScreenFileDataID" }, { "AlteredFormStartVisualKitID", 3 }, { "AlteredFormFinishVisualKitID", 3 },
-            { "HeritageArmorAchievementID" }, { "StartingLevel" }, { "UiDisplayOrder" }, { "PlayableRaceBit" },
-            { "TransmogrifyDisabledSlotMask" }, { "AlteredFormCustomizeOffsetFallback", 3 },
-            { "AlteredFormCustomizeRotationFallback" }, { "Field_9_1_0_38312_030", 3 }, { "Field_9_1_0_38312_031", 3 },
-            { "BaseLanguage" }, { "CreatureType" }, { "Alliance" }, { "Race_related" }, { "UnalteredVisualRaceID" },
-            { "DefaultClassID" }, { "NeutralRaceID" }, { "MaleModelFallbackRaceID" }, { "MaleModelFallbackSex" },
-            { "FemaleModelFallbackRaceID" }, { "FemaleModelFallbackSex" }, { "MaleTextureFallbackRaceID" },
-            { "MaleTextureFallbackSex" }, { "FemaleTextureFallbackRaceID" }, { "FemaleTextureFallbackSex" },
-            { "HelmetAnimScalingRaceID" }, { "UnalteredVisualCustomizationRaceID" },
-        };
+        // chrraces.db2 12.1.7, declared in tables/RetailRaces.hpp (the customization requirements read its
+        // PlayableRaceBit too).
         constexpr Definition kChrRaces{
-            "chrraces", "DBFilesClient\\chrraces.db2", 0x4F44C796u, kChrRacesFields,
+            "chrraces", kRetailChrRacesFile, kRetailChrRacesLayout, kRetailChrRacesFields,
         };
 
         // A race's display per sex: ChrRaceXChrModel -> ChrModel.DisplayID (retail ChrRaces holds none). The same

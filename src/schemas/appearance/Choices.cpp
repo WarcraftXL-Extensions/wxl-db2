@@ -3,6 +3,7 @@
 // between choices (ChrCustomizationReq / ReqChoice), and each option's first allowed choice where it has none.
 
 #include "AppearanceTables.hpp"
+#include "Rules.hpp"
 
 #include <algorithm>
 #include <unordered_map>
@@ -94,27 +95,6 @@ namespace wxl_db2::appearance
         }
     }
 
-    namespace
-    {
-        /// Whether a new player of a class may take a choice: one of no requirement, or of a requirement open to
-        /// players at creation: ReqType bit 0 (on the deployed 12.1.7 table: 3 on every ordinary choice; 2 on the
-        /// choices of NPC looks alone, "Skardyn", "Primalist - Earth"; 4 on "Transmog": DEVINÉ from those names, and
-        /// from the counts the rule gives, which are the client's own of before 9.0: a human man 10 skins, a death
-        /// knight 13), the class in its ClassMask, and nothing to have earned (achievement, quest, item appearance). A
-        /// requirement the set does not hold is no condition, as Allowed takes it.
-        bool OpenAtCreation(const AppearanceTables& t, const wdc5::Row& choice, uint32_t classId)
-        {
-            const uint32_t reqId = t.choice.Value(choice, "ChrCustomizationReqID");
-            const wdc5::Row* req = reqId ? t.req.Find(reqId) : nullptr;
-            if (!req) return true;
-            if (!(t.req.Value(*req, "ReqType") & 1)) return false;
-            const uint32_t classes = t.req.Value(*req, "ClassMask");
-            if (classes && classes != kAllClasses && !(classes & (1u << (ClassFor(classId) - 1)))) return false;
-            return !t.req.Value(*req, "ReqAchievementID") && !t.req.Value(*req, "ReqQuestID") &&
-                   !t.req.Value(*req, "ReqItemModifiedAppearanceID");
-        }
-    }
-
     uint32_t LegacyValues(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex, uint8_t* out,
                           uint32_t capacity)
     {
@@ -124,6 +104,10 @@ namespace wxl_db2::appearance
         if (pair == t->modelByRaceSex.end()) return 0;
         const RowList* options = RowsOf(t->optionsByModel, pair->second);
         if (!options) return 0;
+        // Whether a new player of the class may take a choice is the one rule's answer (Rules.cpp: the option open,
+        // ReqType bit 0, the class, the race, nothing to have earned; the choices it needs are not asked of a byte's
+        // value). The class of none is taken as a warrior's, as before the rule was one.
+        const Character who{chrRaceId, ClassFor(classId), pair->second};
         uint32_t n = 0;
         // A byte: every value it can hold. A value's rows name a choice of each option the byte stood for (a goblin's
         // facial hair byte: ears, nose, chin, earrings, nose ring), several of one option when the choice depends on
@@ -140,7 +124,7 @@ namespace wxl_db2::appearance
                 const uint32_t of = t->choice.Value(*choice, "ChrCustomizationOptionID");
                 if (!of || std::none_of(options->begin(), options->end(), [&](const wdc5::Row* o) { return o->id == of; }))
                     continue;
-                open[of] = open[of] || OpenAtCreation(*t, *choice, classId);
+                open[of] = open[of] || EntryVerdict(*t, who, of, choice->id, nullptr).rule == WXL_RULE_ACCEPTED;
             }
             if (open.empty() || std::any_of(open.begin(), open.end(), [](const auto& o) { return !o.second; })) continue;
             if (out && n < capacity) out[n] = static_cast<uint8_t>(data);
@@ -155,37 +139,40 @@ namespace wxl_db2::appearance
         {
             return std::any_of(options.begin(), options.end(), [&](const wdc5::Row* o) { return o->id == optionId; });
         }
+    }
 
-        /// The choices the client's five appearance bytes name, by option (null bytes: none).
-        ///
-        /// The client's bytes: ChrCustomizationConversion OptionID 1 skin, 2 face, 3 hair style, 4 hair colour, 5 facial
-        /// hair (SOURCÉ by the options of the choices they give: goblins' 1 -> Skin Color, 2 -> Face and Eye Color,
-        /// 3 -> Hair Style, 4 -> Hair Color and Jewelry Color, 5 -> Ears, Nose, Chin, Earrings, Nose Ring), Data the
-        /// byte; a row of a DependentOptionID holds only when that byte is DependentData, and wins over a row of none.
-        void ChoicesOfBytes(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex, const uint8_t* legacyBytes,
-                            const RowList& options, std::unordered_map<uint32_t, uint32_t>& chosen)
+    /// The choices the client's five appearance bytes name, by option (null bytes: none).
+    ///
+    /// The client's bytes: ChrCustomizationConversion OptionID 1 skin, 2 face, 3 hair style, 4 hair colour, 5 facial
+    /// hair (SOURCÉ by the options of the choices they give: goblins' 1 -> Skin Color, 2 -> Face and Eye Color,
+    /// 3 -> Hair Style, 4 -> Hair Color and Jewelry Color, 5 -> Ears, Nose, Chin, Earrings, Nose Ring), Data the
+    /// byte; a row of a DependentOptionID holds only when that byte is DependentData, and wins over a row of none.
+    void ChoicesOfBytes(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex, const uint8_t* legacyBytes,
+                        const RowList& options, std::unordered_map<uint32_t, uint32_t>& chosen)
+    {
+        if (!legacyBytes) return;
+        for (uint32_t option = 1; option <= 5; ++option)
         {
-            if (!legacyBytes) return;
-            for (uint32_t option = 1; option <= 5; ++option)
+            const auto it = t.conversionsByKey.find(ConversionKey(chrRaceId, sex, option, legacyBytes[option - 1]));
+            if (it == t.conversionsByKey.end()) continue;
+            std::unordered_map<uint32_t, bool> dependent; // option -> taken from a row of a dependency
+            for (const wdc5::Row* row : it->second)
             {
-                const auto it = t.conversionsByKey.find(ConversionKey(chrRaceId, sex, option, legacyBytes[option - 1]));
-                if (it == t.conversionsByKey.end()) continue;
-                std::unordered_map<uint32_t, bool> dependent; // option -> taken from a row of a dependency
-                for (const wdc5::Row* row : it->second)
-                {
-                    const uint32_t depends = t.conversion.Value(*row, "DependentOptionID");
-                    if (depends >= 1 && depends <= 5 && legacyBytes[depends - 1] != t.conversion.Value(*row, "DependentData"))
-                        continue;
-                    const uint32_t choice = t.conversion.Value(*row, "ChrCustomizationChoiceID");
-                    const uint32_t of = OptionOf(t, choice);
-                    if (!of || !OfModel(options, of)) continue;
-                    if (dependent[of] && !depends) continue;
-                    chosen[of] = choice;
-                    dependent[of] = dependent[of] || depends;
-                }
+                const uint32_t depends = t.conversion.Value(*row, "DependentOptionID");
+                if (depends >= 1 && depends <= 5 && legacyBytes[depends - 1] != t.conversion.Value(*row, "DependentData"))
+                    continue;
+                const uint32_t choice = t.conversion.Value(*row, "ChrCustomizationChoiceID");
+                const uint32_t of = OptionOf(t, choice);
+                if (!of || !OfModel(options, of)) continue;
+                if (dependent[of] && !depends) continue;
+                chosen[of] = choice;
+                dependent[of] = dependent[of] || depends;
             }
         }
+    }
 
+    namespace
+    {
         /// Whether the look has the choices a given choice needs (ChrCustomizationReqChoice by its requirement): one
         /// at least of each option the requirement's rows name, as the retail server holds a player's list
         /// (TrinityCore WorldSession::MeetsChrCustomizationReq, CharacterHandler.cpp: required choices grouped by
