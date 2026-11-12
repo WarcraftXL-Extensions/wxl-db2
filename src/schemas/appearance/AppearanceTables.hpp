@@ -22,6 +22,7 @@ namespace wxl_db2::appearance
         Table textureLayout, textureSection;
         Table req, reqChoice, conversion; // optional: empty when the set has none
         Table displayOption;              // optional: CreatureDisplayInfoOption
+        Table boneSet, itemGeoModify, condModel; // optional: the targets of a choice's other elements
 
         std::unordered_map<uint64_t, uint32_t> modelByRaceSex; // RaceSexKey -> ChrModel id
         RowIndex elementsByChoice;

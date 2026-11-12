@@ -35,6 +35,25 @@ namespace wxl_db2::appearance
         }
     };
 
+    /// What a look names beside its recipe (WXL_LookExtras), its lists in the published types.
+    struct Extras
+    {
+        uint32_t elements[WXL_ELEMENT_KINDS] = {};
+        uint32_t missingRows = 0;
+        std::vector<WXL_BoneSet> boneSets;
+        std::vector<WXL_ItemGeoModify> itemGeoModifies;
+        uint32_t condModelCreatureModelDataId = 0;
+        uint32_t condModelFileDataId = 0;
+
+        void Clear()
+        {
+            for (uint32_t& n : elements) n = 0;
+            missingRows = condModelCreatureModelDataId = condModelFileDataId = 0;
+            boneSets.clear();
+            itemGeoModifies.clear();
+        }
+    };
+
     struct StoreStatus
     {
         bool loaded = false; // every table decoded
@@ -46,6 +65,7 @@ namespace wxl_db2::appearance
         uint32_t textureSections = 0;
         uint32_t displayInfos = 0, modelData = 0, creatureGeosets = 0;
         uint32_t reqs = 0, reqChoices = 0, conversions = 0, displayOptions = 0;
+        uint32_t boneSets = 0, itemGeoModifies = 0, condModels = 0;
     };
 
     /// How the load went; the first call to any function here loads the tables.
@@ -55,6 +75,10 @@ namespace wxl_db2::appearance
     /// is cleared first; false when the tables pair the race and sex with no model.
     bool BuildForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
                            Recipe& out);
+
+    /// What the same character's choices name beside the recipe (WXL_AppearanceApi::ExtrasForCharacter). `out` is
+    /// cleared first; false when the tables pair the race and sex with no model.
+    bool ExtrasForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount, Extras& out);
 
     /// A creature from its CreatureDisplayInfo id; false when the entry or its model is absent.
     bool BuildForCreature(uint32_t creatureDisplayInfoId, Recipe& out);

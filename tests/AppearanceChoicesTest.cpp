@@ -149,5 +149,71 @@ int main()
         const std::vector<uint32_t> c = Resolve(9, s, 0, nullptr);
         Print(s ? "female, no bytes" : "male, no bytes (again)", 9, s, c);
     }
+
+    // What a look names beside its recipe (ExtrasForCharacter), when the set holds the races and the three tables
+    // (ChrCustomizationBoneSet, ChrCustItemGeoModify, ChrCustomizationCondModel).
+    {
+        app::Extras extras;
+        // A goblin: geosets and materials only, no bone set (the race has none).
+        const std::vector<uint32_t> goblin = Resolve(9, 0, 0, nullptr);
+        Check(app::ExtrasForCharacter(9, 0, goblin.data(), static_cast<uint32_t>(goblin.size()), extras), "a goblin's extras build");
+        Check(extras.elements[WXL_ELEMENT_GEOSET] > 0 && extras.elements[WXL_ELEMENT_MATERIAL] > 0 &&
+                  extras.elements[WXL_ELEMENT_BONE_SET] == 0 && extras.boneSets.empty() && !extras.condModelCreatureModelDataId,
+              "a goblin names geosets and materials, no bone set, no model");
+        Check(!app::ExtrasForCharacter(250, 0, goblin.data(), 1, extras), "no extras for a race of no ChrModel");
+
+        if (app::Status().boneSets && app::ChrModelForRace(3, 0))
+        {
+            // A dwarf man of no bytes: his first face's bone set, a file of dwarfmale_hd.m2 (FileDataID 878772).
+            const std::vector<uint32_t> dwarf = Resolve(3, 0, 0, nullptr);
+            Check(app::ExtrasForCharacter(3, 0, dwarf.data(), static_cast<uint32_t>(dwarf.size()), extras), "a dwarf's extras build");
+            std::printf("dwarf man, no bytes: %u bone set element(s), %zu named", extras.elements[WXL_ELEMENT_BONE_SET], extras.boneSets.size());
+            for (const WXL_BoneSet& b : extras.boneSets)
+                std::printf(" (file %u, model %u, choice %u)", b.boneFileDataId, b.modelFileDataId, b.choiceId);
+            std::printf("\n");
+            Check(extras.elements[WXL_ELEMENT_BONE_SET] == 1 && extras.boneSets.size() == 1 && extras.missingRows == 0,
+                  "a dwarf's face names one bone set");
+            Check(!extras.boneSets.empty() && extras.boneSets[0].modelFileDataId == 878772 && extras.boneSets[0].boneFileDataId &&
+                      Has(dwarf, extras.boneSets[0].choiceId),
+                  "of dwarfmale_hd.m2, by a choice of the look");
+        }
+        if (app::Status().boneSets && app::Status().condModels && app::ChrModelForRace(2, 0))
+        {
+            // An orc man: each face has a bone set for the hunched model and one for the upright one, by the Upright
+            // option's choice (438 Hunched, 439 Upright: the conditional model, CreatureModelData 10882).
+            std::vector<uint32_t> orc = Resolve(2, 0, 0, nullptr);
+            Check(Has(orc, 438) && !Has(orc, 439), "an orc of no bytes is hunched");
+            Check(app::ExtrasForCharacter(2, 0, orc.data(), static_cast<uint32_t>(orc.size()), extras), "an orc's extras build");
+            Check(extras.boneSets.size() == 1 && extras.boneSets[0].modelFileDataId == 917116 && !extras.condModelCreatureModelDataId,
+                  "hunched: one bone set, of orcmale_hd.m2, no other model");
+            const uint32_t hunchedFile = extras.boneSets.empty() ? 0 : extras.boneSets[0].boneFileDataId;
+            std::replace(orc.begin(), orc.end(), 438u, 439u);
+            Check(app::ExtrasForCharacter(2, 0, orc.data(), static_cast<uint32_t>(orc.size()), extras), "an upright orc's extras build");
+            Check(extras.boneSets.size() == 1 && extras.boneSets[0].modelFileDataId == 1968587 &&
+                      extras.boneSets[0].boneFileDataId != hunchedFile,
+                  "upright: the same face's other bone set, of orcmaleupright.m2");
+            Check(extras.elements[WXL_ELEMENT_COND_MODEL] == 1 && extras.condModelCreatureModelDataId == 10882,
+                  "upright: the conditional model 10882");
+            std::printf("upright orc: model data %u, file %u\n", extras.condModelCreatureModelDataId, extras.condModelFileDataId);
+        }
+        if (app::Status().itemGeoModifies && app::ChrModelForRace(5, 0))
+        {
+            // An undead man: Skin Type Bony (6527, the first) changes no item geoset; Mottled (6528) changes the
+            // cloak's (group 15) values 2 to 10 into 11 to 19.
+            std::vector<uint32_t> undead = Resolve(5, 0, 0, nullptr);
+            Check(Has(undead, 6527), "an undead of no bytes is bony");
+            Check(app::ExtrasForCharacter(5, 0, undead.data(), static_cast<uint32_t>(undead.size()), extras) &&
+                      extras.itemGeoModifies.empty(),
+                  "bony: no item geoset change");
+            std::replace(undead.begin(), undead.end(), 6527u, 6528u);
+            Check(app::ExtrasForCharacter(5, 0, undead.data(), static_cast<uint32_t>(undead.size()), extras) &&
+                      extras.itemGeoModifies.size() == 9 && extras.elements[WXL_ELEMENT_ITEM_GEO_MODIFY] == 9,
+                  "mottled: nine item geoset changes");
+            bool cloak = !extras.itemGeoModifies.empty();
+            for (const WXL_ItemGeoModify& change : extras.itemGeoModifies)
+                cloak = cloak && change.geosetType == 15 && change.replacement == change.original + 9;
+            Check(cloak, "each the cloak's value n shown as n + 9");
+        }
+    }
     return test::Result();
 }

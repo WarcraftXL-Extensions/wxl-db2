@@ -9,6 +9,8 @@
 
 #include "api/Services.hpp"
 
+#include <cstring>
+
 using namespace wxl;
 
 namespace wxl_db2
@@ -106,6 +108,27 @@ namespace wxl_db2
             return out ? appearance::ResolveExtraChoices(extraId, chrRaceId, sex, classId, out, capacity, outNamed) : 0;
         }
 
+        // The arrays published extras point at; they live until the thread's next ExtrasForCharacter.
+        thread_local appearance::Extras t_extras;
+
+        int __cdecl ExtrasForCharacter(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
+                                       WXL_LookExtras* out, uint32_t outSize)
+        {
+            if (!out || !outSize || !appearance::ExtrasForCharacter(chrRaceId, sex, choiceIds, choiceCount, t_extras)) return 0;
+            WXL_LookExtras filled{};
+            for (uint32_t kind = 0; kind < WXL_ELEMENT_KINDS; ++kind) filled.elements[kind] = t_extras.elements[kind];
+            filled.missingRows = t_extras.missingRows;
+            filled.boneSets = t_extras.boneSets.data();
+            filled.boneSetCount = static_cast<uint32_t>(t_extras.boneSets.size());
+            filled.itemGeoModifies = t_extras.itemGeoModifies.data();
+            filled.itemGeoModifyCount = static_cast<uint32_t>(t_extras.itemGeoModifies.size());
+            filled.condModelCreatureModelDataId = t_extras.condModelCreatureModelDataId;
+            filled.condModelFileDataId = t_extras.condModelFileDataId;
+            // No more than the caller's own struct holds (a caller built against a shorter one).
+            std::memcpy(out, &filled, outSize < sizeof(filled) ? outSize : sizeof(filled));
+            return 1;
+        }
+
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
             WXL_DB2_ENTRY(BuildForCharacter), WXL_DB2_ENTRY(BuildForCreature), WXL_DB2_ENTRY(ChrModelForRace),
@@ -113,7 +136,7 @@ namespace wxl_db2
             WXL_DB2_ENTRY(LayoutForModel), WXL_DB2_ENTRY(LayoutSize), WXL_DB2_ENTRY(SectionCount),
             WXL_DB2_ENTRY(SectionAt), WXL_DB2_ENTRY(OptionName), WXL_DB2_ENTRY(ChoiceName),
             WXL_DB2_ENTRY(ChrModelForCreatureModel), WXL_DB2_ENTRY(ResolveChoices), WXL_DB2_ENTRY(ResolveExtraChoices),
-            WXL_DB2_ENTRY(DisplayForChrModel),
+            WXL_DB2_ENTRY(DisplayForChrModel), WXL_DB2_ENTRY(ExtrasForCharacter),
         };
     }
 
