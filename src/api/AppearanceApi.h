@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 8
+#define WXL_APPEARANCE_API_VERSION 9
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -136,6 +136,26 @@ typedef struct WXL_ChrChoice
     uint32_t swatchColor;
 } WXL_ChrChoice;
 
+/// What became of a choice given for one character (WXL_GivenChoice::fate, ResolveGivenChoices).
+enum
+{
+    WXL_GIVEN_KEPT             = 0, ///< in the look as it is
+    WXL_GIVEN_UNKNOWN_CHOICE   = 1, ///< no ChrCustomizationChoice of that id in the set
+    WXL_GIVEN_OTHER_MODEL      = 2, ///< its option is not one of the race and sex's ChrModel
+    WXL_GIVEN_OPTION_MISMATCH  = 3, ///< the option given with it is not its own
+    WXL_GIVEN_DUPLICATE_OPTION = 4, ///< a later given choice names the same option (the last one wins)
+    WXL_GIVEN_NEEDS_CHOICE     = 5  ///< it needs a choice the look does not have (ChrCustomizationReqChoice)
+};
+
+/// A choice given for one character, and what the look makes of it.
+typedef struct WXL_GivenChoice
+{
+    uint32_t optionId;    ///< in: the choice's ChrCustomizationOption, or 0 for its own; out: its own when known
+    uint32_t choiceId;    ///< in
+    uint32_t fate;        ///< out: WXL_GIVEN_*
+    uint32_t shownChoice; ///< out: the choice its option has in the look (its own when kept; 0: no such option)
+} WXL_GivenChoice;
+
 typedef struct WXL_AppearanceApi
 {
     uint32_t structSize;
@@ -222,6 +242,20 @@ typedef struct WXL_AppearanceApi
     /// variation for.
     uint32_t(__cdecl* LegacyValues)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex,
                                     uint8_t* out, uint32_t capacity);
+
+    /// Version 9: one choice per option of a race and sex's ChrModel from choices given for one character (a
+    /// player's own list, as a server stores it), in option order, written to `out` (at most `capacity`), the count
+    /// returned (0 when no ChrModel: every given choice is then WXL_GIVEN_OTHER_MODEL). Each given choice's fate is
+    /// written back. A given choice is left out when the set does not hold it, when its option is not one of the
+    /// ChrModel's, when the option given with it is not its own, when a later one names the same option, or when it
+    /// needs choices the look does not have (ChrCustomizationReqChoice: one required choice at least of each option
+    /// the requirement's rows name). A given choice that is kept stands as it is: neither its class, its
+    /// requirement's kind, an achievement, a quest nor an item is asked (who may take a choice is not decided here),
+    /// and the class's own choice does not replace it. An option without a kept given choice is resolved as
+    /// ResolveChoices resolves it: the client's five appearance bytes (null for none), the class's choice, its
+    /// requirements, else its first allowed choice. With no given choice the result is ResolveChoices' own.
+    uint32_t(__cdecl* ResolveGivenChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                                           WXL_GivenChoice* given, uint32_t givenCount, uint32_t* out, uint32_t capacity);
 } WXL_AppearanceApi;
 
 #ifdef __cplusplus
