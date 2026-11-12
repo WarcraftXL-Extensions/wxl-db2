@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Declared tables read from the client: a loose file, the Patch-Z folder, then the archives.
+// Declared tables read from the client: a loose file, the Patch-Z folder, then the archives; the client's locale's file
+// first (table/TableLocale.hpp).
 
 #include "Db2Table.hpp"
 
 #include "decode/Fail.hpp"
 #include "io/ClientFile.hpp"
+#include "table/TableLocale.hpp"
 
 #include <algorithm>
 
@@ -40,6 +42,32 @@ namespace wxl_db2
 
             const std::string path = ArchivePath(definition.filename);
             std::vector<uint8_t> bytes;
+
+            // A retail file holds one locale's texts: the client's locale's file when the data holds one (the same rows,
+            // its texts in that language), else the plain file (enUS).
+            if (const std::string& name = locale::Current(); !name.empty())
+            {
+                const std::string localized = locale::LocalizedPath(path, name);
+                std::string why;
+                if (!ReadTableFile(localized, bytes))
+                    why = "no " + localized;
+                else if (locale::Accept(bytes.data(), bytes.size(), name, &why))
+                {
+                    if (m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, &why))
+                    {
+                        locale::Note(path, true, {});
+                        return true;
+                    }
+                    why = localized + ": " + why;
+                    // A refused file leaves the table unbound: bound again for the plain file.
+                    shapes.clear();
+                    if (!Bind(definition, shapes, error)) return false;
+                }
+                else
+                    why = localized + " refused: " + why;
+                locale::Note(path, false, why);
+            }
+
             if (!ReadTableFile(path, bytes)) return Fail(error, "DB2: unable to read " + path);
             if (m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, error)) return true;
             // A refused file is named with its reason.
