@@ -85,6 +85,13 @@ wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-
 wxl_add_unit_test(wxl-db2-harden-decode SOURCES tests/HardenDecodeTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 # The flat storage: dense and sorted indexes, extreme ids, copies, strings, narrow columns, against the old layout.
 wxl_add_unit_test(wxl-db2-flat-test SOURCES tests/FlatStorageTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
+# Sparse tables (records through an offset map, strings inline) built in memory: rows, inline strings, padding, copies,
+# sections under a key left out, inline ids, relationship maps in both orders; damaged files refused.
+wxl_add_unit_test(wxl-db2-sparse-test SOURCES tests/SparseTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
+# A real sparse table decoded and written out row by row for an independent reader, with its decode time and memory:
+# wxl-db2-sparse-corpus <file.db2> <string fields> [<rows.tsv>] [<loads>] (skipped without arguments).
+wxl_add_unit_test(wxl-db2-sparse-corpus SOURCES tests/SparseCorpus.cpp LINK wxl-db2-decode)
+set_tests_properties(wxl-db2-sparse-corpus PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
 # Real tables, old layout against flat: parity row for row and the bytes each holds (skipped without the files).
 wxl_add_unit_test(wxl-db2-footprint SOURCES tests/Db2Footprint.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 set_tests_properties(wxl-db2-footprint PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)

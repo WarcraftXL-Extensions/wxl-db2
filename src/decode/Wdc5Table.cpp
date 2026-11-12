@@ -10,6 +10,7 @@
 #include <cstring>
 #include <exception>
 #include <limits>
+#include <string_view>
 #include <unordered_map>
 
 namespace wxl_db2::wdc5
@@ -35,8 +36,27 @@ namespace wxl_db2::wdc5
                 return Fail(error, "WDC5: physical field count does not match the compiled schema");
             if (header.sectionCount == 0 && header.recordCount != 0)
                 return Fail(error, "WDC5: records exist but the section table is empty");
-            if ((header.flags & kFlagSparse) != 0)
-                return Fail(error, "WDC5: sparse tables are not supported by this compatibility layer");
+            return true;
+        }
+
+        constexpr uint32_t kOffsetMapEntryBytes = 6; // uint32 offset, uint16 size
+        constexpr uint32_t kCopyEntryBytes = 8;      // destination id, source id
+
+        /// A sparse section (wowdev DB2.md, WDC5 section: variable records, then id list, copy table, offset map,
+        /// relationship map and the offset map's id list) lies in the file: its records between its offset and
+        /// offset_records_end, its blocks after them, one offset map entry and one id per record, no string block (its
+        /// strings are inline). The 7 sparse tables of 12.1.7 end each section exactly where the next begins.
+        bool CheckSparseSection(const SectionHeader& section, size_t size, std::string* error)
+        {
+            if (section.stringTableSize != 0) return Fail(error, "WDC5: a sparse section has a string block");
+            if (section.offsetRecordsEnd < section.fileOffset || section.offsetRecordsEnd > size)
+                return Fail(error, "WDC5: a sparse section's records end outside the file");
+            if (section.offsetMapIdCount != section.recordCount)
+                return Fail(error, "WDC5: a sparse section's offset map does not list one entry a record");
+            const uint64_t blocks = uint64_t{section.idListSize} + uint64_t{section.copyTableCount} * kCopyEntryBytes +
+                                    uint64_t{section.offsetMapIdCount} * (kOffsetMapEntryBytes + kIdBytes) +
+                                    section.relationshipDataSize;
+            if (blocks > size - section.offsetRecordsEnd) return Fail(error, "WDC5: truncated sparse section");
             return true;
         }
 
@@ -48,9 +68,19 @@ namespace wxl_db2::wdc5
         bool CheckSections(const Header& header, const Metadata& meta, size_t size, uint64_t& strings, std::string* error)
         {
             uint64_t records = 0, recordBytes = 0, idBytes = 0;
+            const bool sparse = (header.flags & kFlagSparse) != 0;
             for (const SectionHeader& section : meta.sections)
             {
                 if (section.fileOffset > size) return Fail(error, "WDC5: section offset is outside the file");
+                if (sparse)
+                {
+                    // The offset map entries (6 bytes each, in the file) back the record count.
+                    if (!CheckSparseSection(section, size, error)) return false;
+                    recordBytes += section.offsetRecordsEnd - section.fileOffset;
+                    idBytes += section.idListSize;
+                    records += section.recordCount;
+                    continue;
+                }
                 const uint64_t room = size - section.fileOffset;
                 const uint64_t bytes = uint64_t{section.recordCount} * header.recordSize;
                 if (bytes > (std::numeric_limits<size_t>::max)()) return Fail(error, "WDC5: record byte count overflow");
@@ -74,6 +104,17 @@ namespace wxl_db2::wdc5
         }
 
         using CopyList = std::vector<std::pair<uint32_t, uint32_t>>; // destination id, source id
+
+        bool ReadCopies(ByteCursor& cursor, uint32_t count, CopyList& copies, std::string* error)
+        {
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                uint32_t destination = 0, source = 0;
+                if (!cursor.Read(destination) || !cursor.Read(source)) return Fail(error, "WDC5: truncated copy table");
+                if (destination != source) copies.emplace_back(destination, source);
+            }
+            return true;
+        }
 
         /// One section's blocks, read in file order.
         struct SectionData
@@ -121,17 +162,64 @@ namespace wxl_db2::wdc5
             if (!out.ids.empty() && out.ids.size() != section.recordCount)
                 return Fail(error, "WDC5: id-list length does not match section records");
 
-            for (uint32_t i = 0; i < section.copyTableCount; ++i)
-            {
-                uint32_t destination = 0, source = 0;
-                if (!cursor.Read(destination) || !cursor.Read(source)) return Fail(error, "WDC5: truncated copy table");
-                if (destination != source) copies.emplace_back(destination, source);
-            }
+            if (!ReadCopies(cursor, section.copyTableCount, copies, error)) return false;
 
             if (section.offsetMapIdCount != 0)
                 return Fail(error, "WDC5: unexpected offset map in a non-sparse retail table");
             return !section.relationshipDataSize ||
                    ReadRelationships(cursor, section.relationshipDataSize, out, error);
+        }
+
+        /// One record of a sparse section: where it starts in the file and its bytes, 0 when the id has no record.
+        struct SparseEntry
+        {
+            uint32_t offset = 0;
+            uint16_t size = 0;
+        };
+
+        /// A sparse section's blocks after its records, in file order (wowdev DB2.md, WDC3 to WDC5 section): the id
+        /// list, the copy table, the offset map, then the relationship map and the offset map's id list, those two the
+        /// other way round under flag 0x02 (wowdev DB2.md, WDC4; 12.1.7's CollectableSource*Sparse). The ids are the id
+        /// list's, else the offset map's; both, they must agree (they do in the 7 sparse tables of 12.1.7).
+        bool ReadSparseSection(ByteCursor& cursor, const Header& header, const SectionHeader& section, SectionData& out,
+                               std::vector<SparseEntry>& entries, CopyList& copies, std::string* error)
+        {
+            if (!cursor.Seek(section.offsetRecordsEnd)) return Fail(error, "WDC5: a sparse section's records end outside the file");
+            if (section.idListSize % kIdBytes != 0 || !cursor.ReadArray(out.ids, section.idListSize / kIdBytes))
+                return Fail(error, "WDC5: truncated id list");
+            if (!out.ids.empty() && out.ids.size() != section.recordCount)
+                return Fail(error, "WDC5: id-list length does not match section records");
+            if (!ReadCopies(cursor, section.copyTableCount, copies, error)) return false;
+
+            entries.resize(section.offsetMapIdCount);
+            for (SparseEntry& entry : entries)
+                if (!cursor.Read(entry.offset) || !cursor.Read(entry.size)) return Fail(error, "WDC5: truncated offset map");
+
+            std::vector<uint32_t> mapIds;
+            const bool idsFirst = (header.flags & kFlagSecondaryKey) != 0;
+            if (idsFirst && !cursor.ReadArray(mapIds, section.offsetMapIdCount))
+                return Fail(error, "WDC5: truncated offset map ids");
+            if (section.relationshipDataSize && !ReadRelationships(cursor, section.relationshipDataSize, out, error))
+                return false;
+            if (!idsFirst && !cursor.ReadArray(mapIds, section.offsetMapIdCount))
+                return Fail(error, "WDC5: truncated offset map ids");
+
+            if (out.ids.empty()) out.ids = std::move(mapIds);
+            else if (out.ids != mapIds) return Fail(error, "WDC5: a sparse section's id list and offset map ids differ");
+            return true;
+        }
+
+        /// The bytes of each element of a sparse field: an integer's width from the field structure ((32 - bits) / 8,
+        /// as TrinityCore's DB2FileLoaderSparseImpl::GetFieldSize); a string runs up to its NUL instead.
+        bool SparseWidth(const FieldMeta& field, const ColumnMeta& column, size_t index, uint32_t& bytes, std::string* error)
+        {
+            if (static_cast<Compression>(column.compression) != Compression::None)
+                return Fail(error, "WDC5: sparse field " + std::to_string(index) + " is compressed");
+            const int32_t width = 32 - field.bits;
+            if (width <= 0 || width > 32 || width % 8 != 0)
+                return Fail(error, "WDC5: sparse field " + std::to_string(index) + " is " + std::to_string(width) + " bits wide");
+            bytes = static_cast<uint32_t>(width) / 8;
+            return true;
         }
     }
 
@@ -188,6 +276,11 @@ namespace wxl_db2::wdc5
         // The header's count is now the sections', which the file's bytes back.
         if (uint64_t{header.recordCount} * columns > (std::numeric_limits<size_t>::max)() / sizeof(uint32_t))
             return Fail(error, "WDC5: more values than memory can hold");
+        if ((header.flags & kFlagSparse) != 0)
+        {
+            CopyList copies;
+            return DecodeSparse(cursor, header, meta, shapes, copies, error);
+        }
         m_rows.reserve(header.recordCount);
         m_strings.reserve(static_cast<size_t>(stringBytes) + 1);
         std::vector<uint32_t> wide; // every record's values at 4 bytes: packed narrower once all are known
@@ -244,6 +337,130 @@ namespace wxl_db2::wdc5
         return true;
     }
 
+    // A sparse table's records one by one through each section's offset map. Each field from the one before, element
+    // by element (TrinityCore DB2FileLoaderSparseImpl::CalculateAndStoreFieldOffsets): an integer its bytes, a string
+    // up to and with its NUL. A record ends padded to 4 bytes: in the 7 sparse tables of 12.1.7, every record's size is
+    // its fields' bytes rounded up to 4, zero bytes after them. Fewer than 4 bytes may be left, no more (a string field
+    // left undeclared reads as 4 bytes and leaves the rest of its text). Sections under an encryption key are left out,
+    // their rows and copies absent (TrinityCore IsKnownTactId: no key is known here; their records are zero in 12.1.7).
+    bool Table::DecodeSparse(ByteCursor& cursor, const Header& header, const Metadata& meta,
+                             const std::vector<FieldShape>& shapes, CopyList& copies, std::string* error)
+    {
+        constexpr uint32_t kPadding = 4;
+        m_sparse = true;
+        const bool inlineId = (header.flags & kFlagNonInlineId) == 0;
+        const bool keyedById = (header.flags & kFlagSecondaryKey) != 0;
+        const size_t columns = m_fieldOffsets.back();
+
+        // Each field's element width, and its declared elements against the file's fixed layout: there a string counts
+        // as a 32-bit field, and a field ends where the next begins (the last one inside record_size).
+        std::vector<uint32_t> widths(header.fieldCount);
+        for (size_t f = 0; f < header.fieldCount; ++f)
+        {
+            if (!SparseWidth(meta.fields[f], meta.columns[f], f, widths[f], error)) return false;
+            if (shapes[f].string && widths[f] != kStringBytes)
+                return Fail(error, "WDC5: sparse field " + std::to_string(f) + " is declared a string but is not 32 bits wide");
+            const uint64_t fixed = uint64_t{m_fieldOffsets[f + 1] - m_fieldOffsets[f]} * widths[f];
+            const uint32_t begin = meta.fields[f].offset;
+            const uint32_t end = f + 1 < header.fieldCount ? meta.fields[f + 1].offset : header.recordSize;
+            if (end < begin || (f + 1 < header.fieldCount ? fixed != end - begin : fixed > end - begin))
+                return Fail(error, "WDC5: sparse field " + std::to_string(f) + "'s declared elements do not match the file");
+            m_stringOffsets[f] = shapes[f].string ? 0 : kNotString;
+        }
+        if (inlineId && (header.idIndex >= header.fieldCount || shapes[header.idIndex].string))
+            return Fail(error, "WDC5: a sparse table's id field is missing or a string");
+
+        uint64_t recordBytes = 0;
+        for (const SectionHeader& section : meta.sections)
+            if (section.tactKeyLookup == 0) recordBytes += section.offsetRecordsEnd - section.fileOffset;
+        m_rows.reserve(header.recordCount);
+        m_strings.reserve(static_cast<size_t>(recordBytes) + 1);
+        m_strings.push_back('\0'); // "" at 0
+        std::unordered_map<std::string_view, uint32_t> interned; // views into the file, each distinct string once
+        std::vector<uint32_t> wide;
+        wide.reserve(static_cast<size_t>(header.recordCount) * columns);
+
+        const uint8_t* file = cursor.Data();
+        std::vector<SparseEntry> entries;
+        for (const SectionHeader& section : meta.sections)
+        {
+            if (section.tactKeyLookup != 0)
+            {
+                ++m_skippedSections;
+                continue;
+            }
+            SectionData data;
+            if (!ReadSparseSection(cursor, header, section, data, entries, copies, error)) return false;
+            if (!inlineId && data.ids.size() != entries.size()) return Fail(error, "WDC5: non-inline ID table has no id list");
+
+            for (uint32_t i = 0; i < entries.size(); ++i)
+            {
+                const SparseEntry entry = entries[i];
+                if (entry.size == 0) continue; // an id without a record
+                if (entry.offset < section.fileOffset || entry.offset > section.offsetRecordsEnd ||
+                    entry.size > section.offsetRecordsEnd - entry.offset)
+                    return Fail(error, "WDC5: a sparse record lies outside its section");
+                const uint8_t* at = file + entry.offset;
+                const uint8_t* const end = at + entry.size;
+
+                Row row;
+                row.record = static_cast<uint32_t>(m_rows.size());
+                const size_t base = wide.size();
+                wide.resize(base + columns);
+                if (!inlineId) row.id = data.ids[i];
+                for (size_t field = 0; field < header.fieldCount; ++field)
+                {
+                    uint32_t* values = wide.data() + base + m_fieldOffsets[field];
+                    const size_t elements = m_fieldOffsets[field + 1] - m_fieldOffsets[field];
+                    for (size_t element = 0; element < elements; ++element)
+                    {
+                        if (shapes[field].string)
+                        {
+                            const void* nul = std::memchr(at, 0, static_cast<size_t>(end - at));
+                            if (!nul)
+                                return Fail(error, "WDC5: a sparse record's string runs past its end (field " +
+                                                       std::to_string(field) + ")");
+                            const std::string_view text(reinterpret_cast<const char*>(at),
+                                                        static_cast<size_t>(static_cast<const uint8_t*>(nul) - at));
+                            at = static_cast<const uint8_t*>(nul) + 1;
+                            if (text.empty()) continue; // values[element] stays 0: ""
+                            const auto [it, added] = interned.try_emplace(text, static_cast<uint32_t>(m_strings.size()));
+                            if (added)
+                            {
+                                m_strings.insert(m_strings.end(), text.begin(), text.end());
+                                m_strings.push_back('\0');
+                            }
+                            values[element] = it->second;
+                            continue;
+                        }
+                        if (static_cast<size_t>(end - at) < widths[field])
+                            return Fail(error, "WDC5: a sparse record is shorter than its fields (field " +
+                                                   std::to_string(field) + ")");
+                        uint32_t value = 0;
+                        std::memcpy(&value, at, widths[field]); // little-endian: the low bytes
+                        at += widths[field];
+                        values[element] = value;
+                    }
+                    if (inlineId && field == header.idIndex) row.id = elements == 0 ? 0 : values[0];
+                }
+                if (static_cast<size_t>(end - at) >= kPadding)
+                    return Fail(error, "WDC5: a sparse record is longer than its fields (a string field not declared?)");
+
+                const auto parent = data.parentByKey.find(keyedById ? row.id : i);
+                if (parent != data.parentByKey.end()) row.parentId = parent->second;
+                m_rows.push_back(row);
+            }
+        }
+
+        m_recordCount = static_cast<uint32_t>(m_rows.size());
+        m_recordBytes = 0;
+        m_strings.shrink_to_fit();
+        Pack(wide);
+        AppendCopies(copies);
+        BuildIndex();
+        return true;
+    }
+
     bool Table::DiscoverShapes(const void* bytes, size_t size, std::vector<FieldShape>& shapes, std::string* error)
     {
         shapes.clear();
@@ -259,6 +476,17 @@ namespace wxl_db2::wdc5
             const auto kind = static_cast<Compression>(meta.columns[i].compression);
             const int32_t width = 32 - meta.fields[i].bits;
             if (kind == Compression::PalletArray) elements = meta.columns[i].value3;
+            else if (kind == Compression::None && width > 0 && (header.flags & kFlagSparse) != 0 && i + 1 == header.fieldCount)
+            {
+                // A sparse table's last field: as many elements as fill record_size once rounded up to 4 bytes. Right for
+                // the 4 sparse tables of 12.1.7 without strings (record_size is their fixed layout rounded up to 4:
+                // ConversationLine 23 -> 24, CollectableSourceQuestSparse's 3-float position); wrong for the 3 with
+                // strings, whose record_size is no layout's (Spell.db2: 48 for 12 bytes), and which need their
+                // declaration anyway.
+                const uint32_t begin = meta.fields[i].offset, bytes = static_cast<uint32_t>(width) / 8;
+                elements = 1;
+                while (bytes && ((begin + elements * bytes + 3u) & ~3u) < header.recordSize) ++elements;
+            }
             else if (kind == Compression::None && width > 0)
             {
                 const uint32_t begin = meta.fields[i].offset;
@@ -440,6 +668,11 @@ namespace wxl_db2::wdc5
     {
         if (field >= m_stringOffsets.size() || m_stringOffsets[field] == kNotString || element >= ElementCount(field))
             return nullptr;
+        if (m_sparse) // the value is the string's place in the blob
+        {
+            const uint32_t at = Value(row, field, element);
+            return at < m_strings.size() ? m_strings.data() + at : nullptr;
+        }
         const uint32_t distance = Value(row, field, element);
         if (distance == 0) return "";
         const uint64_t position = static_cast<uint64_t>(row.record) * m_recordSize + m_stringOffsets[field] +

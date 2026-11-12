@@ -143,7 +143,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | | |
 |---|---|
 | Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
-| Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables; sparse WDC5 tables are refused) |
+| Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables, sparse ones included: records reached through an offset map, strings inline, read with their string fields declared; their sections under an encryption key are left out) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
 | Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed |
 | Permissions | `low_level` (the replaced functions) |
@@ -151,7 +151,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 
 | Service | Version | Header | What it answers |
 |---|---|---|---|
-| `wxl.db2` | 1 | [Db2Api.h](src/api/Db2Api.h) | Load a WDC5 table from a declaration (fields, relations) and read its rows by field name |
+| `wxl.db2` | 2 | [Db2Api.h](src/api/Db2Api.h) | Load a WDC5 table from a declaration (fields, relations) and read its rows by field name; version 2, `LoadWithKinds`: each field declared a value or a string, which a sparse table (`Spell.db2`, `ItemSparse.db2`: strings inline) needs to be read |
 | `wxl.fdid` | 3 | [FdidApi.h](src/api/FdidApi.h) | FileDataID to the path the client opens (the TextureFilePath / ModelFilePath tables), with a fallback name; MaterialResourcesID to a texture path (TextureFileData) |
 | `wxl.light` | 4 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame; one set at a time of day; the ZoneLight polygons of a place; the rows of Light, LightParams and LightSkybox as the tables hold them (version 4), for the extension that gives them to the client's own tables |
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
@@ -279,6 +279,12 @@ The tests, declared in the root `CMakeLists.txt`:
   as `Wow.exe` loads it, nothing is asked of its allocator that it could not give, nothing is thrown;
 - `wxl-db2-flat-test` checks the flat storage on tables built in memory (dense and sorted indexes, ids at 0, 1, 2^31
   and 2^32-1, duplicate ids, copy tables, strings, column widths) against the previous layout;
+- `wxl-db2-sparse-test` decodes sparse tables built in memory (inline strings, integers of 1, 2 and 4 bytes, arrays,
+  the padding of each record to 4 bytes, copies, ids without a record, a section under a key left out, inline ids,
+  relationship maps keyed by index and by row id) and refuses damaged ones with their reason (a string field left
+  undeclared, a record outside its section or shorter than its fields, a string without its NUL, every shorter file);
+- `wxl-db2-sparse-corpus <file.db2> <shapes> [<rows.tsv>] [<loads>]` decodes one real sparse table, writes its rows for
+  another reader and prints its decode time and memory (skipped without arguments);
 - `wxl-db2-footprint` is the parity check and the byte count on real tables (above);
 - `wxl-db2-liquid-stock` runs the liquid tables' loads beside the stock `Wow.exe`'s own (`WXL_WOW_EXE`):
   the client's `.dbc` files give the same tables byte for byte, made-up `.db2` files fill every field,

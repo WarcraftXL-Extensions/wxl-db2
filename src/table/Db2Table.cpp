@@ -44,7 +44,7 @@ namespace wxl_db2
             const Field& field = definition.fields[i];
             if (field.name.empty() || !m_fields.emplace(std::string(field.name), i).second)
                 return Fail(error, "DB2: " + std::string(definition.name) + " has an empty or duplicate field name");
-            shapes.push_back({Elements(field)});
+            shapes.push_back({Elements(field), field.string});
         }
 
         for (const Relation& relation : definition.relations)
