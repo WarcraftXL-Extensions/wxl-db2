@@ -66,6 +66,14 @@ other extensions' questions are answered from the rest.
   kept the ids, and most shared ids hold the same content), and a retail kit's model attaches replace the client's
   rows of that kit; every other row stays as the client loads it. An effect name the client already holds keeps the
   client's name (the client finds some by name, `HARDCODED Mount Poof`).
+- **Weapon enchantment visuals.** When your data holds the retail `ItemVisuals` and `SpellItemEnchantment` tables,
+  their visuals become the client's own `ItemVisuals` rows, each naming one `ItemVisualEffects` row per retail model
+  (rows wxl-db2 makes, ids after the client's own, the model's path from the name tables), so an enchantment shown on
+  a weapon draws the retail glow with the client's own code. The retail row wins: a retail visual **replaces** the
+  client's row of its id; an enchantment the client holds takes the retail visual and keeps the rest of its row (what
+  a server's enchantment does, its name); an enchantment only retail holds is added with its name and visual alone (a
+  visual a server can show, never an enchantment it applies). A visual whose models hold more particle and ribbon
+  emitters than `ItemVisualMaxEmitters` is left out (see *Weapon enchantment visuals: what a retail visual becomes*).
 - **Asset numbers to file names.** Newer content names its textures, models and sounds by number; wxl-db2
   turns that number into the file's path from small tables in your data, no `listfile.csv` needed
   (see *Where the names come from*). One lookup serves every extension.
@@ -79,7 +87,8 @@ other extensions' questions are answered from the rest.
 - **Any other table.** An extension can describe a table of its own and read its rows by field name.
 
 Nothing is converted or written to disk: the tables are read from the client's files, the liquid,
-ground effect, sound, display, emote and spell visual tables at start, the others when first needed.
+ground effect, sound, display, emote, spell visual and weapon enchantment visual tables at start, the others when
+first needed.
 
 ## ðŸ“¦ Install
 
@@ -107,6 +116,8 @@ World of Warcraft\
 | `NativeTables` | on | The liquid types and materials, ground effects and their doodads, the sound tables and the sound kits, the creature and game object displays and the emotes `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables and sounds, untouched. |
 
 | `RetailSpellVisuals` | on | With `NativeTables`: the retail spell visuals your data holds made into the client's `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and `SpellVisualEffectName` rows, each replacing the client's row of its id. Off: the client's own spell visuals. |
+| `RetailItemVisuals` | on | With `NativeTables`: the retail weapon enchantment visuals your data holds (`ItemVisuals`, `SpellItemEnchantment`) made into the client's `ItemVisualEffects`, `ItemVisuals` and `SpellItemEnchantment` rows, the retail row winning. Off: the client's own weapon enchantment visuals. |
+| `ItemVisualMaxEmitters` | 15 | With `RetailItemVisuals`: the most particle and ribbon emitters a retail visual may hold over its five weapon attachments (the models' headers, read once at start); a heavier visual is left out and the client's row of its id stays. 0: no limit. |
 | `RetailRaces` | on | With `NativeTables`: the races your data's `chrraces.db2` holds and the client's `ChrRaces` lacks, added as 3.3.5 rows, each a race no player takes. Off: the client's own races; an NPC of another race is then drawn without its extra row. |
 | `RetailRacesPast32` | on | With `RetailRaces`: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask (`PlayableRaceBit` 0 to 31). Off: no race past 32. |
 | `RetailRaceClasses` | on | With `RetailRaces`: the classes your data's `charbaseinfo.db2` gives the races `ChrRaces` holds and the client's `CharBaseInfo` has no row for, less the classes `ChrClasses` lacks. Off: the client's own `CharBaseInfo`. |
@@ -163,7 +174,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
 | Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables, sparse ones included: records reached through an offset map, strings inline, read with their string fields declared; their sections under an encryption key are left out) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
-| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed |
+| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed, the weapon enchantment visual table loads replaced (`ItemVisualEffects`, `ItemVisuals`, `SpellItemEnchantment`) |
 | Permissions | `low_level` (the replaced functions) |
 | Load stage | `engine` (the default) |
 
@@ -346,6 +357,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason after the file's path (`DBFilesClient\<name>.db2: WDC5: truncated record block`, `layout hash does not match`, `the header states N records, its sections M`); for a table the client loads, the warning `<Table>: <file> left to the client's own table: <why>` (`a section's records lie outside the file`, `its ids A to B span more than an index by id may hold (16777216)`, `not enough memory to decode it`): the client's own rows stay. `db2: <entry> stopped an exception` is memory running out past those checks |
 | A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
 | A retail spell visual does not show | the `spell visuals:` line: how many visuals, kits, model attaches and effect names were made and what was not carried (or `no retail tables` and why); each table's line (`SpellVisual: N retail rows, M rows of the client's file replaced, K left out with them, J kept`); `spell visuals: SpellVisualsInitialize listed the model attaches of N of the M retail kits ... the tables were ready` once the client built its lists. A model path `fdid\<number>.m2` is one no `ModelFilePath.db2` names |
+| A retail enchantment glow does not show on a weapon | the `item visuals:` line: how many visuals and effect models were made (their `ItemVisualEffects` ids), the emitters a visual holds (median, most, the limit), what was left out (kits only, over the limit, no model that loads, model slots no name table names or whose file the archives lack); `item visuals: SpellItemEnchantment: ...` (the ids of the client's that took the retail visual, the ids added); each table's line (`ItemVisuals: N retail rows, M rows of the client's file replaced ...`). The client draws no enchantment visual on a weapon whose display has a visual of its own (`ItemDisplayInfo` column 23), on a weapon model without attachments 0..4, nor on a ranged weapon |
 | A retail race's NPC has no look, or a race is missing | the `races:` line: the races added to `ChrRaces` with their displays, those past 32 added by their `PlayableRaceBit`, those never added and why; then `race classes:` for `CharBaseInfo`: the rows added by race, the classes left out because `ChrClasses` lacks them. An added race is never listed on the creation screen: wxl-db2 flags it as a race no player takes |
 | A retail text stays in English | the `texts:` lines: `texts: locale frFR, from the CVar locale "frFR" (the archives' locale); GetLocale() gives ...` once, then per table `texts: DBFilesClient\<name>.db2 read in frFR`, or `in enUS (no DBFilesClient\frFR\<name>.db2)` when your data has no translated copy, or `... refused: header locale 0x1, frFR is 0x4` for a copy of the wrong language. `LocalizedTables = false` reads the plain files only |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
@@ -395,6 +407,25 @@ reaches is not made. Each line of the client's `SpellVisualRec` / `SpellVisualKi
 
 The four tables load in `StaticDBLoadAll` (`ClientDBInitialize`), before `SpellVisualsInitialize` builds the model
 attach list of each kit (`WowClientInit` 0x004042A7): the line after it says how many retail kits it listed.
+
+### Weapon enchantment visuals: what a retail visual becomes
+
+The client 3.3.5 draws a weapon's enchantment as `SpellItemEnchantment.m_itemVisual` -> `ItemVisuals.m_slot[0..4]` ->
+`ItemVisualEffects.m_model`, a model path attached to the weapon's attachment 0..4
+(`CCharacterComponent::ComponentUtilAddItemVisual` 0x004EA8F0; the visual is the first non-zero of the slot's two
+enchantments, `VisibleItem_C::GetItemEnchantmentVisualID` 0x00759050). Retail names the models directly:
+
+| Client field | From | Note |
+|---|---|---|
+| `ItemVisuals.m_slot[i]` | `ItemVisuals.ModelFileID[i]` (12.1.7 layout 4D7EF22C) | the `ItemVisualEffects` row made for that model; 0 for none, for a model no name table names or whose file the archives lack |
+| `ItemVisualEffects.m_model` | the model's path (the name tables) | one row per model, ids after the client's own (its file's largest id + 1), in FileDataID order |
+| `SpellItemEnchantment.m_itemVisual` | `ItemVisual` (layout 952B72B2) | for an id the client holds, only this field changes |
+| `SpellItemEnchantment.m_name` | `Name_lang` | an id only retail holds; its other fields are 0 (effects, charges, condition, skill, level: retail values mean other things) |
+| not carried | `ItemVisualsXEffect`, `SpellVisualKitId1/2` | per-subclass rows, kits and scales the client has no field for; a visual made of kits only draws nothing and is left out |
+
+The three tables load in `StaticDBLoadAll` (`ClientDBInitialize`): `ItemVisualEffects`, then `ItemVisuals`, then
+`SpellItemEnchantment`. The models are read once, at that load, for their emitter count (M2 header, version 264 and
+later: ribbon emitters at 0x120, particle emitters at 0x128).
 
 ## ðŸ“„ License
 

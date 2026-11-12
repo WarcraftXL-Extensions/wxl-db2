@@ -49,4 +49,12 @@ namespace wxl_db2::native
                                                                      int32_t line);
     void __fastcall WowClientDB_Common_SpellVisualKitModelAttachRec_Load(gen::WowClientDB_Base* self, void* edx,
                                                                          const char* file, int32_t line);
+
+    // The weapon enchantment visual tables (native/ItemVisualTableLoads.cpp): `self` is the table's WowClientDB<T>.
+    void __fastcall WowClientDB_Common_ItemVisualEffectsRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                int32_t line);
+    void __fastcall WowClientDB_Common_ItemVisualsRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                          int32_t line);
+    void __fastcall WowClientDB_Common_SpellItemEnchantmentRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                                   int32_t line);
 }
