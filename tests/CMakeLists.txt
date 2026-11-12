@@ -150,3 +150,12 @@ set_tests_properties(wxl-db2-table-digest PROPERTIES LABELS corpus
 wxl_add_unit_test(wxl-db2-item-visual SOURCES ItemVisualTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-tables)
 set_tests_properties(wxl-db2-item-visual PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_ITEM_VISUAL_DIR=$ENV{WXL_ITEM_VISUAL_DIR}")
+
+# The weapon enchantment visual tables beside Wow.exe's own loads (WXL_ITEM_VISUAL_DBC: the client's .dbc files;
+# WXL_ITEM_VISUAL_DIR: a dbfilesclient folder with itemvisuals.db2, spellitemenchantment.db2 and modelfilepath.db2;
+# WXL_ITEM_VISUAL_MODELS: the models by path): the .dbc alone as Wow.exe loads it, then the retail rows winning;
+# skipped without them.
+wxl_add_stock_test(wxl-db2-item-visual-stock SOURCES ItemVisualStockTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-item-visual-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-item-visual-stock PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_ITEM_VISUAL_DBC=$ENV{WXL_ITEM_VISUAL_DBC};WXL_ITEM_VISUAL_DIR=$ENV{WXL_ITEM_VISUAL_DIR};WXL_ITEM_VISUAL_MODELS=$ENV{WXL_ITEM_VISUAL_MODELS}")
