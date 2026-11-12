@@ -13,6 +13,8 @@
 
 #include "LiquidFixture.hpp"
 #include "tables/DisplayTables.hpp"
+#include "table/Db2Table.hpp"
+#include "tables/RaceClassTables.hpp"
 #include "tables/RaceRecords.hpp"
 #include "tables/RaceTables.hpp"
 #include "native/Natives.hpp"
@@ -136,6 +138,97 @@ namespace
                     s.name, r.stockRows, wow->db.m_numRecords, r.addedRows, r.shadowedRows, r.unnamed, r.why[0] ? "; " : "", r.why);
     }
 
+    /// The ids past 32 of a chrraces.db2 and their PlayableRaceBit, by the declared table (the file's own layout).
+    void PastRaces(const std::vector<uint8_t>& bytes, std::vector<int32_t>& ids, std::vector<int32_t>& bits)
+    {
+        static constexpr wxl_db2::Field kFields[] = {
+            { "ClientPrefix" }, { "ClientFileString" }, { "Name_lang" }, { "Name_female_lang" },
+            { "Name_lowercase_lang" }, { "Name_female_lowercase_lang" }, { "Lore_name_lang" },
+            { "Lore_name_female_lang" }, { "Lore_name_lower_lang" }, { "Lore_name_lower_female_lang" },
+            { "LoreDescription_lang" }, { "Short_name_lang" }, { "Short_name_female_lang" }, { "Short_name_lower_lang" },
+            { "Short_name_lower_female_lang" }, { "Flags" }, { "FactionID" }, { "CinematicSequenceID" },
+            { "ResSicknessSpellID" }, { "SplashSoundID" }, { "CreateScreenFileDataID" }, { "SelectScreenFileDataID" },
+            { "LowResScreenFileDataID" }, { "AlteredFormStartVisualKitID", 3 }, { "AlteredFormFinishVisualKitID", 3 },
+            { "HeritageArmorAchievementID" }, { "StartingLevel" }, { "UiDisplayOrder" }, { "PlayableRaceBit" },
+            { "TransmogrifyDisabledSlotMask" }, { "AlteredFormCustomizeOffsetFallback", 3 },
+            { "AlteredFormCustomizeRotationFallback" }, { "Field_9_1_0_38312_030", 3 }, { "Field_9_1_0_38312_031", 3 },
+            { "BaseLanguage" }, { "CreatureType" }, { "Alliance" }, { "Race_related" }, { "UnalteredVisualRaceID" },
+            { "DefaultClassID" }, { "NeutralRaceID" }, { "MaleModelFallbackRaceID" }, { "MaleModelFallbackSex" },
+            { "FemaleModelFallbackRaceID" }, { "FemaleModelFallbackSex" }, { "MaleTextureFallbackRaceID" },
+            { "MaleTextureFallbackSex" }, { "FemaleTextureFallbackRaceID" }, { "FemaleTextureFallbackSex" },
+            { "HelmetAnimScalingRaceID" }, { "UnalteredVisualCustomizationRaceID" },
+        };
+        static constexpr wxl_db2::Definition kDefinition{"chrraces", "DBFilesClient\\chrraces.db2", 0x4F44C796u, kFields};
+        wxl_db2::Table table;
+        if (!table.LoadBytes(kDefinition, bytes.data(), bytes.size()))
+            return;
+        for (const wxl_db2::wdc5::Row& row : table.Rows())
+            if (row.id > uint32_t(tables::kLastRace))
+            {
+                ids.push_back(int32_t(row.id));
+                bits.push_back(int32_t(table.Value(row, "PlayableRaceBit")));
+            }
+    }
+
+    /// CharBaseInfo joined beside `races` (ChrRaces with its retail races).
+    void RaceClasses(T<ChrRacesRec>& races)
+    {
+        using Base = T<EmotesRec>;
+        auto wow = std::make_unique<Base>(0x00659B80), joined = std::make_unique<Base>(0x00659B80);
+        auto classes = std::make_unique<Base>(wxl::offsets::WowClientDB_ChrClassesRec::LoadRecords);
+        const auto load = [](uintptr_t at, void* db) {
+            reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(at)(db, nullptr, "test", 1);
+        };
+        load(0x00639840, &wow->db);
+        load(0x00639840, &joined->db);
+        load(0x0063A8A0, &classes->db);
+        Check(wow->db.m_numRecords > 0 && classes->db.m_numRecords > 0, "CharBaseInfo and ChrClasses load as Wow.exe loads them");
+
+        tables::JoinRaceClassTable(&joined->db, &races.db, &classes->db, "test", 1);
+        const tables::RaceClassJoin& j = tables::RaceClassJoinResult();
+        const auto* before = reinterpret_cast<const tables::CharBaseInfoRec*>(wow->db.m_records);
+        const auto* after = reinterpret_cast<const tables::CharBaseInfoRec*>(joined->db.m_records);
+        bool kept = joined->db.m_numRecords == wow->db.m_numRecords + int32_t(j.added);
+        for (int32_t i = 0; kept && i < wow->db.m_numRecords; ++i)
+            kept = before[i].m_raceID == after[i].m_raceID && before[i].m_classID == after[i].m_classID &&
+                   before[i].m_generatedID == after[i].m_generatedID;
+        Check(kept, "CharBaseInfo: the .dbc's rows stay as Wow.exe loads them, the retail ones after them");
+
+        // Each added row: a race ChrRaces holds and the .dbc gives no class, a class ChrClasses holds, its id its
+        // row's number, found by that id.
+        bool right = j.added > 0;
+        std::string goblin, mechagnome, kulTiran;
+        for (int32_t i = wow->db.m_numRecords; i < joined->db.m_numRecords; ++i)
+        {
+            const tables::CharBaseInfoRec& r = after[i];
+            bool stock = false;
+            for (int32_t k = 0; k < wow->db.m_numRecords; ++k)
+                stock = stock || before[k].m_raceID == r.m_raceID;
+            right = right && !stock && Rec(races.db, r.m_raceID) && Rec(classes->db, r.m_classID) && r.m_generatedID == i &&
+                    reinterpret_cast<const void*>(Rec(joined->db, i)) == &r;
+            std::string& list = r.m_raceID == 9 ? goblin : r.m_raceID == 37 ? mechagnome : kulTiran;
+            if (r.m_raceID == 9 || r.m_raceID == 37 || r.m_raceID == 32)
+                list += (list.empty() ? "" : " ") + std::to_string(r.m_classID);
+        }
+        std::printf("     CharBaseInfo: %d rows of the .dbc, %u added for %u race(s), %u of a class ChrClasses lacks left out, "
+                    "%u retail race(s) the .dbc holds kept; 9: %s; 37: %s; 32: %s\n", wow->db.m_numRecords, j.added, j.races,
+                    j.unknownClass, j.heldRaces, goblin.c_str(), mechagnome.c_str(), kulTiran.c_str());
+        Check(right, "CharBaseInfo: each added row is of a race ChrRaces holds and the .dbc has no row for, and of a class "
+                     "ChrClasses holds; its id is its row's number");
+        Check(goblin == "1 3 4 5 6 7 8 9", "CharBaseInfo: the goblin's retail classes the client knows: 1 3 4 5 6 7 8 9");
+        if (Rec(races.db, 37))
+            Check(mechagnome == "1 3 4 5 6 8 9", "CharBaseInfo: the mechagnome's retail classes the client knows: 1 3 4 5 6 8 9");
+        Check(j.unknownClass > 0, "CharBaseInfo: the retail rows of a class ChrClasses lacks (10, 14, 15) are left out");
+
+        // Off: the client's own table.
+        auto off = std::make_unique<Base>(0x00659B80);
+        load(0x00639840, &off->db);
+        tables::SetRetailRaceClasses(false);
+        tables::JoinRaceClassTable(&off->db, &races.db, &classes->db, "test", 1);
+        tables::SetRetailRaceClasses(true);
+        Check(off->db.m_numRecords == wow->db.m_numRecords, "CharBaseInfo: with RetailRaceClasses off the table is the client's own");
+    }
+
     void Tables(const char* dbcDir, const char* db2Dir)
     {
         files::g_files.clear();
@@ -209,8 +302,9 @@ namespace
               "the goblins stay");
 
         // ChrRaces through the native load, when the folder holds a retail chrraces.db2: the .dbc's rows as Wow.exe
-        // loads them, then each retail race of 32 or less it lacks, a 3.3.5 row (its displays by ChrRaceXChrModel and
-        // ChrModel when the folder holds them); none past 32. The Kul Tiran extra rows of a fresh load then stay.
+        // loads them, then each retail race it lacks, a 3.3.5 row no player takes (its displays by ChrRaceXChrModel
+        // and ChrModel when the folder holds them); past 32 only with a bit of a 32-bit mask, and none with
+        // RetailRacesPast32 off. The Kul Tiran extra rows of a fresh load then stay.
         if (!FileIn(db2Dir, "chrraces.db2").empty())
         {
             std::string why;
@@ -230,7 +324,54 @@ namespace
                       kt->m_baseLanguage == 7 && kt->m_creatureType == 7 && kt->m_resSicknessSpellID == 15007 &&
                       kt->m_splashSoundID == 1096 && kt->m_alliance == 0 && Is(kt->m_facialHairCustomization[1], "PIERCINGS"),
                   "ChrRaces: race 32 added from the retail row (prefix Kt, KulTiran, language 7, creature type 7)");
-            Check(joined->db.m_maxID <= tables::kLastRace && !Rec(joined->db, 33), "ChrRaces: no race past 32 added");
+            Check(kt && kt->m_flags == 13, "ChrRaces: an added race is one no player takes (flags 12 and 0x1)");
+            // Past 32: the races the retail rows give a bit of a 32-bit mask, as the file names them.
+            uint32_t past = 0, pastAdded = 0;
+            bool pastRight = true;
+            {
+                const std::vector<uint8_t> bytes = FileIn(db2Dir, "chrraces.db2");
+                std::vector<int32_t> ids, bits;
+                PastRaces(bytes, ids, bits);
+                for (size_t i = 0; i < ids.size(); ++i)
+                {
+                    ++past;
+                    const ChrRacesRec* rec = Rec(joined->db, ids[i]);
+                    const bool masked = bits[i] >= 0 && bits[i] <= 31 && ids[i] <= tables::kLastRaceByte;
+                    pastAdded += rec != nullptr;
+                    pastRight = pastRight && (rec != nullptr) == masked && (!rec || rec->m_flags == 13);
+                }
+            }
+            std::printf("     ChrRaces: %u retail race(s) past 32, %u added by their PlayableRaceBit\n", past, pastAdded);
+            Check(pastRight, "ChrRaces: a race past 32 is added exactly when its PlayableRaceBit is a bit of a 32-bit mask");
+            if (const ChrRacesRec* mg = Rec(joined->db, 37))
+            {
+                std::printf("     ChrRaces: 37: %s %s, displays %d / %d, language %d, faction %d, flags %d\n", mg->m_clientPrefix,
+                            mg->m_clientFileString, mg->m_maleDisplayID, mg->m_femaleDisplayID, mg->m_baseLanguage,
+                            mg->m_factionID, mg->m_flags);
+                Check(Is(mg->m_clientPrefix, "Mg") && Is(mg->m_clientFileString, "Mechagnome") && mg->m_factionID == 115 &&
+                          mg->m_baseLanguage == 7 && mg->m_alliance == 0 && mg->m_maleDisplayID == 90786 &&
+                          mg->m_femaleDisplayID == 90787 && mg->m_flags == 13,
+                      "ChrRaces: race 37 added from the retail row (Mg, Mechagnome, faction 115, displays 90786 / 90787), "
+                      "a race no player takes");
+            }
+            {
+                // RetailRacesPast32 off: none past 32, the others as before.
+                auto low = std::make_unique<T<ChrRacesRec>>(wxl::offsets::WowClientDB_ChrRacesRec::LoadRecords);
+                tables::SetRetailRaces(true, false);
+                wxl_db2::native::WowClientDB_Common_ChrRacesRec_Load(reinterpret_cast<WowClientDB_Base*>(&low->db), nullptr, "test", 1);
+                tables::SetRetailRaces(true, true);
+                Check(low->db.m_maxID <= tables::kLastRace && !Rec(low->db, 37) && Rec(low->db, 32),
+                      "ChrRaces: with RetailRacesPast32 off no race past 32 is added, the Kul Tirans' 32 still is");
+            }
+
+            // CharBaseInfo beside the joined races (Load 0x00639840, LoadRecords 0x00659B80; ChrClasses' Load
+            // 0x0063A8A0): the .dbc's rows as Wow.exe loads them, then the retail classes of the races it has no row
+            // for, less the classes ChrClasses lacks.
+            files::g_files["dbfilesclient\\charbaseinfo.dbc"] = FileIn(dbcDir, "charbaseinfo.dbc");
+            files::g_files["dbfilesclient\\chrclasses.dbc"] = FileIn(dbcDir, "chrclasses.dbc");
+            if (!FileIn(db2Dir, "charbaseinfo.db2").empty() && !FileIn(dbcDir, "charbaseinfo.dbc").empty() &&
+                !FileIn(dbcDir, "chrclasses.dbc").empty())
+                RaceClasses(*joined);
 
             // A fresh check against the joined races: the Kul Tiran extra rows stay.
             Loaded again;

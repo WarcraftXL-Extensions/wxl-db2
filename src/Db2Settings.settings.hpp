@@ -12,7 +12,9 @@ struct wxl::SettingsTraits<::Db2Settings>
     static constexpr ::wxl::SettingInfo kInfos[] = {
         {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid types and materials, ground effects and their doodads, sound tables, creature and game object\ndisplays and emotes retail DB2 files add, when the archives hold them, beside the client's own (LiquidType,\nLiquidMaterial, GroundEffectTexture, GroundEffectDoodad, the sound tables, CreatureDisplayInfo,\nCreatureDisplayInfoExtra, CreatureModelData, GameObjectDisplayInfo, Emotes), whose rows stay as the client\nloads them.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailSpellVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,\nSpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's\nSpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the\nclient's row of its id. Off: the client's own spell visuals.", 0.0, -1.0, 0.0, "checkbox"},
-        {"RetailRaces", WXL_SETTING_KIND_BOOL, "With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, of ids up to 32 (the\nclient keeps races in 32-bit masks), added as 3.3.5 rows (their displays by ChrRaceXChrModel and ChrModel; the\ncolumns retail has no source for logged as guessed). Off: the client's own races; an NPC of another race\nis then drawn without its extra row.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailRaces", WXL_SETTING_KIND_BOOL, "With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, added as 3.3.5\nrows (their displays by ChrRaceXChrModel and ChrModel; the columns retail has no source for logged as\nguessed), each a race no player takes (never on the creation screen). Off: the client's own races; an NPC of\nanother race is then drawn without its extra row.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailRacesPast32", WXL_SETTING_KIND_BOOL, "With RetailRaces: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask\n(PlayableRaceBit 0 to 31: the Mechagnomes' 37 takes 14). The client makes a race's bit as 1 << (race - 1):\nwithout an extension reading PlayableRaceBit there, a unit of such a race answers a mask as the race its id\nfolds onto. Off: no race past 32.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailRaceClasses", WXL_SETTING_KIND_BOOL, "With RetailRaces: the classes the data's charbaseinfo.db2 gives the races ChrRaces holds and the client's\nCharBaseInfo has no row for, less the classes ChrClasses lacks. A player of such a race needs them for its\nspells' skill lines; the creation screen for its class buttons. Off: the client's own CharBaseInfo.", 0.0, -1.0, 0.0, "checkbox"},
         {"ListfileFallback", WXL_SETTING_KIND_BOOL, "Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and\nModelFilePath tables do not name. Off: no listfile.csv is read.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
@@ -21,6 +23,8 @@ struct wxl::SettingsTraits<::Db2Settings>
         f(kInfos[0], s.NativeTables);
         f(kInfos[1], s.RetailSpellVisuals);
         f(kInfos[2], s.RetailRaces);
-        f(kInfos[3], s.ListfileFallback);
+        f(kInfos[3], s.RetailRacesPast32);
+        f(kInfos[4], s.RetailRaceClasses);
+        f(kInfos[5], s.ListfileFallback);
     }
 };
