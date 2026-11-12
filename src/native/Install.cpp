@@ -8,6 +8,7 @@
 #include "schemas/sound/KitServer.hpp"
 #include "tables/NativeTable.hpp"
 #include "tables/DisplayTables.hpp"
+#include "tables/RaceClassTables.hpp"
 #include "tables/RaceTables.hpp"
 #include "tables/SoundTables.hpp"
 #include "tables/SpellVisualTables.hpp"
@@ -148,12 +149,16 @@ namespace wxl_db2
         for (size_t i = 0; i < 5; ++i)
             Replace(g_displayTables[i], displays[i].name, displays[i].address, displays[i].with);
 
-        // ChrRaces: the client's rows, then the retail races of 32 or less it lacks (tables/RaceTables.hpp). It loads
-        // before the display tables (StaticDBLoadAll 0x006337D0), so an added race's extra rows stay usable, and before
-        // the character component sizes its variations by its largest id (WowClientInit: ClientDBInitialize 0x0040414B,
-        // then CVar::RegisterCharacterComponent 0x0040417C). WowClientDB_Common<ChrRacesRec>::Load: 0x0063AB00 (binana).
-        tables::SetRetailRaces(s.RetailRaces);
+        // ChrRaces: the client's rows, then the retail races it lacks, those past 32 by their PlayableRaceBit
+        // (tables/RaceTables.hpp). It loads before the display tables (StaticDBLoadAll 0x006337D0), so an added race's
+        // extra rows stay usable, and before the character component sizes its variations by its largest id
+        // (WowClientInit: ClientDBInitialize 0x0040414B, then CVar::RegisterCharacterComponent 0x0040417C).
+        // WowClientDB_Common<ChrRacesRec>::Load: 0x0063AB00 (binana). Then CharBaseInfo, loaded before it: the retail
+        // classes of the races its file has no row for (tables/RaceClassTables.hpp).
+        tables::SetRetailRaces(s.RetailRaces, s.RetailRacesPast32);
         tables::SetRaceLog(&LogLoad);
+        tables::SetRetailRaceClasses(s.RetailRaces && s.RetailRaceClasses);
+        tables::SetRaceClassLog(&LogLoad);
         Replace(g_raceTable, "WowClientDB_Common<ChrRacesRec>::Load", 0x0063AB00,
                 WXL_DB2_ENTRY(native::WowClientDB_Common_ChrRacesRec_Load));
 

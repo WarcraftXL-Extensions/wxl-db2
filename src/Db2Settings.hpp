@@ -20,11 +20,22 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// client's row of its id. Off: the client's own spell visuals.
     WXL_SETTING() bool RetailSpellVisuals = true;
 
-    /// With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, of ids up to 32 (the
-    /// client keeps races in 32-bit masks), added as 3.3.5 rows (their displays by ChrRaceXChrModel and ChrModel; the
-    /// columns retail has no source for logged as guessed). Off: the client's own races; an NPC of another race
-    /// is then drawn without its extra row.
+    /// With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, added as 3.3.5
+    /// rows (their displays by ChrRaceXChrModel and ChrModel; the columns retail has no source for logged as
+    /// guessed), each a race no player takes (never on the creation screen). Off: the client's own races; an NPC of
+    /// another race is then drawn without its extra row.
     WXL_SETTING() bool RetailRaces = true;
+
+    /// With RetailRaces: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask
+    /// (PlayableRaceBit 0 to 31: the Mechagnomes' 37 takes 14). The client makes a race's bit as 1 << (race - 1):
+    /// without an extension reading PlayableRaceBit there, a unit of such a race answers a mask as the race its id
+    /// folds onto. Off: no race past 32.
+    WXL_SETTING() bool RetailRacesPast32 = true;
+
+    /// With RetailRaces: the classes the data's charbaseinfo.db2 gives the races ChrRaces holds and the client's
+    /// CharBaseInfo has no row for, less the classes ChrClasses lacks. A player of such a race needs them for its
+    /// spells' skill lines; the creation screen for its class buttons. Off: the client's own CharBaseInfo.
+    WXL_SETTING() bool RetailRaceClasses = true;
 
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.

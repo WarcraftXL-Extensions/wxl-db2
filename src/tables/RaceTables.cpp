@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ChrRaces joined to the retail chrraces.db2: a 3.3.5 row made for each retail race of 32 or less the client lacks.
+// ChrRaces joined to the retail chrraces.db2: a 3.3.5 row made for each retail race the client lacks, of 32 or less,
+// or past 32 with a bit of a 32-bit race mask (PlayableRaceBit); each added row a race no player takes (flag 0x1).
 
 #include "tables/RaceTables.hpp"
 
@@ -67,6 +68,13 @@ namespace wxl_db2::tables
 
         // The columns a 3.3.5 row has and the retail table does not. DEVINÉ each: no retail source.
         constexpr int32_t kFlags = 12;              // ChrRaces.m_flags: retail Flags' bits mean other things
+        // ChrRaces.m_flags bit 0, a race no player takes: the creation screen lists the rows without it whose faction
+        // template is the Alliance's or the Horde's (CCharacterCreation::Initialize 0x004E1C20, `test byte [row+4], 1` at
+        // 0x004E1C9D), the item tooltips and the equip test name them (0x0062AC5F, 0x0062ADD3, 0x0062AE82; 0x005E9320,
+        // 0x005E93EC, 0x005E948C); nothing else reads it. The client's own rows of the races it never offers hold it
+        // (Goblin 0x1, FelOrc 0x5). An added row holds it too: a retail race whose FactionID the client knows (the Kul
+        // Tirans' 1, the Mechagnomes' 115) would otherwise be listed on a creation screen that has no button for it.
+        constexpr int32_t kNotPlayable = 1;
         constexpr int32_t kExplorationSound = 4140; // the Alliance races' exploration sound
         constexpr const char* kFacialHair[2] = {"NORMAL", "PIERCINGS"};
         constexpr const char* kHair = "NORMAL";
@@ -89,6 +97,7 @@ namespace wxl_db2::tables
 
         Report g_report;
         bool g_on = true;
+        bool g_past32 = true;
         LogFn g_log = nullptr;
 
         void Log(bool warning, const char* text)
@@ -127,7 +136,11 @@ namespace wxl_db2::tables
         }
     }
 
-    void SetRetailRaces(bool on) { g_on = on; }
+    void SetRetailRaces(bool on, bool past32)
+    {
+        g_on = on;
+        g_past32 = past32;
+    }
 
     void SetRaceLog(LogFn log) { g_log = log; }
 
@@ -155,7 +168,7 @@ namespace wxl_db2::tables
 
         const auto& d = *static_cast<const gen::WowClientDB_Display<ChrRacesRec>*>(db);
         std::vector<ChrRacesRec> rows;
-        std::string added, past;
+        std::string added, past, bits;
         uint32_t held = 0;
         for (const wdc5::Row& row : races.Rows())
         {
@@ -165,14 +178,20 @@ namespace wxl_db2::tables
                 ++held;
                 continue;
             }
-            if (id < 1 || id > kLastRace)
+            // Past 32 the client's `1 << (race - 1)` folds onto a low race's bit: only a race the retail row gives a bit
+            // of a 32-bit mask (PlayableRaceBit 0 to 31) is added, for a client whose masks read that bit.
+            const int32_t bit = static_cast<int32_t>(races.Value(row, "PlayableRaceBit"));
+            const bool masked = bit >= 0 && bit <= 31;
+            if (id < 1 || id > kLastRaceByte || (id > kLastRace && !(g_past32 && masked)))
             {
                 past += (past.empty() ? "" : " ") + std::to_string(id);
                 continue;
             }
+            if (id > kLastRace)
+                bits += (bits.empty() ? "" : ", ") + std::to_string(id) + " bit " + std::to_string(bit);
             ChrRacesRec r{};
             r.m_id = id;
-            r.m_flags = kFlags;
+            r.m_flags = kFlags | kNotPlayable;
             r.m_factionID = static_cast<int32_t>(races.Value(row, "FactionID"));
             r.m_explorationSoundID = kExplorationSound;
             r.m_maleDisplayID = models ? static_cast<int32_t>(DisplayOf(raceModel, chrModel, row.id, 0)) : 0;
@@ -215,13 +234,18 @@ namespace wxl_db2::tables
             JoinRows(kBinding, View(db), stringBytes, p, static_cast<uint32_t>(rows.size()), file, line, g_report);
         }
 
-        char text[900];
-        std::snprintf(text, sizeof text, "races: %zu retail race(s) added to ChrRaces%s%s; %u the client holds kept as it loads them%s%s%s; "
-                      "of an added row: flags %d, exploration sound %d, facial hair \"%s\" / \"%s\", hair \"%s\", the female and "
-                      "male names the neutral one when the file has none: DEVINÉ (RetailRaces)",
-                      rows.size(), added.empty() ? "" : ": ", added.c_str(), held, past.empty() ? "" : "; past 32, never added: ",
-                      past.c_str(), models ? "" : ("; no display by ChrRaceXChrModel (" + modelError + ")").c_str(), kFlags,
-                      kExplorationSound, kFacialHair[0], kFacialHair[1], kHair);
+        char text[1400];
+        std::snprintf(text, sizeof text, "races: %zu retail race(s) added to ChrRaces%s%s; %u the client holds kept as it loads them%s%s%s%s%s; "
+                      "each added row a race no player takes (flag 0x1: never on the creation screen until something lifts "
+                      "it); of an added row: flags %d, exploration sound %d, facial hair \"%s\" / \"%s\", hair \"%s\", the "
+                      "female and male names the neutral one when the file has none: DEVINÉ (RetailRaces%s)",
+                      rows.size(), added.empty() ? "" : ": ", added.c_str(), held,
+                      bits.empty() ? "" : "; past 32, added by their PlayableRaceBit: ", bits.c_str(),
+                      past.empty() ? "" : (g_past32 ? "; past 32 without a bit of a 32-bit mask, never added: "
+                                                    : "; past 32, never added (RetailRacesPast32 off): "),
+                      past.c_str(), models ? "" : ("; no display by ChrRaceXChrModel (" + modelError + ")").c_str(),
+                      kFlags | kNotPlayable, kExplorationSound, kFacialHair[0], kFacialHair[1], kHair,
+                      g_past32 ? ", RetailRacesPast32" : "");
         Log(false, text);
     }
 }

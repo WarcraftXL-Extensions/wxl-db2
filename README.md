@@ -49,6 +49,15 @@ other extensions' questions are answered from the rest.
   variations by race with no bound), and a `CreatureDisplayInfo` row whose model `CreatureModelData` lacks; a
   display whose extra row went shows without one. An id the client's own tables hold keeps the client's row (and
   its files). An emote's animation past the client's 506 (0..505) is skipped by its animation code.
+- **Races.** `ChrRaces` adds a row for each race your data's `chrraces.db2` holds and the client lacks (the Kul
+  Tirans' 32, the Mechagnomes' 37), so an NPC of that race is drawn with its own look. A race past 32 is added only
+  when its retail row gives it a bit of a 32-bit race mask (`PlayableRaceBit`): the client makes a race's bit as
+  `1 << (race - 1)` wherever it tests one, and past 32 that folds onto another race's bit unless an extension makes
+  the client read `PlayableRaceBit` there (wxl-db2 does not). **An added race is never a player's**: its row holds the
+  client's own flag for a race no player takes, as its rows of Fel Orcs or Skeletons do, so the creation screen never lists
+  it and no item tooltip names it. `CharBaseInfo` (which class a race may be) adds the retail rows of the races
+  `ChrRaces` holds and the client's file has no row for, less the classes the client does not know: what an extension
+  that opens such a race to players needs for its class buttons and its spells' skill lines.
 - **Spell visuals.** When your data holds the retail spell visual tables (`SpellVisual`, `SpellVisualEvent`,
   `SpellVisualKit`, `SpellVisualKitEffect`, `SpellVisualKitModelAttach`, `SpellVisualEffectName`, `SpellVisualAnim`),
   their visuals become the client's own `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and
@@ -98,6 +107,9 @@ World of Warcraft\
 | `NativeTables` | on | The liquid types and materials, ground effects and their doodads, the sound tables and the sound kits, the creature and game object displays and the emotes `.db2` files add, when your data holds them, beside the client's own (which stay as they load). Off: the client's own tables and sounds, untouched. |
 
 | `RetailSpellVisuals` | on | With `NativeTables`: the retail spell visuals your data holds made into the client's `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and `SpellVisualEffectName` rows, each replacing the client's row of its id. Off: the client's own spell visuals. |
+| `RetailRaces` | on | With `NativeTables`: the races your data's `chrraces.db2` holds and the client's `ChrRaces` lacks, added as 3.3.5 rows, each a race no player takes. Off: the client's own races; an NPC of another race is then drawn without its extra row. |
+| `RetailRacesPast32` | on | With `RetailRaces`: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask (`PlayableRaceBit` 0 to 31). Off: no race past 32. |
+| `RetailRaceClasses` | on | With `RetailRaces`: the classes your data's `charbaseinfo.db2` gives the races `ChrRaces` holds and the client's `CharBaseInfo` has no row for, less the classes `ChrClasses` lacks. Off: the client's own `CharBaseInfo`. |
 | `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
 
 A change takes effect on the next launch.
@@ -292,6 +304,10 @@ The tests, declared in the root `CMakeLists.txt`:
   with its name and `TextureFileData` tables) its rows stay and the others are added with their models, skins, baked
   textures, boxes, animations and sounds; the added extra rows of a race `ChrRaces` lacks leave the index and their
   displays keep none (skipped without the folders);
+  `ChrRaces` through its replaced load keeps the `.dbc`'s rows and adds each retail race it lacks as one no player
+  takes, past 32 exactly those with a bit of a 32-bit mask (none with `RetailRacesPast32` off); `CharBaseInfo` beside
+  the joined races keeps the `.dbc`'s rows and adds the retail classes of the races it has no row for, none of a class
+  `ChrClasses` lacks;
 - `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
   clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.
@@ -306,6 +322,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | A table does not load | `DB2: <name> not found`, `DB2: unable to read <path>`, or the decoder's reason after the file's path (`DBFilesClient\<name>.db2: WDC5: truncated record block`, `layout hash does not match`, `the header states N records, its sections M`); for a table the client loads, the warning `<Table>: <file> left to the client's own table: <why>` (`a section's records lie outside the file`, `its ids A to B span more than an index by id may hold (16777216)`, `not enough memory to decode it`): the client's own rows stay. `db2: <entry> stopped an exception` is memory running out past those checks |
 | A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
 | A retail spell visual does not show | the `spell visuals:` line: how many visuals, kits, model attaches and effect names were made and what was not carried (or `no retail tables` and why); each table's line (`SpellVisual: N retail rows, M rows of the client's file replaced, K left out with them, J kept`); `spell visuals: SpellVisualsInitialize listed the model attaches of N of the M retail kits ... the tables were ready` once the client built its lists. A model path `fdid\<number>.m2` is one no `ModelFilePath.db2` names |
+| A retail race's NPC has no look, or a race is missing | the `races:` line: the races added to `ChrRaces` with their displays, those past 32 added by their `PlayableRaceBit`, those never added and why; then `race classes:` for `CharBaseInfo`: the rows added by race, the classes left out because `ChrClasses` lacks them. An added race is never listed on the creation screen: wxl-db2 flags it as a race no player takes |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 
 ### Sounds: what a retail kit becomes

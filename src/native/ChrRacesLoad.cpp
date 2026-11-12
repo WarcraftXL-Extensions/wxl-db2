@@ -3,16 +3,20 @@
 // its table's vtable, 0x00A274CC) with the retail races the client's file lacks (tables/RaceTables). The display
 // tables' template (native/DisplayTableLoads.cpp), its shape ChrRaces': 69 columns (`cmp eax, 0x45` at +0x12D), rows of
 // 0x114 bytes in the file (`cmp eax, 0x114` at +0x181); its errors the same SErrDisplayAppFatalCustom (0x00772A80).
+// Once its races are joined, CharBaseInfo takes the retail classes of those its file has no row for
+// (tables/RaceClassTables): CharBaseInfo and ChrClasses load before ChrRaces (StaticDBLoadAll 0x006337D0).
 
 // baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
 #include "gen/Types.gen.hpp"
 #include "native/Natives.hpp"
+#include "tables/RaceClassTables.hpp"
 #include "tables/RaceTables.hpp"
 
 #include "wxl/offsets/Blizzard.hpp"
 #include "wxl/offsets/ChrRacesRec.hpp"
 #include "wxl/offsets/SFile.hpp"
+#include "wxl/offsets/free/G.hpp"
 #include "wxl/offsets/free/S.hpp"
 
 namespace wxl_db2::native
@@ -37,6 +41,16 @@ namespace wxl_db2::native
 
         constexpr int32_t kColumns = 69;
         constexpr int32_t kRowSize = 0x114;
+
+        /// ChrRaces is in: its retail races, then their classes when `self` is the client's own table (a harness
+        /// loads a table of its own and joins the classes itself).
+        void Joined(WowClientDB_Base* self, const char* file, int32_t line, uint32_t stringBytes)
+        {
+            ::wxl_db2::tables::JoinRaceTable(self, file, line, stringBytes);
+            if (reinterpret_cast<uintptr_t>(self) == off::g_chrRacesDB)
+                ::wxl_db2::tables::JoinRaceClassTable(reinterpret_cast<void*>(off::g_charBaseInfoDB), self,
+                                                      reinterpret_cast<const void*>(off::g_chrClassesDB), file, line);
+        }
     }
 
     void __fastcall WowClientDB_Common_ChrRacesRec_Load(WowClientDB_Base* self, void*, const char* file, int32_t line)
@@ -68,7 +82,7 @@ namespace wxl_db2::native
 
         if (!self->m_numRecords) {
             stock::SFileCloseFile(f);
-            ::wxl_db2::tables::JoinRaceTable(self, file, line, 0);
+            Joined(self, file, line, 0);
             return;
         }
 
@@ -111,6 +125,6 @@ namespace wxl_db2::native
 
         stock::SFileCloseFile(f);
         self->m_loaded = 1;
-        ::wxl_db2::tables::JoinRaceTable(self, file, line, stringSize);
+        Joined(self, file, line, stringSize);
     }
 }
