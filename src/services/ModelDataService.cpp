@@ -3,6 +3,7 @@
 
 #include "Services.hpp"
 
+#include "Guard.hpp"
 #include "api/ModelDataApi.h"
 #include "schemas/fdid/FdidResolver.hpp"
 #include "schemas/model/ModelStore.hpp"
@@ -44,7 +45,8 @@ namespace wxl_db2
 
         const WXL_ModelDataApi g_api = {
             sizeof(WXL_ModelDataApi), WXL_MODEL_DATA_API_VERSION,
-            &Loaded, &Error, &RowCount, &FileDataIdForPath, &Lookup, &LookupByPath,
+            WXL_DB2_ENTRY(Loaded), WXL_DB2_ENTRY(Error), WXL_DB2_ENTRY(RowCount), WXL_DB2_ENTRY(FileDataIdForPath),
+            WXL_DB2_ENTRY(Lookup), WXL_DB2_ENTRY(LookupByPath),
         };
     }
 

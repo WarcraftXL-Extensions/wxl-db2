@@ -3,6 +3,7 @@
 
 #include "Services.hpp"
 
+#include "Guard.hpp"
 #include "api/AppearanceApi.h"
 #include "schemas/appearance/AppearanceStore.hpp"
 
@@ -107,10 +108,12 @@ namespace wxl_db2
 
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
-            &BuildForCharacter, &BuildForCreature, &ChrModelForRace, &OptionCount, &OptionAt,
-            &ChoiceCount, &ChoiceAt, &LayoutForModel, &LayoutSize, &SectionCount, &SectionAt,
-            &OptionName, &ChoiceName, &ChrModelForCreatureModel, &ResolveChoices, &ResolveExtraChoices,
-            &DisplayForChrModel,
+            WXL_DB2_ENTRY(BuildForCharacter), WXL_DB2_ENTRY(BuildForCreature), WXL_DB2_ENTRY(ChrModelForRace),
+            WXL_DB2_ENTRY(OptionCount), WXL_DB2_ENTRY(OptionAt), WXL_DB2_ENTRY(ChoiceCount), WXL_DB2_ENTRY(ChoiceAt),
+            WXL_DB2_ENTRY(LayoutForModel), WXL_DB2_ENTRY(LayoutSize), WXL_DB2_ENTRY(SectionCount),
+            WXL_DB2_ENTRY(SectionAt), WXL_DB2_ENTRY(OptionName), WXL_DB2_ENTRY(ChoiceName),
+            WXL_DB2_ENTRY(ChrModelForCreatureModel), WXL_DB2_ENTRY(ResolveChoices), WXL_DB2_ENTRY(ResolveExtraChoices),
+            WXL_DB2_ENTRY(DisplayForChrModel),
         };
     }
 

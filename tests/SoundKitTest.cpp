@@ -87,6 +87,28 @@ namespace
         Check(!t.Find(6, kit) && !t.Find(0, kit), "no kit for an id the table lacks");
     }
 
+    /// A kit id past what the client's kit array may hold (a pointer for every id up to the largest): refused.
+    void DamagedId()
+    {
+        test::wdc5w::Section kits, entries;
+        kits.rows = {KitRow(5, 28, 0.5f, 0, 8.0f, 45.0f, 0), KitRow(0x7FFFFFF0u, 3, 1.0f, 0, 5.0f, 20.0f, 0)};
+        entries.rows = {EntryRow(10, 5, 1001, 1), EntryRow(11, 0x7FFFFFF0u, 1002, 1)};
+        const auto kitBytes = test::wdc5w::Write(0xA7FB0451, std::vector<uint16_t>(16, 1), std::vector<uint8_t>(16, 32), {kits});
+        const auto entryBytes = test::wdc5w::Write(0x8F82FF7D, std::vector<uint16_t>(5, 1), std::vector<uint8_t>(5, 32), {entries});
+        sound::KitTables t;
+        std::string error;
+        const bool loaded = t.LoadBytes(kitBytes.data(), kitBytes.size(), entryBytes.data(), entryBytes.size(), &error);
+        Check(!loaded && t.MaxId() == 0 && error.find("soundkit.db2") != std::string::npos,
+              ("a kit id of 2 147 483 632: the tables refused, no id to size the client's kit array by (" + error + ")").c_str());
+        kits.rows[1].id = sound::kMaxKitId;
+        entries.rows[1].values[0] = sound::kMaxKitId;
+        const auto edge = test::wdc5w::Write(0xA7FB0451, std::vector<uint16_t>(16, 1), std::vector<uint8_t>(16, 32), {kits});
+        const auto edgeEntries = test::wdc5w::Write(0x8F82FF7D, std::vector<uint16_t>(5, 1), std::vector<uint8_t>(5, 32), {entries});
+        sound::KitTables u;
+        Check(u.LoadBytes(edge.data(), edge.size(), edgeEntries.data(), edgeEntries.size(), &error) && u.MaxId() == sound::kMaxKitId,
+              "a kit id of 16 777 215 (the limit): loaded");
+    }
+
     std::vector<uint8_t> ReadFile(const std::filesystem::path& p)
     {
         std::ifstream in(p, std::ios::binary);
@@ -140,6 +162,7 @@ namespace
 int main()
 {
     MadeUp();
+    DamagedId();
     if (!Corpus())
         std::printf("skipped corpus: set WXL_DB2_SOUND_DIR to a folder of soundkit.db2 and soundkitentry.db2\n");
     return test::Result();

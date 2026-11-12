@@ -47,6 +47,9 @@ namespace wxl_db2::tables::sections
                       std::vector<Section>& out, std::vector<Copy>& copies, Report& report)
     {
         uint32_t firstRecord = 0, firstString = 0;
+        // What the sections state together: no more than the file holds (sections never share bytes), so the rows
+        // counted from them are backed by its bytes.
+        uint64_t allRecords = 0, allStrings = 0, allIds = 0, allCopies = 0, count = 0;
         for (const wdc5::SectionHeader& s : meta.sections)
         {
             Section section;
@@ -54,8 +57,15 @@ namespace wxl_db2::tables::sections
             section.stringBytes = s.stringTableSize;
             section.firstRecord = firstRecord;
             section.firstString = firstString;
-            const size_t recordBytes = size_t(s.recordCount) * header.recordSize;
-            if (!cursor.Seek(s.fileOffset) || !cursor.Skip(recordBytes))
+            // In 64 bits: the count times the record size can pass 32 and come back as a few bytes.
+            const uint64_t stated = uint64_t{s.recordCount} * header.recordSize;
+            if (!cursor.Seek(s.fileOffset) || stated > cursor.Size() - cursor.Position())
+                return Fail(report, "a section's records lie outside the file");
+            // A record of no bytes is backed by its id alone.
+            if (!header.recordSize && s.recordCount > s.idListSize / 4)
+                return Fail(report, "a section's records hold no bytes and no id each");
+            const size_t recordBytes = static_cast<size_t>(stated);
+            if (!cursor.Skip(recordBytes))
                 return Fail(report, "a section's records lie outside the file");
             section.records = cursor.Data() + s.fileOffset;
             section.strings = reinterpret_cast<const char*>(cursor.Data() + cursor.Position());
@@ -87,9 +97,23 @@ namespace wxl_db2::tables::sections
                 section.skipped = std::all_of(section.records, section.records + recordBytes, [](uint8_t b) { return !b; });
                 report.encryptedSkipped += section.skipped ? s.recordCount : 0;
             }
+            allRecords += stated;
+            allStrings += s.stringTableSize;
+            allIds += s.idListSize;
+            allCopies += uint64_t{s.copyTableCount} * 8;
+            if (allRecords > cursor.Size() || allStrings > cursor.Size() || allIds > cursor.Size() || allCopies > cursor.Size())
+                return Fail(report, "its sections state more than the file holds");
+            count += s.recordCount;
             firstRecord += s.recordCount;
             firstString += s.stringTableSize;
             out.push_back(section);
+        }
+        // The header and its sections state the same records (every 12.1.7 table and every deployed one does).
+        if (count != header.recordCount)
+        {
+            std::snprintf(report.why, sizeof report.why, "its header states %u records, its sections %llu", header.recordCount,
+                          static_cast<unsigned long long>(count));
+            return false;
         }
         report.sections = static_cast<uint32_t>(out.size());
         return true;

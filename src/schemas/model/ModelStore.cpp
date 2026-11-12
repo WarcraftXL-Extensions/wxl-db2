@@ -3,6 +3,7 @@
 
 #include "ModelStore.hpp"
 
+#include "Guard.hpp"
 #include "table/Db2Table.hpp"
 
 #include "wxl/Log.hpp"
@@ -52,7 +53,17 @@ namespace wxl_db2::model
                      g_table.LayoutHash());
         }
 
-        void EnsureLoaded() { std::call_once(g_loadOnce, Load); }
+        // An exception out of the load marks the table failed, once (std::call_once would run it again and rethrow).
+        void EnsureLoaded()
+        {
+            std::call_once(g_loadOnce, [] {
+                guard::Contained(Load, [](const char* what) {
+                    g_status.loaded = false;
+                    g_status.failed = true;
+                    Log::Warn("db2-modeldata: ModelFileData.db2 is refused ({})", what);
+                });
+            });
+        }
     }
 
     const StoreStatus& Status()

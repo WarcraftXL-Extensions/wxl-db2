@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <unordered_set>
 #include <vector>
 
@@ -54,8 +55,36 @@ namespace wxl_db2::tables
         }
     }
 
+    // The join itself; JoinRows contains what it throws.
+    static Outcome Join(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, uint8_t* records,
+                        uint32_t rows, const char* file, int32_t line, Report& report, DropStockFn drop, void* context);
+
     Outcome JoinRows(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, uint8_t* records,
                      uint32_t rows, const char* file, int32_t line, Report& report, DropStockFn drop, void* context)
+    {
+        // Memory running out in the join refuses it: no exception leaves a load the client calls. Where the join can
+        // throw, `records` is still its to free and nothing of the client's table has changed.
+        try
+        {
+            return Join(binding, table, stringBytes, records, rows, file, line, report, drop, context);
+        }
+        catch (const std::exception&)
+        {
+            Free(records);
+            report.outcome = Outcome::Refused;
+            std::snprintf(report.why, sizeof report.why, "not enough memory to join the rows: the client's own table stays");
+            if (g_joinLog)
+            {
+                char text[256];
+                std::snprintf(text, sizeof text, "%s: %s", binding.table, report.why);
+                g_joinLog(true, text);
+            }
+            return report.outcome;
+        }
+    }
+
+    static Outcome Join(const TableBinding& binding, const ClientTable& table, uint32_t stringBytes, uint8_t* records,
+                        uint32_t rows, const char* file, int32_t line, Report& report, DropStockFn drop, void* context)
     {
         report = Report{};
         report.outcome = Outcome::Loaded;
@@ -97,6 +126,12 @@ namespace wxl_db2::tables
         report.stockRows = static_cast<uint32_t>(kept.size());
         report.addedRows = added;
         report.rows = report.stockRows + added;
+        // The index by id over the rows kept and built (the bounds as the client starts them).
+        int32_t lowest = 0xFFFFFFF, highest = 0;
+        for (uint32_t r = 0; r < added; ++r)
+            lowest = std::min(lowest, IdAt(records, r, binding)), highest = std::max(highest, IdAt(records, r, binding));
+        for (uint32_t r : kept)
+            lowest = std::min(lowest, IdAt(stockRecords, r, binding)), highest = std::max(highest, IdAt(stockRecords, r, binding));
 
         const auto log = [&](bool warning) {
             if (!g_joinLog)
@@ -119,6 +154,16 @@ namespace wxl_db2::tables
             report.stringBytes = stockRows ? stringBytes : 0;
             log(false);
             return report.outcome;
+        }
+
+        // Ids spanning more than an index may hold (kMaxIndexSlots): refused before anything of the table changes.
+        if (report.rows && !IndexSlots(lowest, highest))
+        {
+            Free(records);
+            std::snprintf(report.why, sizeof report.why, "ids %d to %d from %s span more than an index by id may hold (%u): "
+                          "the client's own table stays", lowest, highest, binding.file, kMaxIndexSlots);
+            log(true);
+            return report.outcome = Outcome::Refused;
         }
 
         // One block: the client's own bytes, then the built rows' texts.
@@ -167,7 +212,7 @@ namespace wxl_db2::tables
         size_t slots = 0;
         if (total)
         {
-            slots = size_t(hi - lo + 1);
+            slots = IndexSlots(lo, hi);   // the bounds checked above
             byId = static_cast<void**>(Alloc(slots * sizeof(void*), kIndexFile, kIndexLine));
             if (!byId)
             {

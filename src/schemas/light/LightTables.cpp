@@ -3,6 +3,8 @@
 
 #include "LightTables.hpp"
 
+#include "Guard.hpp"
+
 #include "wxl/Log.hpp"
 
 #include <algorithm>
@@ -268,7 +270,15 @@ namespace wxl_db2::light
 
     const LightTables* LoadedTables()
     {
-        std::call_once(g_loadOnce, Load);
+        // An exception out of the load (memory running out while indexing) would leave the flag unset: every frame
+        // would load again and throw at the client. The tables are marked failed instead, once.
+        std::call_once(g_loadOnce, [] {
+            guard::Contained(Load, [](const char* what) {
+                g_status.loaded = false;
+                g_status.failed = true;
+                Log::Warn("lightdb: the lighting tables are refused ({}): the client's own lighting stays", what);
+            });
+        });
         return g_status.loaded ? &g_tables : nullptr;
     }
 }

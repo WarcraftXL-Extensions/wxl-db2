@@ -32,6 +32,9 @@ namespace wxl_db2::stockfiles
     inline std::map<std::string, std::vector<uint8_t>> g_files;
     inline std::vector<std::string> g_folders;
     inline size_t g_live = 0, g_peak = 0, g_allocs = 0;
+    /// Allocations the allocator could not give. The client's own reports one and exits (SMemAlloc 0x0076E540,
+    /// SMem_ReportAllocationFailure 0x0076E4E0): a test of a damaged file expects none.
+    inline size_t g_refused = 0;
     inline std::map<void*, size_t> g_blocks;
 
     inline std::string Key(const char* name)
@@ -120,6 +123,11 @@ namespace wxl_db2::stockfiles
     inline void* __stdcall Alloc(size_t bytes, const char*, int32_t, uint32_t)
     {
         void* p = std::malloc(bytes ? bytes : 1);
+        if (!p)
+        {
+            ++g_refused;
+            return nullptr;
+        }
         std::memset(p, 0xCD, bytes);   // what an allocator leaves: never zero by chance
         g_blocks[p] = bytes;
         g_live += bytes, ++g_allocs;

@@ -3,6 +3,7 @@
 
 #include "Services.hpp"
 
+#include "Guard.hpp"
 #include "api/SoundApi.h"
 #include "schemas/sound/KitServer.hpp"
 #include "schemas/sound/SoundKits.hpp"
@@ -131,7 +132,7 @@ namespace wxl_db2
         uint32_t __cdecl ServedKits() { return sound::ServedKits(); }
 
         const WXL_SoundApi kApi = {
-            sizeof(WXL_SoundApi), WXL_SOUND_API_VERSION, &KitInfo, &KitFile, &ServedKits,
+            sizeof(WXL_SoundApi), WXL_SOUND_API_VERSION, WXL_DB2_ENTRY(KitInfo), WXL_DB2_ENTRY(KitFile), WXL_DB2_ENTRY(ServedKits),
         };
     }
 

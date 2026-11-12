@@ -3,6 +3,7 @@
 
 #include "Services.hpp"
 
+#include "Guard.hpp"
 #include "api/LightApi.h"
 #include "schemas/light/LightStore.hpp"
 
@@ -198,9 +199,12 @@ namespace wxl_db2
 
         const WXL_LightApi g_api = {
             sizeof(WXL_LightApi), WXL_LIGHT_API_VERSION,
-            &StatusLoaded, &StatusFailed, &StatusError, &StatusCounts, &Evaluate, &Current,
-            &SetMapOverride, &MapOverride, &SetTimeOverride, &TimeOverride, &WorldTimeHalfMinutes, &EvaluateParams, &ZoneLightsAt, &ZoneLightIds,
-            &LightRows, &ParamsRows, &SkyboxRows,
+            WXL_DB2_ENTRY(StatusLoaded), WXL_DB2_ENTRY(StatusFailed), WXL_DB2_ENTRY(StatusError),
+            WXL_DB2_ENTRY(StatusCounts), WXL_DB2_ENTRY(Evaluate), WXL_DB2_ENTRY(Current),
+            WXL_DB2_ENTRY(SetMapOverride), WXL_DB2_ENTRY(MapOverride), WXL_DB2_ENTRY(SetTimeOverride),
+            WXL_DB2_ENTRY(TimeOverride), WXL_DB2_ENTRY(WorldTimeHalfMinutes), WXL_DB2_ENTRY(EvaluateParams),
+            WXL_DB2_ENTRY(ZoneLightsAt), WXL_DB2_ENTRY(ZoneLightIds), WXL_DB2_ENTRY(LightRows),
+            WXL_DB2_ENTRY(ParamsRows), WXL_DB2_ENTRY(SkyboxRows),
         };
     }
 

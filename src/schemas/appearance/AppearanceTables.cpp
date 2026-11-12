@@ -3,6 +3,8 @@
 
 #include "AppearanceTables.hpp"
 
+#include "Guard.hpp"
+
 #include "wxl/Log.hpp"
 
 #include <algorithm>
@@ -370,7 +372,15 @@ namespace wxl_db2::appearance
 
     const AppearanceTables* LoadedTables()
     {
-        std::call_once(g_loadOnce, Load);
+        // An exception out of the load (memory running out while indexing) marks the tables failed, once: left to
+        // std::call_once it would run the load again at each call and throw at the caller.
+        std::call_once(g_loadOnce, [] {
+            guard::Contained(Load, [](const char* what) {
+                g_status.loaded = false;
+                g_status.failed = true;
+                Log::Warn("appearance: the character tables are refused ({})", what);
+            });
+        });
         return g_status.loaded ? &g_tables : nullptr;
     }
 }
