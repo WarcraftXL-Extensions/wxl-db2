@@ -65,6 +65,47 @@ namespace wxl_db2::appearance
         return true;
     }
 
+    bool OptionInfo(uint32_t chrCustomizationOptionId, WXL_ChrOptionInfo& out)
+    {
+        const AppearanceTables* t = LoadedTables();
+        const wdc5::Row* row = t ? t->option.Find(chrCustomizationOptionId) : nullptr;
+        if (!row) return false;
+        const Table& o = t->option;
+        out.id = row->id;
+        out.chrModelId = o.Value(*row, "ChrModelID");
+        out.categoryId = o.Value(*row, "ChrCustomizationCategoryID");
+        out.optionType = o.Value(*row, "OptionType");
+        out.orderIndex = o.Value(*row, "OrderIndex");
+        out.flags = o.Value(*row, "Flags");
+        out.requirementId = o.Value(*row, "Requirement");
+        out.secondaryId = o.Value(*row, "SecondaryID");
+        out.secondaryOrderIndex = o.Value(*row, "SecondaryOrderIndex");
+        out.chrCustomizationId = o.Value(*row, "ChrCustomizationID");
+        out.addedInPatch = o.Value(*row, "AddedInPatch");
+        out.barberShopCostModifier = o.Value(*row, "BarberShopCostModifier");
+        return true;
+    }
+
+    bool ChoiceInfo(uint32_t chrCustomizationChoiceId, WXL_ChrChoiceInfo& out)
+    {
+        const AppearanceTables* t = LoadedTables();
+        const wdc5::Row* row = t ? t->choice.Find(chrCustomizationChoiceId) : nullptr;
+        if (!row) return false;
+        const Table& c = t->choice;
+        out.id = row->id;
+        out.optionId = c.Value(*row, "ChrCustomizationOptionID");
+        out.requirementId = c.Value(*row, "ChrCustomizationReqID");
+        out.visRequirementId = c.Value(*row, "ChrCustomizationVisReqID");
+        out.orderIndex = c.Value(*row, "OrderIndex");
+        out.uiOrderIndex = c.Value(*row, "UiOrderIndex");
+        out.flags = c.Value(*row, "Flags");
+        out.addedInPatch = c.Value(*row, "AddedInPatch");
+        out.soundKitId = c.Value(*row, "SoundKitID");
+        out.swatchColor[0] = c.Value(*row, "SwatchColor", 0);
+        out.swatchColor[1] = c.Value(*row, "SwatchColor", 1);
+        return true;
+    }
+
     const char* OptionName(uint32_t chrCustomizationOptionId)
     {
         const AppearanceTables* t = LoadedTables();

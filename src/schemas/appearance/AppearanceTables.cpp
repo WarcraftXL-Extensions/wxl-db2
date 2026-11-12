@@ -4,6 +4,7 @@
 #include "AppearanceTables.hpp"
 
 #include "Guard.hpp"
+#include "tables/RetailRaces.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -240,6 +241,12 @@ namespace wxl_db2::appearance
             kChrCustomizationCondModelFields, {}, false,
         };
 
+        // The retail ChrRaces (tables/RetailRaces.hpp), for PlayableRaceBit: the bit a requirement's RaceMasks names a
+        // race by. Optional: without it a race of 32 or less has the bit race - 1, a higher one none.
+        constexpr Definition kChrRaces{
+            "chrraces", tables::kRetailChrRacesFile, tables::kRetailChrRacesLayout, tables::kRetailChrRacesFields, {}, false,
+        };
+
         constexpr Definition kDefinitions[] = {
             kChrRaceXChrModel, kChrModel, kChrCustomizationOption, kChrCustomizationChoice,
             kChrCustomizationElement, kChrCustomizationGeoset, kChrCustomizationSkinnedModel,
@@ -247,6 +254,7 @@ namespace wxl_db2::appearance
             kCreatureModelData, kCreatureDisplayInfoGeosetData, kCharComponentTextureLayouts,
             kCharComponentTextureSections, kChrCustomizationReq, kChrCustomizationReqChoice, kChrCustomizationConversion,
             kCreatureDisplayInfoOption, kChrCustomizationBoneSet, kChrCustItemGeoModify, kChrCustomizationCondModel,
+            kChrRaces,
         };
 
         StoreStatus g_status;
@@ -272,7 +280,7 @@ namespace wxl_db2::appearance
                 { &t.req, &s.reqs },                    { &t.reqChoice, &s.reqChoices },
                 { &t.conversion, &s.conversions },      { &t.displayOption, &s.displayOptions },
                 { &t.boneSet, &s.boneSets },            { &t.itemGeoModify, &s.itemGeoModifies },
-                { &t.condModel, &s.condModels },
+                { &t.condModel, &s.condModels },        { &t.races, &s.races },
             };
             static_assert(std::size(loads) == std::size(kDefinitions));
 
@@ -360,6 +368,62 @@ namespace wxl_db2::appearance
             }
         }
 
+        /// The requirement rows and the option and choice columns the rule reads (Rules.cpp), as a server loads the
+        /// same tables: a required choice whose choice or requirement has no row is left out, the others grouped by
+        /// the option of the needed choice, in row order.
+        void BuildRules()
+        {
+            AppearanceTables& t = g_tables;
+            for (const wdc5::Row& row : t.req.Rows())
+            {
+                ReqRule& rule = t.reqRules[row.id];
+                rule.reqType = t.req.Value(row, "ReqType");
+                rule.classMask = t.req.Value(row, "ClassMask");
+                rule.raceMask = static_cast<uint64_t>(t.req.Value(row, "RaceMasks", 0)) |
+                                static_cast<uint64_t>(t.req.Value(row, "RaceMasks", 1)) << 32;
+                rule.earned = t.req.Value(row, "ReqAchievementID") || t.req.Value(row, "ReqQuestID") ||
+                              t.req.Value(row, "ReqItemModifiedAppearanceID");
+            }
+            for (const wdc5::Row& row : t.option.Rows())
+                t.optionRules[row.id] = {t.option.Value(row, "ChrModelID"), t.option.Value(row, "Requirement")};
+            for (const wdc5::Row& row : t.choice.Rows())
+                if (const uint32_t option = t.choice.Value(row, "ChrCustomizationOptionID"); t.optionRules.count(option))
+                    t.choiceRules[row.id] = {option, t.choice.Value(row, "ChrCustomizationReqID")};
+
+            std::vector<const wdc5::Row*> needs;
+            for (const wdc5::Row& row : t.reqChoice.Rows()) needs.push_back(&row);
+            std::sort(needs.begin(), needs.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
+            for (const wdc5::Row* row : needs)
+            {
+                const auto choice = t.choiceRules.find(t.reqChoice.Value(*row, "ChrCustomizationChoiceID"));
+                const auto rule = t.reqRules.find(row->parentId);
+                if (choice == t.choiceRules.end() || rule == t.reqRules.end()) continue;
+                auto& groups = rule->second.needs;
+                auto group = std::find_if(groups.begin(), groups.end(),
+                                          [&](const ReqRule::Need& n) { return n.optionId == choice->second.option; });
+                if (group == groups.end()) group = groups.insert(groups.end(), {choice->second.option, {}});
+                group->choices.push_back(choice->first);
+            }
+
+            for (const wdc5::Row& row : t.races.Rows())
+                if (const uint32_t bit = t.races.Value(row, "PlayableRaceBit"); bit < 32)
+                    t.raceBits[row.id] = static_cast<uint8_t>(bit);
+
+            uint32_t notForPlayers = 0, earned = 0, needing = 0, groups = 0;
+            for (const auto& [id, rule] : t.reqRules)
+            {
+                notForPlayers += !(rule.reqType & 1);
+                earned += rule.earned;
+                needing += !rule.needs.empty();
+                groups += static_cast<uint32_t>(rule.needs.size());
+            }
+            Log::Info("appearance: who may take a choice: {} requirement(s), {} without the player bit of ReqType and {} of an"
+                      " achievement, a quest or an item (refused), {} that need a choice of {} option(s) in all; the race bit of"
+                      " {} race(s) read from ChrRaces",
+                      static_cast<unsigned>(t.reqRules.size()), notForPlayers, earned, needing, groups,
+                      static_cast<unsigned>(t.raceBits.size()));
+        }
+
         void Load()
         {
             std::string error;
@@ -381,6 +445,7 @@ namespace wxl_db2::appearance
             }
 
             BuildIndexes();
+            BuildRules();
             Log::Info("appearance: {} chr model(s) over {} race/sex pair(s), {} option(s) and"
                      " {} choice(s) expanding to {} element(s), {} creature display(s) |"
                      " {} sheet layout(s) tiled by {} section(s) | {} requirement(s) naming {} choice(s),"

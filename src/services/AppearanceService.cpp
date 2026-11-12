@@ -142,6 +142,70 @@ namespace wxl_db2
                                                    out ? capacity : 0);
         }
 
+        uint32_t __cdecl RuleForOption(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId, WXL_RuleVerdict* out)
+        {
+            return appearance::RuleForOption(chrRaceId, sex, classId, optionId, out);
+        }
+
+        uint32_t __cdecl RuleForChoice(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId, uint32_t choiceId,
+                                       const WXL_RuledChoice* look, uint32_t lookCount, WXL_RuleVerdict* out)
+        {
+            return appearance::RuleForChoice(chrRaceId, sex, classId, optionId, choiceId, look, look ? lookCount : 0, out);
+        }
+
+        uint32_t __cdecl OfferedChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId,
+                                        const WXL_RuledChoice* look, uint32_t lookCount, uint32_t* out, uint32_t capacity)
+        {
+            return appearance::OfferedChoices(chrRaceId, sex, classId, optionId, look, look ? lookCount : 0, out, out ? capacity : 0);
+        }
+
+        uint32_t __cdecl JudgeChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, WXL_RuledChoice* list, uint32_t count)
+        {
+            return appearance::JudgeChoices(chrRaceId, sex, classId, list, list ? count : 0);
+        }
+
+        uint32_t __cdecl FilterChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, WXL_RuledChoice* list, uint32_t count)
+        {
+            return appearance::FilterChoices(chrRaceId, sex, classId, list, list ? count : 0);
+        }
+
+        uint32_t __cdecl CompleteChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
+                                         WXL_RuledChoice* given, uint32_t givenCount, WXL_RuledChoice* out, uint32_t capacity)
+        {
+            return appearance::CompleteChoices(chrRaceId, sex, classId, legacyBytes, given, given ? givenCount : 0, out,
+                                               out ? capacity : 0);
+        }
+
+        /// No more than the caller's own struct holds (a caller built against a shorter one).
+        template <typename T>
+        int PublishSized(const T& filled, T* out, uint32_t outSize)
+        {
+            std::memcpy(out, &filled, outSize < sizeof(T) ? outSize : sizeof(T));
+            return 1;
+        }
+
+        int __cdecl LegacyBytesForChoices(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint32_t* choiceIds,
+                                          uint32_t choiceCount, WXL_LegacyLook* out, uint32_t outSize)
+        {
+            WXL_LegacyLook filled{};
+            if (!out || !outSize ||
+                !appearance::LegacyBytesForChoices(chrRaceId, sex, classId, choiceIds, choiceIds ? choiceCount : 0, filled))
+                return 0;
+            return PublishSized(filled, out, outSize);
+        }
+
+        int __cdecl OptionInfo(uint32_t optionId, WXL_ChrOptionInfo* out, uint32_t outSize)
+        {
+            WXL_ChrOptionInfo filled{};
+            return out && outSize && appearance::OptionInfo(optionId, filled) ? PublishSized(filled, out, outSize) : 0;
+        }
+
+        int __cdecl ChoiceInfo(uint32_t choiceId, WXL_ChrChoiceInfo* out, uint32_t outSize)
+        {
+            WXL_ChrChoiceInfo filled{};
+            return out && outSize && appearance::ChoiceInfo(choiceId, filled) ? PublishSized(filled, out, outSize) : 0;
+        }
+
         const WXL_AppearanceApi g_api = {
             sizeof(WXL_AppearanceApi), WXL_APPEARANCE_API_VERSION,
             WXL_DB2_ENTRY(BuildForCharacter), WXL_DB2_ENTRY(BuildForCreature), WXL_DB2_ENTRY(ChrModelForRace),
@@ -150,7 +214,10 @@ namespace wxl_db2
             WXL_DB2_ENTRY(SectionAt), WXL_DB2_ENTRY(OptionName), WXL_DB2_ENTRY(ChoiceName),
             WXL_DB2_ENTRY(ChrModelForCreatureModel), WXL_DB2_ENTRY(ResolveChoices), WXL_DB2_ENTRY(ResolveExtraChoices),
             WXL_DB2_ENTRY(DisplayForChrModel), WXL_DB2_ENTRY(ExtrasForCharacter), WXL_DB2_ENTRY(LegacyValues),
-            WXL_DB2_ENTRY(ResolveGivenChoices),
+            WXL_DB2_ENTRY(ResolveGivenChoices), WXL_DB2_ENTRY(RuleForOption), WXL_DB2_ENTRY(RuleForChoice),
+            WXL_DB2_ENTRY(OfferedChoices), WXL_DB2_ENTRY(JudgeChoices), WXL_DB2_ENTRY(FilterChoices),
+            WXL_DB2_ENTRY(CompleteChoices), WXL_DB2_ENTRY(LegacyBytesForChoices), WXL_DB2_ENTRY(OptionInfo),
+            WXL_DB2_ENTRY(ChoiceInfo),
         };
     }
 
