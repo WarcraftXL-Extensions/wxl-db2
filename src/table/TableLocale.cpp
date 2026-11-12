@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The language of the tables' texts: the client's locale, as GetLocale gives it, and the locale's files.
+// The language of the tables' texts: the client's locale, as it chooses its locale archives, and the locale's files.
 
 #include "TableLocale.hpp"
-
-#include "wxl/offsets/free/S.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -35,31 +33,47 @@ namespace wxl_db2::locale
                 g_log(warning, text);
         }
 
-        /// What Script_GetLocale (0x004DBFD0) pushes: s_iniLocaleNames[s_locale], s_locale (0x00B38C5C) written by
-        /// InitializeWowConfig (0x00405DD0) before the tables load. The locale CVar (s_localeCode 0x00C5DE88) is only logged.
+        // Wow.exe 3.3.5a (12340) addresses, read in the stock image: the SDK's `s_locale` (0x00B38C5C) is not the
+        // locale (its only uses push it as a buffer, 0x00462321...).
+        constexpr uintptr_t kLocaleCode = 0x00C5DE88;  ///< char[5]: the CVar "locale", copied by LocaleCallback 0x00403320
+        constexpr uintptr_t kLocaleIndex = 0x00C5DE9C; ///< Script_GetLocale 0x004DBFD0 reads s_iniLocaleNames[this]
+        constexpr uintptr_t kLocaleNames = 0x00AD2FE0; ///< s_iniLocaleNames
+
+        /// The client's own choice of its locale archives: OpenArchives (0x00405DD0) opens Data\<locale>\ by the CVar
+        /// "locale" (CVar::Lookup("locale") at 0x00405E06, its string value), which LocaleCallback copies to
+        /// s_localeCode; the same source here. GetLocale reads another index (0x00C5DE9C), written only from Wow.ini
+        /// (InitializeWowConfig, 0x00406406): without Wow.ini it says enUS on a frFR client, so it is only logged, and the
+        /// fallback when the CVar names no locale the client knows. enGB is enUS, as for the client.
         void ResolveFromClient()
         {
-            const int32_t index = *reinterpret_cast<const int32_t*>(wxl::offsets::s_locale);
-            const char* const* names = reinterpret_cast<const char* const*>(wxl::offsets::s_iniLocaleNames);
-            const char* name = index >= 0 && index < kCount ? names[index] : nullptr;
             char code[5] = {};
-            std::memcpy(code, reinterpret_cast<const char*>(wxl::offsets::s_localeCode), 4);
+            std::memcpy(code, reinterpret_cast<const char*>(kLocaleCode), 4);
+            const int32_t index = *reinterpret_cast<const int32_t*>(kLocaleIndex);
+            const char* const* names = reinterpret_cast<const char* const*>(kLocaleNames);
+            const char* script = index >= 0 && index < kCount ? names[index] : nullptr;
 
-            char text[400];
-            if (!name || Index(name) < 0)
+            std::string name, source;
+            if (std::strcmp(code, "enGB") == 0)
+                name = "enUS", source = "CVar locale \"enGB\" (the archives' locale), as enUS";
+            else if (Index(code) >= 0)
+                name = code, source = std::string("CVar locale \"") + code + "\" (the archives' locale)";
+            else if (script && Index(script) >= 0)
+                name = script, source = std::string("GetLocale's index, the CVar locale \"") + code + "\" unknown";
+
+            char text[480];
+            if (name.empty())
             {
                 std::snprintf(text, sizeof text,
-                              "texts: locale unknown (s_locale %d; CVar locale \"%s\"): every table from its own file (enUS)",
-                              index, code);
+                              "texts: locale unknown (CVar locale \"%s\", GetLocale index %d): every table from its own file (enUS)",
+                              code, index);
                 Log(true, text);
                 return;
             }
-            g_current = std::strcmp(name, "enUS") == 0 ? std::string() : std::string(name);
-            std::snprintf(text, sizeof text,
-                          "texts: locale %s (GetLocale: s_iniLocaleNames[s_locale], s_locale %d; CVar locale \"%s\"): %s", name,
-                          index, code,
-                          g_current.empty() ? "every table from its own file (enUS)"
-                                            : ("tables read from DBFilesClient\\" + g_current + "\\ first (setting LocalizedTables)").c_str());
+            g_current = name == "enUS" ? std::string() : name;
+            const std::string what = g_current.empty() ? "every table from its own file (enUS)"
+                                                       : "tables read from DBFilesClient\\" + g_current + "\ first (setting LocalizedTables)";
+            std::snprintf(text, sizeof text, "texts: locale %s, from the %s; GetLocale() gives \"%s\" (index %d at 0x00C5DE9C): %s",
+                          name.c_str(), source.c_str(), script ? script : "?", index, what.c_str());
             Log(false, text);
         }
     }
