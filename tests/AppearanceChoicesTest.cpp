@@ -28,6 +28,21 @@ namespace
         return {out, out + n};
     }
 
+    /// ResolveGivenChoices: the look, the given choices' fates written back.
+    std::vector<uint32_t> Given(uint32_t race, uint32_t sex, uint32_t cls, const uint8_t* bytes, std::vector<WXL_GivenChoice>& given)
+    {
+        uint32_t out[64];
+        const uint32_t n = app::ResolveGivenChoices(race, sex, cls, bytes, given.data(), static_cast<uint32_t>(given.size()), out, 64);
+        return {out, out + n};
+    }
+
+    std::vector<WXL_GivenChoice> Choices(std::initializer_list<uint32_t> ids)
+    {
+        std::vector<WXL_GivenChoice> v;
+        for (uint32_t id : ids) v.push_back({0, id, 99, 99});
+        return v;
+    }
+
     bool Has(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
     bool Has16(const std::vector<uint16_t>& v, uint16_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
 
@@ -300,6 +315,138 @@ int main()
         Check(Bytes(1, 0, 1) == "skin 10 (0-9), face 12 (0-11), hair 17 (0-16), colour 13 (0-12), facial 9 (0-8)",
               "a human man's bytes");
         Check(Values(1, 0, 6, 0) == "13 (0-9 12-14)", "a human death knight's skins: the ten and its own three");
+    }
+    // Choices given for one character (ResolveGivenChoices), on a goblin man (ChrModel 17).
+    {
+        // None given: ResolveChoices' own look, for every value of every byte.
+        uint32_t same = 0, looks = 0;
+        for (const uint32_t cls : {0u, 1u, 6u})
+            for (uint32_t sex = 0; sex < 2; ++sex)
+                for (uint32_t byte = 0; byte < 5; ++byte)
+                    for (uint32_t value = 0; value < 32; ++value)
+                    {
+                        uint8_t bytes[5] = {};
+                        bytes[byte] = static_cast<uint8_t>(value);
+                        std::vector<WXL_GivenChoice> nothing;
+                        ++looks;
+                        same += Given(9, sex, cls, bytes, nothing) == Resolve(9, sex, cls, bytes);
+                    }
+        std::vector<WXL_GivenChoice> nothing;
+        same += Given(9, 0, 0, nullptr, nothing) == Resolve(9, 0, 0, nullptr);
+        ++looks;
+        std::printf("given choices: %u looks of none given, %u the same as ResolveChoices'\n", looks, same);
+        Check(same == looks, "no given choice: the look ResolveChoices gives, byte for byte");
+
+        // One given: its option takes it, the others keep the bytes' choices.
+        auto round = Choices({1489});
+        const std::vector<uint32_t> withRound = Given(9, 0, 0, zero, round);
+        Check(round[0].fate == WXL_GIVEN_KEPT && round[0].shownChoice == 1489 && round[0].optionId != 0 && Has(withRound, 1489) &&
+                  !Has(withRound, 1488) && Has(withRound, 1426) && withRound.size() == fromBytes.size(),
+              "a given choice takes its option, its option written back, the bytes' other choices kept");
+
+        // Earrings "Studs" (9158) need the ears 'Sharp' (1488).
+        auto studsRound = Choices({1489, 9158});
+        const std::vector<uint32_t> a = Given(9, 0, 0, zero, studsRound);
+        Check(studsRound[0].fate == WXL_GIVEN_KEPT && studsRound[1].fate == WXL_GIVEN_NEEDS_CHOICE && studsRound[1].shownChoice == 9153 &&
+                  Has(a, 9153) && !Has(a, 9158),
+              "a given choice that needs another the look lacks is left out, its option at its first allowed choice");
+        auto studsSharpGiven = Choices({9158, 1488});
+        const std::vector<uint32_t> b = Given(9, 0, 0, zero, studsSharpGiven);
+        Check(studsSharpGiven[0].fate == WXL_GIVEN_KEPT && studsSharpGiven[1].fate == WXL_GIVEN_KEPT && Has(b, 9158) && Has(b, 1488),
+              "and kept with the choice it needs, in any order");
+
+        // Who may take a choice is not asked: a face of every class but death knights (1446) given to one stays, and
+        // the class's own eyes (5676) do not replace given eyes.
+        auto dkFace = Choices({1446});
+        const std::vector<uint32_t> c = Given(9, 0, 6, zero, dkFace);
+        Check(dkFace[0].fate == WXL_GIVEN_KEPT && Has(c, 1446) && Has(c, 5676), "a given choice is not held to its class");
+        const uint32_t eyeOption = [&] {
+            auto probe = Choices({5676});
+            Given(9, 0, 6, zero, probe);
+            return probe[0].optionId;
+        }();
+        uint32_t otherEyes = 0;
+        for (uint32_t i = 0; i < app::ChoiceCount(eyeOption) && !otherEyes; ++i)
+        {
+            WXL_ChrChoice e{};
+            if (app::ChoiceAt(eyeOption, i, e) && e.id != 5676) otherEyes = e.id;
+        }
+        auto eyes = Choices({otherEyes});
+        const std::vector<uint32_t> d = Given(9, 0, 6, zero, eyes);
+        Check(otherEyes && eyes[0].fate == WXL_GIVEN_KEPT && Has(d, otherEyes) && !Has(d, 5676),
+              "the class's own choice does not replace a given one");
+
+        // What is left out, and why; the look then the bytes' own.
+        const uint32_t womanOption = [&] {
+            WXL_ChrOption o{};
+            return app::OptionAt(18, 0, o) ? o.id : 0;
+        }();
+        WXL_ChrChoice womans{};
+        app::ChoiceAt(womanOption, 0, womans);
+        std::vector<WXL_GivenChoice> bad = {
+            {0, 0x00FFFFFF, 99, 99},          // no such choice
+            {0, womans.id, 99, 99},           // a goblin woman's
+            {womanOption, 1489, 99, 99},      // ears given with another option
+            {0, 1489, 99, 99},                // ears, then ears again: the last one wins
+            {0, 1488, 99, 99},
+        };
+        const std::vector<uint32_t> e = Given(9, 0, 0, zero, bad);
+        Check(bad[0].fate == WXL_GIVEN_UNKNOWN_CHOICE && bad[1].fate == WXL_GIVEN_OTHER_MODEL && bad[2].fate == WXL_GIVEN_OPTION_MISMATCH &&
+                  bad[3].fate == WXL_GIVEN_DUPLICATE_OPTION && bad[4].fate == WXL_GIVEN_KEPT,
+              "unknown, another model's, a wrong option, a duplicate: each left out with its reason");
+        Check(womans.id && e == fromBytes, "and the look is the bytes' own");
+        Check(bad[3].shownChoice == 1488 && bad[1].shownChoice == 0, "a left out choice tells what its option shows");
+
+        // A race of no ChrModel: nothing, every given choice another model's; a null list is none given.
+        auto lost = Choices({1489});
+        Check(Given(250, 0, 0, zero, lost).empty() && lost[0].fate == WXL_GIVEN_OTHER_MODEL, "no ChrModel: every given choice left out");
+        uint32_t out[64];
+        Check(app::ResolveGivenChoices(9, 0, 0, zero, nullptr, 5, out, 64) == fromBytes.size(), "a null list is none given");
+        auto judged = Choices({1489, 9158});
+        Check(app::ResolveGivenChoices(9, 0, 0, zero, judged.data(), 2, nullptr, 0) == 0 && judged[1].fate == WXL_GIVEN_NEEDS_CHOICE,
+              "without room for the look, the given choices are judged all the same");
+
+        // Every choice of every option given alone: kept, or left out for a choice it needs; then some choice of
+        // another option given with it keeps it. One choice an option, whatever is given.
+        for (uint32_t sex = 0; sex < 2; ++sex)
+        {
+            const uint32_t model = app::ChrModelForRace(9, sex);
+            uint32_t alone = 0, needing = 0, freed = 0, wide = 0;
+            std::vector<uint32_t> all;
+            for (uint32_t i = 0; i < app::OptionCount(model); ++i)
+            {
+                WXL_ChrOption o{};
+                app::OptionAt(model, i, o);
+                for (uint32_t k = 0; k < app::ChoiceCount(o.id); ++k)
+                {
+                    WXL_ChrChoice ch{};
+                    if (app::ChoiceAt(o.id, k, ch)) all.push_back(ch.id);
+                }
+            }
+            for (uint32_t id : all)
+            {
+                auto one = Choices({id});
+                const std::vector<uint32_t> look = Given(9, sex, 1, zero, one);
+                wide += look.size() > app::OptionCount(model);
+                ++alone;
+                if (one[0].fate != WXL_GIVEN_NEEDS_CHOICE) continue;
+                ++needing;
+                for (uint32_t with : all)
+                {
+                    auto two = Choices({with, id});
+                    Given(9, sex, 1, zero, two);
+                    if (two[0].fate == WXL_GIVEN_KEPT && two[1].fate == WXL_GIVEN_KEPT)
+                    {
+                        ++freed;
+                        break;
+                    }
+                }
+            }
+            std::printf("goblin sex %u: %u choices given alone, %u need a choice the bytes' look lacks, %u of them kept with another "
+                        "given choice\n", sex, alone, needing, freed);
+            Check(alone > 100 && needing > 0 && freed == needing && wide == 0,
+                  "each choice that needs another is kept once the other is given too");
+        }
     }
     return test::Result();
 }
