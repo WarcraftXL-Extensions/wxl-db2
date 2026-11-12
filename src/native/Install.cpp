@@ -8,6 +8,7 @@
 #include "schemas/sound/KitServer.hpp"
 #include "tables/NativeTable.hpp"
 #include "tables/DisplayTables.hpp"
+#include "tables/ItemVisualTables.hpp"
 #include "tables/RaceClassTables.hpp"
 #include "tables/RaceTables.hpp"
 #include "tables/SoundTables.hpp"
@@ -34,6 +35,7 @@ namespace wxl_db2
         wxl::Hook<SoundLoad> g_displayTables[5];
         wxl::Hook<SoundLoad> g_raceTable;
         wxl::Hook<SoundLoad> g_spellVisualTables[4];
+        wxl::Hook<SoundLoad> g_itemVisualTables[3];
         wxl::Hook<void(__cdecl*)()> g_spellVisualsInitialize;
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
         wxl::Hook<void(__cdecl*)()> g_initZoneIntros;
@@ -183,6 +185,22 @@ namespace wxl_db2
             Replace(g_spellVisualsInitialize, "SpellVisualsInitialize", off::SpellVisualsInitialize,
                     WXL_DB2_ENTRY(SpellVisualsInitialize));
         }
+
+        // The weapon enchantment visual tables: the client's rows, the retail visuals and enchantments winning over those
+        // of their ids (tables/ItemVisualTables.hpp).
+        tables::SetRetailItemVisuals(s.RetailItemVisuals, static_cast<uint32_t>(s.ItemVisualMaxEmitters));
+        tables::SetItemVisualLog(&LogLoad);
+        const SoundHook items[] = {
+            {"WowClientDB_Common<ItemVisualEffectsRec>::Load", off::WowClientDB_Common_ItemVisualEffectsRec::Load,
+             WXL_DB2_ENTRY(native::WowClientDB_Common_ItemVisualEffectsRec_Load)},
+            {"WowClientDB_Common<ItemVisualsRec>::Load", off::WowClientDB_Common_ItemVisualsRec::Load,
+             WXL_DB2_ENTRY(native::WowClientDB_Common_ItemVisualsRec_Load)},
+            {"WowClientDB_Common<SpellItemEnchantmentRec>::Load", off::WowClientDB_Common_SpellItemEnchantmentRec::Load,
+             WXL_DB2_ENTRY(native::WowClientDB_Common_SpellItemEnchantmentRec_Load)},
+        };
+        if (s.RetailItemVisuals)
+            for (size_t i = 0; i < 3; ++i)
+                Replace(g_itemVisualTables[i], items[i].name, items[i].address, items[i].with);
 
         // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
         Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, WXL_DB2_ENTRY(sound::GetSoundKitDef));

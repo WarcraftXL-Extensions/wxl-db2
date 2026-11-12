@@ -20,6 +20,16 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// client's row of its id. Off: the client's own spell visuals.
     WXL_SETTING() bool RetailSpellVisuals = true;
 
+    /// With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made
+    /// into the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a
+    /// retail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only
+    /// retail holds is added with its name and visual. Off: the client's own weapon enchantment visuals.
+    WXL_SETTING() bool RetailItemVisuals = true;
+
+    /// With RetailItemVisuals: the most particle and ribbon emitters a retail visual may hold over its five weapon
+    /// attachments; a heavier one is left out (the client's row of its id stays). 0: no limit.
+    WXL_SETTING(range(0, 200)) int ItemVisualMaxEmitters = 15;
+
     /// With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, added as 3.3.5
     /// rows (their displays by ChrRaceXChrModel and ChrModel; the columns retail has no source for logged as
     /// guessed), each a race no player takes (never on the creation screen). Off: the client's own races; an NPC of

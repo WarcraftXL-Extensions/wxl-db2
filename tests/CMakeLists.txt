@@ -143,3 +143,10 @@ wxl_add_stock_test(wxl-db2-table-digest SOURCES TableDigest.cpp LINK wxl-db2-tab
 target_include_directories(wxl-db2-table-digest PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-table-digest PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_DIGEST_DBC=$ENV{WXL_DB2_DIGEST_DBC};WXL_DB2_DIGEST_DIR=$ENV{WXL_DB2_DIGEST_DIR};WXL_DB2_DIGEST_OUT=$ENV{WXL_DB2_DIGEST_OUT}")
+
+# The weapon enchantment visual rows the retail tables make: an M2's emitters from its header, and on an export's tables
+# (WXL_ITEM_VISUAL_DIR: a dbfilesclient folder with itemvisuals.db2 and spellitemenchantment.db2; skipped without) the
+# effect rows, the visuals' slots, the emitter limit and the enchantments' retail visuals.
+wxl_add_unit_test(wxl-db2-item-visual SOURCES ItemVisualTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-tables)
+set_tests_properties(wxl-db2-item-visual PROPERTIES SKIP_RETURN_CODE 77
+    ENVIRONMENT "WXL_ITEM_VISUAL_DIR=$ENV{WXL_ITEM_VISUAL_DIR}")
