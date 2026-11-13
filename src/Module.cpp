@@ -6,6 +6,7 @@
 #include "native/Install.hpp"
 #include "schemas/light/LightStore.hpp"
 #include "services/Services.hpp"
+#include "table/Db2Table.hpp"
 #include "table/TableLocale.hpp"
 
 #include "wxl/wxl.hpp"
@@ -21,6 +22,17 @@ namespace
         else
             Log::Info("{}", text);
     }
+
+    // One line a table the services and the replaced loads decode (wxl.db2, lighting, appearance, sound kits...): its
+    // file read through the client and its decoding, before the line of what was made from it.
+    void LogTableTime(const wxl_db2::LoadTime& t)
+    {
+        if (t.loaded)
+            Log::Info("time: {}: read in {:.2f} ms, decoded in {:.2f} ms ({} rows, {} bytes)", t.path, t.readMs, t.decodeMs,
+                      t.rows, t.fileBytes);
+        else
+            Log::Info("time: {}: read in {:.2f} ms, decoded in {:.2f} ms, not loaded", t.path, t.readMs, t.decodeMs);
+    }
 }
 
 class Db2 : public Extension
@@ -32,6 +44,7 @@ class Db2 : public Extension
         m_settings.Start();
         // Before any table load: the locale itself is read at the first one (the client sets it after the archives open).
         wxl_db2::locale::Configure(m_settings.Values().LocalizedTables, &LogTexts);
+        wxl_db2::SetLoadTimeLog(&LogTableTime);
         wxl_db2::InstallNative(m_settings.Values());
         wxl_db2::names::SetListfileFallback(m_settings.Values().ListfileFallback);
         wxl_db2::PublishDb2();

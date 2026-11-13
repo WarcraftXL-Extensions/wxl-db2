@@ -2,6 +2,7 @@
 // Light, LightData, LightParams and LightSkybox: declarations, loading and indexing.
 
 #include "LightTables.hpp"
+#include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
 
@@ -237,6 +238,7 @@ namespace wxl_db2::light
 
         void Load()
         {
+            const Stopwatch watch;
             std::string error;
             if (!ValidateDefinitions(kDefinitions, &error))
             {
@@ -260,9 +262,10 @@ namespace wxl_db2::light
             ResolveColumns();
             size_t zones = 0;
             for (const auto& [map, list] : g_tables.zonesByMap) zones += list.size();
-            Log::Info("lightdb: {} lights, {} data rows over {} day-curves, {} param sets, {} skyboxes, {} zone lights",
+            Log::Info("lightdb: {} lights, {} data rows over {} day-curves, {} param sets, {} skyboxes, {} zone lights; "
+                      "read, decoded and indexed in {:.2f} ms",
                      g_status.lights, g_status.data, static_cast<unsigned>(g_tables.dayCurves.size()),
-                     g_status.params, g_status.skyboxes, static_cast<unsigned>(zones));
+                     g_status.params, g_status.skyboxes, static_cast<unsigned>(zones), watch.Ms());
         }
     }
 

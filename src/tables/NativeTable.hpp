@@ -52,6 +52,8 @@ namespace wxl_db2::tables
         size_t stringBytes = 0;
         size_t sourceStringBytes = 0;    // the DB2's string blocks, for comparison
         size_t peakBytes = 0;            // the file and the table at once, the most the load holds
+        double readMs = 0;               // LoadNative, AddNative: reading the DB2 through the client's file layer
+        double decodeMs = 0;             // and decoding it into the client's records, joined to its own
         char why[160] = {};              // Refused: the reason
     };
 

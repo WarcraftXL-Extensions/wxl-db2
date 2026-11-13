@@ -5,6 +5,7 @@
 #include "Db2Table.hpp"
 
 #include "decode/Fail.hpp"
+#include "decode/Stopwatch.hpp"
 #include "io/ClientFile.hpp"
 #include "table/TableLocale.hpp"
 
@@ -16,6 +17,8 @@ namespace wxl_db2
     {
         constexpr const char* kTableFolder = "DBFilesClient\\";
         constexpr const char* kPatchFolder = "Data\\Patch-Z.MPQ\\"; // an unpacked patch archive beside the client
+
+        LoadTimeFn g_loadTimeLog = nullptr;
 
         std::string ArchivePath(std::string_view filename)
         {
@@ -54,7 +57,20 @@ namespace wxl_db2
         return ReadTableFile(path, bytes);
     }
 
+    void SetLoadTimeLog(LoadTimeFn log) { g_loadTimeLog = log; }
+
     bool Table::Load(const Definition& definition, std::string* error)
+    {
+        LoadTime time;
+        time.path = definition.filename;
+        const bool loaded = ReadAndDecode(definition, error, time);
+        time.loaded = loaded;
+        time.rows = loaded ? m_table.Rows().size() : 0;
+        if (g_loadTimeLog) g_loadTimeLog(time);
+        return loaded;
+    }
+
+    bool Table::ReadAndDecode(const Definition& definition, std::string* error, LoadTime& time)
     {
         // Memory running out (the file's buffer, the names bound) refuses the table: nothing is thrown at the caller.
         try
@@ -64,6 +80,20 @@ namespace wxl_db2
 
             const std::string path = ArchivePath(definition.filename);
             std::vector<uint8_t> bytes;
+            Stopwatch watch;
+            const auto read = [&](const std::string& name) {
+                watch.Lap();
+                const bool found = ReadTableFile(name, bytes);
+                time.readMs += watch.Lap();
+                time.fileBytes = found ? bytes.size() : 0;
+                return found;
+            };
+            const auto decode = [&](std::string* why) {
+                watch.Lap();
+                const bool decoded = m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, why);
+                time.decodeMs += watch.Lap();
+                return decoded;
+            };
 
             // A retail file holds one locale's texts: the client's locale's file when the data holds one (the same rows,
             // its texts in that language), else the plain file (enUS).
@@ -71,11 +101,11 @@ namespace wxl_db2
             {
                 const std::string localized = locale::LocalizedPath(path, name);
                 std::string why;
-                if (!ReadTableFile(localized, bytes))
+                if (!read(localized))
                     why = "no " + localized;
                 else if (locale::Accept(bytes.data(), bytes.size(), name, &why))
                 {
-                    if (m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, &why))
+                    if (decode(&why))
                     {
                         locale::Note(path, true, {});
                         return true;
@@ -90,8 +120,8 @@ namespace wxl_db2
                 locale::Note(path, false, why);
             }
 
-            if (!ReadTableFile(path, bytes)) return Fail(error, "DB2: unable to read " + path);
-            if (m_table.Load(bytes.data(), bytes.size(), shapes, definition.layoutHash, error)) return true;
+            if (!read(path)) return Fail(error, "DB2: unable to read " + path);
+            if (decode(error)) return true;
             // A refused file is named with its reason.
             if (error) *error = path + ": " + *error;
             return false;

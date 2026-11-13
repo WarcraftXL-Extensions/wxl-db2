@@ -62,6 +62,21 @@ namespace wxl_db2
         bool required = true;
     };
 
+    /// What one Table::Load took, for its line: the file read (the client's locale's first, then the plain one) and its
+    /// decoding, in milliseconds.
+    struct LoadTime
+    {
+        std::string_view path;   // the file as the definition names it
+        double readMs = 0;
+        double decodeMs = 0;
+        size_t fileBytes = 0;    // the file decoded (the last read)
+        size_t rows = 0;
+        bool loaded = false;
+    };
+    using LoadTimeFn = void (*)(const LoadTime& time);
+    /// Where the time of each Table::Load goes (on the thread that loads it); none by default.
+    void SetLoadTimeLog(LoadTimeFn log);
+
     constexpr size_t kMissingField = static_cast<size_t>(-1);
 
     /// One decoded table. Borrows the Definition only while loading.
@@ -99,6 +114,7 @@ namespace wxl_db2
         };
 
         bool Bind(const Definition& definition, std::vector<wdc5::FieldShape>& shapes, std::string* error);
+        bool ReadAndDecode(const Definition& definition, std::string* error, LoadTime& time);
 
         wdc5::Table m_table;
         std::unordered_map<std::string, size_t, TransparentStringHash, std::equal_to<>> m_fields;
