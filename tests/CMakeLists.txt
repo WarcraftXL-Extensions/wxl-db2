@@ -146,6 +146,14 @@ target_include_directories(wxl-db2-table-digest PRIVATE "${PROJECT_SOURCE_DIR}/s
 set_tests_properties(wxl-db2-table-digest PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_DIGEST_DBC=$ENV{WXL_DB2_DIGEST_DBC};WXL_DB2_DIGEST_DIR=$ENV{WXL_DB2_DIGEST_DIR};WXL_DB2_DIGEST_OUT=$ENV{WXL_DB2_DIGEST_OUT}")
 
+# The retail wind's tables (WindSettings, Weather, AreaTable, BoneWindModifiers, BoneWindModifierModel) as wxl-modern-m2
+# declares them through wxl.db2, on real files (WXL_DB2_WIND_DIR: a folder holding them, flat or under DBFilesClient\;
+# skipped without): each decodes under its layout and holds the rows the wind looks up.
+wxl_add_unit_test(wxl-db2-wind-tables SOURCES WindTablesTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}"
+    LINK wxl-db2-decode)
+set_tests_properties(wxl-db2-wind-tables PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
+    ENVIRONMENT "WXL_DB2_WIND_DIR=$ENV{WXL_DB2_WIND_DIR}")
+
 # The weapon enchantment visual rows the retail tables make: an M2's emitters from its header, and on an export's tables
 # (WXL_ITEM_VISUAL_DIR: a dbfilesclient folder with itemvisuals.db2 and spellitemenchantment.db2; skipped without) the
 # effect rows, the visuals' slots, the emitter limit and the enchantments' retail visuals.
