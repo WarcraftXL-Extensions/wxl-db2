@@ -4,6 +4,7 @@
 #include "native/Install.hpp"
 
 #include "Guard.hpp"
+#include "decode/Stopwatch.hpp"
 #include "native/Natives.hpp"
 #include "schemas/sound/KitServer.hpp"
 #include "tables/NativeTable.hpp"
@@ -90,7 +91,44 @@ namespace wxl_db2
             if (!hook.Attach(name, address, with))
                 wxl::Log::Warn("{}: not replaced", name);
         }
+
+        // The replaced loads' times, in the order the client calls them (StaticDBLoadAll 0x006337D0, its main thread).
+        double g_loadsMs = 0;
+        uint32_t g_loads = 0;
+
+        /// A replaced table load timed whole: the client's own file, the retail rows and the tables they need (their
+        /// own lines come first), one line after it.
+        template <auto Fn>
+        struct Timed;
+
+        template <class... A, void(__fastcall* Fn)(A...)>
+        struct Timed<Fn>
+        {
+            static inline const char* name = "";
+
+            static void __fastcall Call(A... args)
+            {
+                const Stopwatch watch;
+                Fn(args...);
+                const double ms = watch.Ms();
+                g_loadsMs += ms;
+                ++g_loads;
+                wxl::Log::Info("time: {} took {:.2f} ms (the client's file, the retail rows and the tables they need); "
+                               "{:.2f} ms in the {} replaced loads so far", name, ms, g_loadsMs, g_loads);
+            }
+        };
+
+        /// The entry Replace attaches for `fn`: guarded (Guard.hpp), then timed under the hook's name.
+        template <auto Guarded>
+        auto TimedEntry(const char* name)
+        {
+            Timed<Guarded>::name = name;
+            return &Timed<Guarded>::Call;
+        }
     }
+
+/// `fn` (a replaced load) guarded, then timed under `name`.
+#define WXL_DB2_TIMED(fn, name) (TimedEntry<WXL_DB2_ENTRY(fn)>(name))
 
     void InstallNative(const Db2Settings& s)
     {
@@ -100,15 +138,19 @@ namespace wxl_db2
         tables::SetLog(&LogLoad);
         // Engine stage: in place before the client's static tables load (StaticDBLoadAll, after the archives open).
         Replace(g_liquidType, "WowClientDB_Common<LiquidTypeRec>::Load", off::WowClientDB_Common_LiquidTypeRec::Load,
-                WXL_DB2_ENTRY(native::WowClientDB_Common_LiquidTypeRec_Load));
+                WXL_DB2_TIMED(native::WowClientDB_Common_LiquidTypeRec_Load,
+                              "WowClientDB_Common<LiquidTypeRec>::Load"));
         Replace(g_liquidMaterial, "WowClientDB_Common<LiquidMaterialRec>::Load", off::WowClientDB_Common_LiquidMaterialRec::Load,
-                WXL_DB2_ENTRY(native::WowClientDB_Common_LiquidMaterialRec_Load));
+                WXL_DB2_TIMED(native::WowClientDB_Common_LiquidMaterialRec_Load,
+                              "WowClientDB_Common<LiquidMaterialRec>::Load"));
         Replace(g_groundTexture, "WowClientDB_Common<GroundEffectTextureRec>::Load",
                 off::WowClientDB_Common_GroundEffectTextureRec::Load,
-                WXL_DB2_ENTRY(native::WowClientDB_Common_GroundEffectTextureRec_Load));
+                WXL_DB2_TIMED(native::WowClientDB_Common_GroundEffectTextureRec_Load,
+                              "WowClientDB_Common<GroundEffectTextureRec>::Load"));
         Replace(g_groundDoodad, "WowClientDB_Common<GroundEffectDoodadRec>::Load",
                 off::WowClientDB_Common_GroundEffectDoodadRec::Load,
-                WXL_DB2_ENTRY(native::WowClientDB_Common_GroundEffectDoodadRec_Load));
+                WXL_DB2_TIMED(native::WowClientDB_Common_GroundEffectDoodadRec_Load,
+                              "WowClientDB_Common<GroundEffectDoodadRec>::Load"));
 
         // The sound tables: the client's rows, then the retail rows of the ids its files lack.
         tables::SetFootstepLog(&LogLoad);
@@ -120,17 +162,21 @@ namespace wxl_db2
         };
         const SoundHook sounds[] = {
             {"WowClientDB_Common<ZoneMusicRec>::Load", off::WowClientDB_Common_ZoneMusicRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_ZoneMusicRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_ZoneMusicRec_Load, "WowClientDB_Common<ZoneMusicRec>::Load")},
             {"WowClientDB_Common<SoundAmbienceRec>::Load", off::WowClientDB_Common_SoundAmbienceRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_SoundAmbienceRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_SoundAmbienceRec_Load,
+                           "WowClientDB_Common<SoundAmbienceRec>::Load")},
             {"WowClientDB_Common<ZoneIntroMusicTableRec>::Load", off::WowClientDB_Common_ZoneIntroMusicTableRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_ZoneIntroMusicTableRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_ZoneIntroMusicTableRec_Load,
+                           "WowClientDB_Common<ZoneIntroMusicTableRec>::Load")},
             {"WowClientDB_Common<TerrainTypeRec>::Load", off::WowClientDB_Common_TerrainTypeRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_TerrainTypeRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_TerrainTypeRec_Load, "WowClientDB_Common<TerrainTypeRec>::Load")},
             {"WowClientDB_Common<TerrainTypeSoundsRec>::Load", off::WowClientDB_Common_TerrainTypeSoundsRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_TerrainTypeSoundsRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_TerrainTypeSoundsRec_Load,
+                           "WowClientDB_Common<TerrainTypeSoundsRec>::Load")},
             {"WowClientDB_Common<FootstepTerrainLookupRec>::Load", off::WowClientDB_Common_FootstepTerrainLookupRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_FootstepTerrainLookupRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_FootstepTerrainLookupRec_Load,
+                           "WowClientDB_Common<FootstepTerrainLookupRec>::Load")},
         };
         for (size_t i = 0; i < 6; ++i)
             Replace(g_soundTables[i], sounds[i].name, sounds[i].address, sounds[i].with);
@@ -140,15 +186,19 @@ namespace wxl_db2
         tables::SetDisplayLog(&LogLoad);
         const SoundHook displays[] = {
             {"WowClientDB_Common<CreatureDisplayInfoRec>::Load", off::WowClientDB_Common_CreatureDisplayInfoRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_CreatureDisplayInfoRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_CreatureDisplayInfoRec_Load,
+                           "WowClientDB_Common<CreatureDisplayInfoRec>::Load")},
             {"WowClientDB_Common<CreatureDisplayInfoExtraRec>::Load", off::WowClientDB_Common_CreatureDisplayInfoExtraRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_CreatureDisplayInfoExtraRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_CreatureDisplayInfoExtraRec_Load,
+                           "WowClientDB_Common<CreatureDisplayInfoExtraRec>::Load")},
             {"WowClientDB_Common<CreatureModelDataRec>::Load", off::WowClientDB_Common_CreatureModelDataRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_CreatureModelDataRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_CreatureModelDataRec_Load,
+                           "WowClientDB_Common<CreatureModelDataRec>::Load")},
             {"WowClientDB_Common<GameObjectDisplayInfoRec>::Load", off::WowClientDB_Common_GameObjectDisplayInfoRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_GameObjectDisplayInfoRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_GameObjectDisplayInfoRec_Load,
+                           "WowClientDB_Common<GameObjectDisplayInfoRec>::Load")},
             {"WowClientDB_Common<EmotesRec>::Load", off::WowClientDB_Common_EmotesRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_EmotesRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_EmotesRec_Load, "WowClientDB_Common<EmotesRec>::Load")},
         };
         for (size_t i = 0; i < 5; ++i)
             Replace(g_displayTables[i], displays[i].name, displays[i].address, displays[i].with);
@@ -164,7 +214,7 @@ namespace wxl_db2
         tables::SetRetailRaceClasses(s.RetailRaces && s.RetailRaceClasses);
         tables::SetRaceClassLog(&LogLoad);
         Replace(g_raceTable, "WowClientDB_Common<ChrRacesRec>::Load", 0x0063AB00,
-                WXL_DB2_ENTRY(native::WowClientDB_Common_ChrRacesRec_Load));
+                WXL_DB2_TIMED(native::WowClientDB_Common_ChrRacesRec_Load, "WowClientDB_Common<ChrRacesRec>::Load"));
 
         // The spell visual tables: the client's rows, the retail rows of the retail visuals replacing those of their ids
         // (tables/SpellVisualTables.hpp); then the check after the client built its model attach lists.
@@ -172,13 +222,16 @@ namespace wxl_db2
         tables::SetSpellVisualLog(&LogLoad);
         const SoundHook visuals[] = {
             {"WowClientDB_Common<SpellVisualRec>::Load", off::WowClientDB_Common_SpellVisualRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_SpellVisualRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_SpellVisualRec_Load, "WowClientDB_Common<SpellVisualRec>::Load")},
             {"WowClientDB_Common<SpellVisualKitRec>::Load", off::WowClientDB_Common_SpellVisualKitRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_SpellVisualKitRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_SpellVisualKitRec_Load,
+                           "WowClientDB_Common<SpellVisualKitRec>::Load")},
             {"WowClientDB_Common<SpellVisualEffectNameRec>::Load", off::WowClientDB_Common_SpellVisualEffectNameRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_SpellVisualEffectNameRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_SpellVisualEffectNameRec_Load,
+                           "WowClientDB_Common<SpellVisualEffectNameRec>::Load")},
             {"WowClientDB_Common<SpellVisualKitModelAttachRec>::Load", off::WowClientDB_Common_SpellVisualKitModelAttachRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_SpellVisualKitModelAttachRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_SpellVisualKitModelAttachRec_Load,
+                           "WowClientDB_Common<SpellVisualKitModelAttachRec>::Load")},
         };
         if (s.RetailSpellVisuals)
         {
@@ -194,11 +247,13 @@ namespace wxl_db2
         tables::SetItemVisualLog(&LogLoad);
         const SoundHook items[] = {
             {"WowClientDB_Common<ItemVisualEffectsRec>::Load", off::WowClientDB_Common_ItemVisualEffectsRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_ItemVisualEffectsRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_ItemVisualEffectsRec_Load,
+                           "WowClientDB_Common<ItemVisualEffectsRec>::Load")},
             {"WowClientDB_Common<ItemVisualsRec>::Load", off::WowClientDB_Common_ItemVisualsRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_ItemVisualsRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_ItemVisualsRec_Load, "WowClientDB_Common<ItemVisualsRec>::Load")},
             {"WowClientDB_Common<SpellItemEnchantmentRec>::Load", off::WowClientDB_Common_SpellItemEnchantmentRec::Load,
-             WXL_DB2_ENTRY(native::WowClientDB_Common_SpellItemEnchantmentRec_Load)},
+             WXL_DB2_TIMED(native::WowClientDB_Common_SpellItemEnchantmentRec_Load,
+                           "WowClientDB_Common<SpellItemEnchantmentRec>::Load")},
         };
         if (s.RetailItemVisuals)
             for (size_t i = 0; i < 3; ++i)
@@ -212,7 +267,8 @@ namespace wxl_db2
         if (s.RetailParticleColors)
             Replace(g_particleColorTable, "WowClientDB_Common<ParticleColorRec>::Load",
                     off::WowClientDB_Common_ParticleColorRec::Load,
-                    WXL_DB2_ENTRY(native::WowClientDB_Common_ParticleColorRec_Load));
+                    WXL_DB2_TIMED(native::WowClientDB_Common_ParticleColorRec_Load,
+                                  "WowClientDB_Common<ParticleColorRec>::Load"));
 
         // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
         Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, WXL_DB2_ENTRY(sound::GetSoundKitDef));

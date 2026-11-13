@@ -2,6 +2,7 @@
 // SoundKit and SoundKitEntry: declarations, the entries by kit, and a kit translated to the client's.
 
 #include "SoundKits.hpp"
+#include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
 #include "names/PackNames.hpp"
@@ -170,11 +171,13 @@ namespace wxl_db2::sound
             std::call_once(g_once, [] {
                 guard::Contained(
                     [] {
+                        const Stopwatch watch;
                         std::string error;
                         g_loaded = g_tables.Load(&error);
                         if (g_loaded)
-                            wxl::Log::Info("sound: SoundKit.db2 {} kits (ids up to {}), SoundKitEntry.db2 {} entries; {} bytes of index",
-                                           g_tables.Kits(), g_tables.MaxId(), g_tables.Entries(), g_tables.Bytes());
+                            wxl::Log::Info("sound: SoundKit.db2 {} kits (ids up to {}), SoundKitEntry.db2 {} entries; {} bytes of index; "
+                                           "read, decoded and indexed in {:.2f} ms", g_tables.Kits(), g_tables.MaxId(),
+                                           g_tables.Entries(), g_tables.Bytes(), watch.Ms());
                         else
                             wxl::Log::Info("sound: no retail kits ({}): only the client's SoundEntries play", error.c_str());
                     },

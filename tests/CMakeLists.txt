@@ -177,3 +177,17 @@ wxl_add_stock_test(wxl-db2-particle-color-stock SOURCES ParticleColorStockTest.c
 target_include_directories(wxl-db2-particle-color-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-particle-color-stock PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_PARTICLE_COLOR_DBC=$ENV{WXL_PARTICLE_COLOR_DBC};WXL_PARTICLE_COLOR_DIR=$ENV{WXL_PARTICLE_COLOR_DIR}")
+
+# How long each table takes to load on the stock image with real files (WXL_DB2_TIMES_DBC: folders of the client's .dbc
+# files, '|' between them, the first holding a file wins; WXL_DB2_TIMES_DIR: the deployment's dbfilesclient folder), and
+# a digest of what each replaced load serves, to compare two builds (WXL_DB2_TIMES_OUT); skipped without them.
+file(GLOB WXL_DB2_TIMES_SRC CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/schemas/appearance/*.cpp"
+                                              "${PROJECT_SOURCE_DIR}/src/schemas/light/LightTables.cpp"
+                                              "${PROJECT_SOURCE_DIR}/src/schemas/light/LightBlend.cpp"
+                                              "${PROJECT_SOURCE_DIR}/src/schemas/light/LightStore.cpp"
+                                              "${PROJECT_SOURCE_DIR}/src/schemas/model/ModelStore.cpp"
+                                              "${PROJECT_SOURCE_DIR}/src/schemas/sound/SoundKits.cpp")
+wxl_add_stock_test(wxl-db2-load-times SOURCES LoadTimes.cpp ${WXL_DB2_TIMES_SRC} LINK wxl-db2-tables)
+target_include_directories(wxl-db2-load-times PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-load-times PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_DB2_TIMES_DBC=$ENV{WXL_DB2_TIMES_DBC};WXL_DB2_TIMES_DIR=$ENV{WXL_DB2_TIMES_DIR};WXL_DB2_TIMES_OUT=$ENV{WXL_DB2_TIMES_OUT}")

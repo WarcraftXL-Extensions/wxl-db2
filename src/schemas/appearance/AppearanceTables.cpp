@@ -2,6 +2,7 @@
 // The appearance tables: declarations (every physical field, in file order), loading and indexing.
 
 #include "AppearanceTables.hpp"
+#include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
 #include "tables/RetailRaces.hpp"
@@ -426,6 +427,7 @@ namespace wxl_db2::appearance
 
         void Load()
         {
+            const Stopwatch watch;
             std::string error;
             if (!ValidateDefinitions(kDefinitions, &error))
             {
@@ -450,12 +452,13 @@ namespace wxl_db2::appearance
                      " {} choice(s) expanding to {} element(s), {} creature display(s) |"
                      " {} sheet layout(s) tiled by {} section(s) | {} requirement(s) naming {} choice(s),"
                      " {} conversion(s) of the client's appearance bytes | {} display option(s) over {} extra row(s) |"
-                     " {} bone set(s), {} item geoset change(s), {} conditional model(s)",
+                     " {} bone set(s), {} item geoset change(s), {} conditional model(s); read, decoded and indexed in"
+                     " {:.2f} ms",
                      g_status.chrModels, static_cast<unsigned>(g_tables.modelByRaceSex.size()), g_status.options,
                      g_status.choices, g_status.elements, g_status.displayInfos, g_status.textureLayouts,
                      g_status.textureSections, g_status.reqs, g_status.reqChoices, g_status.conversions,
                      g_status.displayOptions, static_cast<unsigned>(g_tables.choicesByExtra.size()), g_status.boneSets,
-                     g_status.itemGeoModifies, g_status.condModels);
+                     g_status.itemGeoModifies, g_status.condModels, watch.Ms());
         }
     }
 

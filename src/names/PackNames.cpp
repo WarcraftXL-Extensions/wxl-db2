@@ -2,6 +2,7 @@
 // Names by FileDataID (names/PackNames.hpp): the listfiles read through the client's file layer, one pack each.
 
 #include "names/PackNames.hpp"
+#include "decode/Stopwatch.hpp"
 #include "names/DiskFiles.hpp"
 #include "names/FdidPacks.hpp"
 #include "names/FdidTables.hpp"
@@ -176,6 +177,7 @@ namespace wxl_db2::names
         {
             if (g_tables.Has(name))
                 return;
+            Stopwatch watch;
             std::vector<uint8_t> bytes;
             if (!ReadWhole(name, bytes))
             {
@@ -183,12 +185,16 @@ namespace wxl_db2::names
                     wxl::Log::Debug("names: {} not found", name);
                 return;
             }
+            const double readMs = watch.Lap();
             TableInfo info;
-            switch (g_tables.Add(name, std::move(bytes), info))
+            const TableAdded added = g_tables.Add(name, std::move(bytes), info);
+            const double indexMs = watch.Lap();
+            switch (added)
             {
             case TableAdded::Added:
                 ++g_generation;
-                wxl::Log::Info("names: {}: {} rows, {} bytes kept", name, info.rows, info.keptBytes);
+                wxl::Log::Info("names: {}: {} rows, {} bytes kept; read in {:.2f} ms, indexed in {:.2f} ms", name, info.rows,
+                               info.keptBytes, readMs, indexMs);
                 if (info.replaced)
                     wxl::Log::Warn("names: {}: {} ids named otherwise by an earlier table: this table's names win", name,
                                    info.replaced);
@@ -213,6 +219,8 @@ namespace wxl_db2::names
                 return;
             const bool first = !g_started;
             g_started = true;
+            const uint32_t generation = g_generation;
+            const Stopwatch watch;
             if (first)
             {
                 if (g_listfileFallback)
@@ -251,8 +259,12 @@ namespace wxl_db2::names
                 AddPack(kRootListfile);
             const char* const order[] = {g_mapListfile, kRootListfile};
             g_packs.Order(order);
-            wxl::Log::Info("names: {} tables, {} rows, {} bytes kept{}", g_tables.Tables(), g_tables.Rows(), g_tables.Bytes(),
-                           g_listfileFallback ? "; listfile fallback on" : "");
+            // Once a session, then again only when a map's folder added a table or a pack (a map without its own adds nothing).
+            if (first || g_generation != generation)
+                wxl::Log::Info("names: {} tables, {} rows, {} bytes kept{}; this map's lookup took {:.2f} ms", g_tables.Tables(),
+                               g_tables.Rows(), g_tables.Bytes(), g_listfileFallback ? "; listfile fallback on" : "", watch.Ms());
+            else
+                wxl::Log::Debug("names: {}: no table or pack of its own, {:.2f} ms", g_map, watch.Ms());
         }
 
         const char* Lookup(uint32_t id)

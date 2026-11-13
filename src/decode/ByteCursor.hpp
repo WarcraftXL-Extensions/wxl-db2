@@ -74,15 +74,21 @@ namespace wxl_db2
             return true;
         }
 
+        /// `count` bits (at most 64) from the current one, lowest first. The bytes they span are read whole, never one
+        /// past the last: at most 8 in one little-endian load, and the ninth when 64 bits start inside a byte.
         bool Read(uint32_t count, uint64_t& out)
         {
             if (count > 64 || m_bit > m_bits || count > m_bits - m_bit) return false;
             out = 0;
-            for (uint32_t i = 0; i < count; ++i)
-            {
-                const size_t source = m_bit + i;
-                out |= static_cast<uint64_t>((m_data[source >> 3] >> (source & 7)) & 1u) << i;
-            }
+            if (!count) return true;
+            const size_t first = m_bit >> 3;
+            const uint32_t shift = static_cast<uint32_t>(m_bit & 7);
+            const size_t spanned = ((m_bit + count - 1) >> 3) - first + 1;   // 1 to 9 bytes, all inside the record
+            uint64_t low = 0;
+            std::memcpy(&low, m_data + first, spanned < 8 ? spanned : 8);
+            out = low >> shift;
+            if (spanned == 9) out |= static_cast<uint64_t>(m_data[first + 8]) << (64 - shift);   // shift is 1..7 here
+            if (count < 64) out &= (uint64_t{1} << count) - 1;
             m_bit += count;
             return true;
         }

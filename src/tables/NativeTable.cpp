@@ -6,6 +6,7 @@
 #include "tables/Sections.hpp"
 
 #include "decode/ByteCursor.hpp"
+#include "decode/Stopwatch.hpp"
 #include "decode/Wdc5Columns.hpp"
 #include "decode/Wdc5Format.hpp"
 
@@ -144,7 +145,9 @@ namespace wxl_db2::tables
             report = Report{};
             size_t size = 0;
             bool absent = false;
+            Stopwatch watch;
             uint8_t* bytes = ReadFile(binding.file, size, absent);
+            report.readMs = watch.Lap();
             if (absent)
                 return report.outcome = Outcome::NoFile;
             report.outcome = Outcome::Refused;
@@ -370,6 +373,7 @@ namespace wxl_db2::tables
             {
                 Fail(report, "not enough memory to decode it");
             }
+            report.decodeMs = watch.Lap();
 
             if (!ok)
             {
@@ -399,7 +403,8 @@ namespace wxl_db2::tables
                 {
                     char text[256];
                     std::snprintf(text, sizeof text, "%s: %u rows of the client's file kept, none added from %s (%u of its "
-                                  "rows hold ids the file has)", binding.table, stock.rows, binding.file, report.shadowedRows);
+                                  "rows hold ids the file has); read in %.2f ms, decoded in %.2f ms", binding.table, stock.rows,
+                                  binding.file, report.shadowedRows, report.readMs, report.decodeMs);
                     g_log(false, text);
                 }
                 return report.outcome = Outcome::Loaded;
@@ -463,7 +468,7 @@ namespace wxl_db2::tables
             Free(bytes);
             if (g_log)
             {
-                char text[512];
+                char text[640];
                 int n = std::snprintf(text, sizeof text, "%s: %u rows of the client's file kept, %u added from %s (%u of "
                                       "its rows hold ids the file has; %u copies, %u encrypted sections, %u rows under a key "
                                       "left out); kept %zu bytes", binding.table, report.stockRows, report.addedRows,
@@ -474,6 +479,9 @@ namespace wxl_db2::tables
                                        binding.untranslated[u].column, report.untranslated[u]);
                 if (!binding.files.empty() && n > 0 && size_t(n) < sizeof text)
                     n += std::snprintf(text + n, sizeof text - n, "; %u file ids no listfile names yet", report.unnamed);
+                if (n > 0 && size_t(n) < sizeof text)
+                    n += std::snprintf(text + n, sizeof text - n, "; read in %.2f ms, decoded and joined in %.2f ms",
+                                       report.readMs, report.decodeMs);
                 g_log(false, text);
             }
             return report.outcome = Outcome::Loaded;

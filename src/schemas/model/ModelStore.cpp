@@ -2,6 +2,7 @@
 // ModelFileData, loaded whole on first use and answered by FileDataID.
 
 #include "ModelStore.hpp"
+#include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
 #include "table/Db2Table.hpp"
@@ -37,6 +38,7 @@ namespace wxl_db2::model
 
         void Load()
         {
+            const Stopwatch watch;
             std::string error;
             if (!g_table.Load(kDefinition, &error))
             {
@@ -49,8 +51,8 @@ namespace wxl_db2::model
                           g_table.FieldIndex("LodCount"), g_table.FieldIndex("ModelResourcesID") };
             g_status.loaded = true;
             g_status.rows = static_cast<uint32_t>(g_table.Rows().size());
-            Log::Info("db2-modeldata: ModelFileData loaded ({} rows, layout=0x{:08x})", g_status.rows,
-                     g_table.LayoutHash());
+            Log::Info("db2-modeldata: ModelFileData loaded ({} rows, layout=0x{:08x}) in {:.2f} ms", g_status.rows,
+                     g_table.LayoutHash(), watch.Ms());
         }
 
         // An exception out of the load marks the table failed, once (std::call_once would run it again and rethrow).

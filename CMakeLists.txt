@@ -82,6 +82,8 @@ wxl_add_baseline_check(wxl-db2 SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 wxl_add_unit_test(wxl-db2-decode-test SOURCES tests/DecodeTest.cpp LINK wxl-db2-decode)
 wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-decode)
+# The record bit reader against a bit-by-bit reading: every start bit and width, never a byte past the record.
+wxl_add_unit_test(wxl-db2-bit-reader SOURCES tests/BitReaderTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 # A truncated or damaged WDC5 file under the services' decoder: refused with a reason, nothing sized by a count the file
 # does not back, no exception out of the load (every shorter file, every header field set to values no file holds).
 wxl_add_unit_test(wxl-db2-harden-decode SOURCES tests/HardenDecodeTest.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)

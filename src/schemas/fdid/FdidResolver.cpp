@@ -2,6 +2,7 @@
 // Names from the content packs; TextureFileData's materials loaded once, lookups afterwards only read them.
 
 #include "FdidResolver.hpp"
+#include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
 #include "names/PackNames.hpp"
@@ -38,6 +39,7 @@ namespace wxl_db2::fdid
 
         void IndexMaterials()
         {
+            const Stopwatch watch;
             std::string error;
             if (!g_textureData.Load(kTextureFileData, &error))
             {
@@ -49,7 +51,8 @@ namespace wxl_db2::fdid
             const size_t material = g_textureData.FieldIndex("MaterialResourcesID");
             for (const wdc5::Row& row : g_textureData.Rows())
                 g_texturesByMaterial[g_textureData.Value(row, material)].push_back({g_textureData.Value(row, usage), row.id});
-            Log::Info("db2-fdid: TextureFileData {} rows, {} materials", g_textureData.Rows().size(), g_texturesByMaterial.size());
+            Log::Info("db2-fdid: TextureFileData {} rows, {} materials; read, decoded and indexed in {:.2f} ms",
+                      g_textureData.Rows().size(), g_texturesByMaterial.size(), watch.Ms());
         }
 
         uint32_t TextureForMaterial(uint32_t materialResourcesId, uint32_t usageHint)
