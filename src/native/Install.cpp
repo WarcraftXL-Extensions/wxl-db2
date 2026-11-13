@@ -9,6 +9,7 @@
 #include "tables/NativeTable.hpp"
 #include "tables/DisplayTables.hpp"
 #include "tables/ItemVisualTables.hpp"
+#include "tables/ParticleColorTables.hpp"
 #include "tables/RaceClassTables.hpp"
 #include "tables/RaceTables.hpp"
 #include "tables/SoundTables.hpp"
@@ -36,6 +37,7 @@ namespace wxl_db2
         wxl::Hook<SoundLoad> g_raceTable;
         wxl::Hook<SoundLoad> g_spellVisualTables[4];
         wxl::Hook<SoundLoad> g_itemVisualTables[3];
+        wxl::Hook<SoundLoad> g_particleColorTable;
         wxl::Hook<void(__cdecl*)()> g_spellVisualsInitialize;
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
         wxl::Hook<void(__cdecl*)()> g_initZoneIntros;
@@ -201,6 +203,16 @@ namespace wxl_db2
         if (s.RetailItemVisuals)
             for (size_t i = 0; i < 3; ++i)
                 Replace(g_itemVisualTables[i], items[i].name, items[i].address, items[i].with);
+
+        // ParticleColor: the client's rows, the retail rows winning over those of their ids (tables/ParticleColorTables.hpp),
+        // for the ParticleColorID of a retail item display (ReplaceParticleColor 0x004EA9E0 paints an id the table lacks
+        // green).
+        tables::SetRetailParticleColors(s.RetailParticleColors);
+        tables::SetParticleColorLog(&LogLoad);
+        if (s.RetailParticleColors)
+            Replace(g_particleColorTable, "WowClientDB_Common<ParticleColorRec>::Load",
+                    off::WowClientDB_Common_ParticleColorRec::Load,
+                    WXL_DB2_ENTRY(native::WowClientDB_Common_ParticleColorRec_Load));
 
         // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
         Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, WXL_DB2_ENTRY(sound::GetSoundKitDef));

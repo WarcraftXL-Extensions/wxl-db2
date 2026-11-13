@@ -30,6 +30,11 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// attachments; a heavier one is left out (the client's row of its id stays). 0: no limit.
     WXL_SETTING(range(0, 200)) int ItemVisualMaxEmitters = 15;
 
+    /// With NativeTables: the retail particle colours the data holds (ParticleColor.db2) joined to the client's
+    /// ParticleColor, each replacing the client's row of its id, so a retail item display's ParticleColorID finds its
+    /// colours (an id the table lacks paints the item's particles green). Off: the client's own ParticleColor.
+    WXL_SETTING() bool RetailParticleColors = true;
+
     /// With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, added as 3.3.5
     /// rows (their displays by ChrRaceXChrModel and ChrModel; the columns retail has no source for logged as
     /// guessed), each a race no player takes (never on the creation screen). Off: the client's own races; an NPC of

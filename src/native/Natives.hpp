@@ -57,4 +57,8 @@ namespace wxl_db2::native
                                                           int32_t line);
     void __fastcall WowClientDB_Common_SpellItemEnchantmentRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
                                                                    int32_t line);
+
+    // ParticleColor (native/ParticleColorLoad.cpp): the client's rows, the retail rows winning over those of their ids.
+    void __fastcall WowClientDB_Common_ParticleColorRec_Load(gen::WowClientDB_Base* self, void* edx, const char* file,
+                                                            int32_t line);
 }
