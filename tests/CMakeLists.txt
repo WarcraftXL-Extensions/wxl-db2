@@ -161,3 +161,11 @@ wxl_add_stock_test(wxl-db2-item-visual-stock SOURCES ItemVisualStockTest.cpp LIN
 target_include_directories(wxl-db2-item-visual-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-item-visual-stock PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_ITEM_VISUAL_DBC=$ENV{WXL_ITEM_VISUAL_DBC};WXL_ITEM_VISUAL_DIR=$ENV{WXL_ITEM_VISUAL_DIR};WXL_ITEM_VISUAL_MODELS=$ENV{WXL_ITEM_VISUAL_MODELS}")
+
+# ParticleColor beside Wow.exe's own load (WXL_PARTICLE_COLOR_DBC: a folder with the client's ParticleColor.dbc;
+# WXL_PARTICLE_COLOR_DIR: a folder with particlecolor.db2): the .dbc alone, or the setting off, as Wow.exe loads it, then
+# the retail rows winning over the client's of their ids and the ids only retail holds added; skipped without them.
+wxl_add_stock_test(wxl-db2-particle-color-stock SOURCES ParticleColorStockTest.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-particle-color-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-particle-color-stock PROPERTIES LABELS corpus
+    ENVIRONMENT "WXL_PARTICLE_COLOR_DBC=$ENV{WXL_PARTICLE_COLOR_DBC};WXL_PARTICLE_COLOR_DIR=$ENV{WXL_PARTICLE_COLOR_DIR}")

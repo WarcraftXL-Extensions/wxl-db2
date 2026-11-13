@@ -74,6 +74,11 @@ other extensions' questions are answered from the rest.
   a server's enchantment does, its name); an enchantment only retail holds is added with its name and visual alone (a
   visual a server can show, never an enchantment it applies). A visual whose models hold more particle and ribbon
   emitters than `ItemVisualMaxEmitters` is left out (see *Weapon enchantment visuals: what a retail visual becomes*).
+- **Particle colours.** When your data holds the retail `ParticleColor` table, its rows join the client's own
+  `ParticleColor`, the retail row **replacing** the client's row of its id (Blizzard kept the client's 106 ids; 103
+  hold the same colours) and the ids only retail holds added. An item display's `ParticleColorID` recolours the
+  particles of the item's model (colour indices 11 to 13); the client paints them **green** when the id is not 0 and
+  the table has no row for it, so a retail display's id needs this table (see *Particle colours*).
 - **Asset numbers to file names.** Newer content names its textures, models and sounds by number; wxl-db2
   turns that number into the file's path from small tables in your data, no `listfile.csv` needed
   (see *Where the names come from*). One lookup serves every extension.
@@ -118,6 +123,7 @@ World of Warcraft\
 | `RetailSpellVisuals` | on | With `NativeTables`: the retail spell visuals your data holds made into the client's `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and `SpellVisualEffectName` rows, each replacing the client's row of its id. Off: the client's own spell visuals. |
 | `RetailItemVisuals` | on | With `NativeTables`: the retail weapon enchantment visuals your data holds (`ItemVisuals`, `SpellItemEnchantment`) made into the client's `ItemVisualEffects`, `ItemVisuals` and `SpellItemEnchantment` rows, the retail row winning. Off: the client's own weapon enchantment visuals. |
 | `ItemVisualMaxEmitters` | 15 | With `RetailItemVisuals`: the most particle and ribbon emitters a retail visual may hold over its five weapon attachments (the models' headers, read once at start); a heavier visual is left out and the client's row of its id stays. 0: no limit. |
+| `RetailParticleColors` | on | With `NativeTables`: the retail particle colours your data holds (`ParticleColor.db2`) joined to the client's `ParticleColor`, each replacing the client's row of its id. Off: the client's own `ParticleColor` (an id only retail holds then paints an item's particles green). |
 | `RetailRaces` | on | With `NativeTables`: the races your data's `chrraces.db2` holds and the client's `ChrRaces` lacks, added as 3.3.5 rows, each a race no player takes. Off: the client's own races; an NPC of another race is then drawn without its extra row. |
 | `RetailRacesPast32` | on | With `RetailRaces`: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask (`PlayableRaceBit` 0 to 31). Off: no race past 32. |
 | `RetailRaceClasses` | on | With `RetailRaces`: the classes your data's `charbaseinfo.db2` gives the races `ChrRaces` holds and the client's `CharBaseInfo` has no row for, less the classes `ChrClasses` lacks. Off: the client's own `CharBaseInfo`. |
@@ -174,7 +180,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
 | Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables, sparse ones included: records reached through an offset map, strings inline, read with their string fields declared; their sections under an encryption key are left out) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
-| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed, the weapon enchantment visual table loads replaced (`ItemVisualEffects`, `ItemVisuals`, `SpellItemEnchantment`) |
+| Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed, the weapon enchantment visual table loads replaced (`ItemVisualEffects`, `ItemVisuals`, `SpellItemEnchantment`), the `ParticleColor` load replaced |
 | Permissions | `low_level` (the replaced functions) |
 | Load stage | `engine` (the default) |
 
@@ -358,6 +364,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | A retail sound does not play | the `sound:` lines: `sound: SoundKit.db2 N kits ...` once the first retail id was asked for (or `no retail kits` and why), then `sound: kit N served from retail (k files)` for the first 64 kits; each table's line (`ZoneMusic: ... rows of the client's file kept, ... added`); `footsteps: ...` when a ground type's sound lies past `TerrainTypeSounds`. A file named `fdid\<number>.ogg` is one no `SoundFilePath.db2` names |
 | A retail spell visual does not show | the `spell visuals:` line: how many visuals, kits, model attaches and effect names were made and what was not carried (or `no retail tables` and why); each table's line (`SpellVisual: N retail rows, M rows of the client's file replaced, K left out with them, J kept`); `spell visuals: SpellVisualsInitialize listed the model attaches of N of the M retail kits ... the tables were ready` once the client built its lists. A model path `fdid\<number>.m2` is one no `ModelFilePath.db2` names |
 | A retail enchantment glow does not show on a weapon | the `item visuals:` line: how many visuals and effect models were made (their `ItemVisualEffects` ids), the emitters a visual holds (median, most, the limit), what was left out (kits only, over the limit, no model that loads, model slots no name table names or whose file the archives lack); `item visuals: SpellItemEnchantment: ...` (the ids of the client's that took the retail visual, the ids added); each table's line (`ItemVisuals: N retail rows, M rows of the client's file replaced ...`). The client draws no enchantment visual on a weapon whose display has a visual of its own (`ItemDisplayInfo` column 23), on a weapon model without attachments 0..4, nor on a ranged weapon |
+| An item's particles are green, or keep their model's colours | the `particle colors:` line: how many retail rows were read (their ids), how many of the client's ids took the retail row (those with other colours named), how many were added; then `ParticleColor: N retail rows, M rows of the client's file replaced ...`. No `particle colors:` line with rows: the data holds no `ParticleColor.db2`, or `RetailParticleColors` is off. Green: the display's `ParticleColorID` names an id the table lacks. The display's own colour id comes from `ItemDisplayInfo` (column 24 in the client's table) |
 | A retail race's NPC has no look, or a race is missing | the `races:` line: the races added to `ChrRaces` with their displays, those past 32 added by their `PlayableRaceBit`, those never added and why; then `race classes:` for `CharBaseInfo`: the rows added by race, the classes left out because `ChrClasses` lacks them. An added race is never listed on the creation screen: wxl-db2 flags it as a race no player takes |
 | A retail text stays in English | the `texts:` lines: `texts: locale frFR, from the CVar locale "frFR" (the archives' locale); GetLocale() gives ...` once, then per table `texts: DBFilesClient\<name>.db2 read in frFR`, or `in enUS (no DBFilesClient\frFR\<name>.db2)` when your data has no translated copy, or `... refused: header locale 0x1, frFR is 0x4` for a copy of the wrong language. `LocalizedTables = false` reads the plain files only |
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
@@ -426,6 +433,18 @@ enchantments, `VisibleItem_C::GetItemEnchantmentVisualID` 0x00759050). Retail na
 The three tables load in `StaticDBLoadAll` (`ClientDBInitialize`): `ItemVisualEffects`, then `ItemVisuals`, then
 `SpellItemEnchantment`. The models are read once, at that load, for their emitter count (M2 header, version 264 and
 later: ribbon emitters at 0x120, particle emitters at 0x128).
+
+### Particle colours
+
+The client 3.3.5 recolours a model from its display's `ParticleColorID` (`ReplaceParticleColor` 0x004EA9E0:
+`CM2Model::ReplaceParticleColor` of colour indices 11, 12 and 13 with `m_start[i]`, `m_mid[i]`, `m_end[i]`), and
+paints the three green (`0xFF00FF00`) when the id is not 0 and the table has no row for it. It does so for an item
+attached to a character (`CCharacterComponent::AddLink` 0x004EAA70, `ItemDisplayInfo.ParticleColorID`) and for a
+creature's skin (`CCharacterComponent::ReplaceMonsterSkin` 0x004F20C0, `CreatureDisplayInfo.ParticleColorID`; the
+creature displays wxl-db2 adds keep that column at 0). Retail 12.1.7 keeps the same record: three arrays of three colours, `Start`, `Mid`, `End` (layout
+D58506F1), read value for value (103 of the client's 106 rows are the same ten values; 292, 309 and 585 differ). The
+table loads in `StaticDBLoadAll` (`WowClientDB_Common<ParticleColorRec>::Load` 0x0064A0E0, 10 columns, rows of 0x28
+bytes). The retail file's sections under an encryption key hold rows of id 0 (6 in 12.1.7): they are left out.
 
 ## ðŸ“„ License
 
