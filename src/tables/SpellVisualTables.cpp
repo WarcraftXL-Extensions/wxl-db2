@@ -46,6 +46,9 @@ namespace wxl_db2::tables
         Report g_reports[kCount];
         bool g_on = true;
         bool g_missiles = true;
+        bool g_anims = true;
+        bool g_attachments = true;
+        bool g_moments = true;
         bool g_read = false;
         bool g_have = false;
         uint32_t g_joined = 0;
@@ -106,6 +109,9 @@ namespace wxl_db2::tables
             spellvisual::Options options;
             options.missiles = g_missiles;
             options.motionKnown = &MotionKnown;
+            options.anims = g_anims;
+            options.attachments = g_attachments;
+            options.moments = g_moments;
             spellvisual::Build(t, &ModelName, g_built, options);
             g_have = true;
             for (const SpellVisualKitRec& k : g_built.kits)
@@ -127,6 +133,38 @@ namespace wxl_db2::tables
                           l.procedures, l.cameras, l.otherEffects, l.scaledAttaches, l.positioners, l.delayedAttaches,
                           l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels, l.originAttaches);
             Log(false, text);
+            if (!g_anims)
+                Log(false, "spell visuals: kit animations by AnimKit or past AnimationData off (RetailSpellAnimations)");
+            else
+            {
+                std::snprintf(text, sizeof text, "spell visuals: kit animations (RetailSpellAnimations): %u from their "
+                              "AnimKit's first segment (AnimKitSegment %s), %u through the retail AnimationData fallbacks "
+                              "(AnimationData %s), %u not carried",
+                              l.animSegments, t.HasAnimSegments() ? "read" : "absent", l.animFallbacks,
+                              t.HasAnimData() ? "read" : "absent", l.animKits);
+                Log(false, text);
+            }
+            if (!g_attachments)
+                Log(false, "spell visuals: attaches as retail names them (RetailSpellAttachments off)");
+            else
+            {
+                std::snprintf(text, sizeof text, "spell visuals: model attaches (RetailSpellAttachments): %u origin attaches "
+                              "a positioner places on an attachment of the unit put on it (Positioner %s), %u on the "
+                              "virtual attachment 56 put on 38; %u positioners still not carried",
+                              l.positionedAttaches, t.HasPositioners() ? "read" : "absent", l.virtualAttaches,
+                              l.positioners);
+                Log(false, text);
+            }
+            if (!g_moments)
+                Log(false, "spell visuals: one kit a moment, as retail names them (RetailSpellMoments off)");
+            else
+            {
+                std::snprintf(text, sizeof text, "spell visuals: moments (RetailSpellMoments): %u kits of a filled moment "
+                              "joined to its kit, %u visuals without a channel kit channelling their precast kit, %u "
+                              "persistent area kits drawing their first model", l.mergedKits, l.channelsFromPrecast,
+                              l.areaModels);
+                Log(false, text);
+            }
             if (!g_missiles)
                 Log(false, "spell visuals: projectiles off (RetailSpellMissiles): no retail visual has a projectile");
             else if (!t.HasMissiles())
@@ -171,6 +209,12 @@ namespace wxl_db2::tables
     void SetRetailSpellVisuals(bool on) { g_on = on; }
 
     void SetRetailSpellMissiles(bool on) { g_missiles = on; }
+
+    void SetRetailSpellAnimations(bool on) { g_anims = on; }
+
+    void SetRetailSpellAttachments(bool on) { g_attachments = on; }
+
+    void SetRetailSpellMoments(bool on) { g_moments = on; }
 
     void ResetSpellVisuals()
     {

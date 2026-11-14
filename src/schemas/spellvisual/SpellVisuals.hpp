@@ -5,7 +5,8 @@
 // relationship SpellVisualID), SpellVisualKit, SpellVisualKitEffect (what a kit does: relationship
 // ParentSpellVisualKitID, EffectType + Effect), SpellVisualKitModelAttach (a model on an attachment),
 // SpellVisualEffectName (the model's FileDataID), SpellVisualAnim (an animation) and SpellVisualMissile (the visual's
-// projectiles: relationship SpellVisualMissileSetID). The client 3.3.5 holds a visual as one SpellVisual row naming one
+// projectiles: relationship SpellVisualMissileSetID), with AnimKitSegment (the segments of the animation kit a
+// SpellVisualAnim row names) and AnimationData (each animation's fallback) for the animations. The client 3.3.5 holds a visual as one SpellVisual row naming one
 // kit per moment and one projectile, a kit as one SpellVisualKit row (one sound, one animation, effect slots) and its
 // SpellVisualKitModelAttach rows, and the models as SpellVisualEffectName rows by path. Build turns the first into the
 // second, from the visuals the files hold, through what they reach: see the README's table.
@@ -21,7 +22,7 @@
 
 namespace wxl_db2::spellvisual
 {
-    /// The eight retail tables (12.1.7 layouts; any layout hash of the same fields: an export rewrites them).
+    /// The ten retail tables (12.1.7 layouts; any layout hash of the same fields: an export rewrites them).
     class RetailTables
     {
     public:
@@ -35,6 +36,11 @@ namespace wxl_db2::spellvisual
             EffectName,
             Anim,
             Missile, // optional: without it no visual has a projectile (MissileError says why)
+            AnimSegment, // optional: AnimKitSegment; without it an animation by AnimKit is not carried
+            AnimData,    // optional: AnimationData (retail); without it an animation past the client's is not carried
+            Positioner,      // optional, the three together: Positioner, PositionerState, PositionerStateEntry; without
+            PositionerState, // them a model attach placed by a positioner stays on the retail origin (-1)
+            PositionerEntry,
             Count,
         };
 
@@ -48,11 +54,19 @@ namespace wxl_db2::spellvisual
         const Table& operator[](Index i) const { return m_tables[i]; }
         static const char* FileName(Index i);
         bool HasMissiles() const { return m_missiles; }
+        /// AnimKitSegment and AnimationData loaded (each optional: an export before card 640 may lack them).
+        bool HasAnimSegments() const { return m_segments; }
+        bool HasAnimData() const { return m_animData; }
+        /// Positioner, PositionerState and PositionerStateEntry loaded (optional, the three or none).
+        bool HasPositioners() const { return m_positioners; }
         const std::string& MissileError() const { return m_missileError; }
 
     private:
         Table m_tables[Count];
         bool m_missiles = false;
+        bool m_segments = false;
+        bool m_animData = false;
+        bool m_positioners = false;
         std::string m_missileError;
     };
 
@@ -74,12 +88,26 @@ namespace wxl_db2::spellvisual
                                        // as raw attachment ids (visual flag 0x200), counted
         uint32_t extraSounds = 0;      // a kit's sounds after its first
         uint32_t extraAnims = 0;       // a kit's animations after its first
-        uint32_t animKits = 0;         // animations by AnimKit or past the client's AnimationData
+        uint32_t animKits = 0;         // kit animations not carried: by an AnimKit whose first segment gives nothing the
+                                       // client plays, or past the client's AnimationData with no fallback within it
+        uint32_t animSegments = 0;     // kit animations carried as their AnimKit's first segment (RetailSpellAnimations)
+        uint32_t animFallbacks = 0;    // kit animations past the client's AnimationData carried as their retail
+                                       // AnimationData fallback (RetailSpellAnimations)
         uint32_t procedures = 0;       // procedural effects (SpellProceduralEffect: other indexes)
         uint32_t cameras = 0;          // camera effects (CameraEffect: no proven CameraShakes match)
         uint32_t otherEffects = 0;     // effect types 4 and 7..20
         uint32_t scaledAttaches = 0;   // model attaches of a scale other than 1 (the client has no field)
-        uint32_t positioners = 0;      // model attaches placed by a positioner
+        uint32_t positioners = 0;      // model attaches placed by a positioner the client cannot follow: not its
+                                       // origin-on-an-attachment form (RetailSpellAttachments), or a transform lost
+        uint32_t positionedAttaches = 0; // origin (-1) attaches placed by a positioner on an attachment of the unit,
+                                         // carried on that attachment (RetailSpellAttachments)
+        uint32_t mergedKits = 0;       // kits of a filled moment whose effects join the moment's kit (RetailSpellMoments)
+        uint32_t channelsFromPrecast = 0; // visuals without a channel kit given their precast kit as one: a spell
+                                          // the client channels and retail does not (Blizzard; RetailSpellMoments)
+        uint32_t areaModels = 0;       // persistent area kits given their first model attach as their world effect,
+                                       // the model the client's dynamic object draws (RetailSpellMoments)
+        uint32_t virtualAttaches = 0;  // attaches on a retail virtual attachment models lack (56 VirtualSpellDirected),
+                                       // carried on its real counterpart (38 SpellHandDirected; RetailSpellAttachments)
         uint32_t delayedAttaches = 0;  // model attaches with a start delay
         uint32_t sharedAttaches = 0;   // model attaches another kit already names (3.3.5: one parent)
         uint32_t originAttaches = 0;   // retail origin (-1) attaches of a state or channel kit made Base (19): carried, counted
@@ -121,6 +149,12 @@ namespace wxl_db2::spellvisual
     constexpr int32_t kNoIndex = -100;
     int32_t MissileAttachmentIndex(int32_t retail);
 
+    /// The attachment of the unit a retail positioner starts on (its first state's position entry: SrcType 0 the unit,
+    /// SrcValType 1 an attachment; type 2 a positioner, followed), or kNoAttachment. `transformed`: the state adds a
+    /// TransformMatrix (an offset the client's attach does not carry).
+    constexpr int32_t kNoAttachment = -100;
+    int32_t PositionerAttachment(const RetailTables& t, uint32_t positioner, bool* transformed = nullptr);
+
     /// The largest animation id the client's AnimationData holds (3.3.5 AnimationData.dbc: 506 rows, ids 0..505).
     constexpr int32_t kClientAnimMax = 505;
 
@@ -141,6 +175,19 @@ namespace wxl_db2::spellvisual
         bool missiles = true;
         /// Null: every motion carried.
         MotionKnownFn motionKnown = nullptr;
+        /// The kit animations retail gives by AnimKit (its first segment) or past the client's AnimationData (its retail
+        /// fallbacks down to one the client has; Db2Settings::RetailSpellAnimations). Off: only the SpellVisualAnim ids
+        /// the client's AnimationData holds (the build before card 640).
+        bool anims = true;
+        /// Model attaches the client would put on the unit's feet (Db2Settings::RetailSpellAttachments): an origin (-1)
+        /// attach a positioner places on an attachment of the unit goes on that attachment; an attach on the virtual
+        /// attachment 56 (VirtualSpellDirected, no model has it) on 38 (SpellHandDirected). Off: as retail names them.
+        bool attachments = true;
+        /// The moments retail fills in ways the client does not play (Db2Settings::RetailSpellMoments): a second kit of
+        /// a moment joins the first (its effects, sound and animation if the first has none); a visual without a
+        /// channel kit plays its precast kit while channelling; a persistent area kit's first model becomes its world
+        /// effect (the model of the area's dynamic object). Off: the first kit of a moment, as retail names them.
+        bool moments = true;
     };
 
     /// The rows the visuals of `t` reach (every SpellVisual row the file holds; a kit, attach or name no visual reaches

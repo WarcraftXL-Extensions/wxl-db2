@@ -26,6 +26,26 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// retail visual in place of the client's then loses its projectile).
     WXL_SETTING() bool RetailSpellMissiles = true;
 
+    /// With RetailSpellVisuals: a retail kit's animation the client could not play as it is: by its AnimKit (no
+    /// animation of its own) the AnimKit's first segment (AnimKitSegment, by OrderIndex), past the client's
+    /// AnimationData (ids above 505) the first of its retail fallbacks the client has (AnimationData.Fallback; Stand is
+    /// none), as the client's kit plays it (start and loop animation). Off: only the animations the client's
+    /// AnimationData holds (a retail kit then often plays no cast animation).
+    WXL_SETTING() bool RetailSpellAnimations = true;
+
+    /// With RetailSpellVisuals: the model attaches the client would draw on the unit's feet: an origin (-1) attach a
+    /// retail positioner places on an attachment of the unit (Positioner, PositionerState, PositionerStateEntry: the
+    /// first state's source) goes on that attachment, without the positioner's motion or transform; an attach on the
+    /// virtual attachment 56 (VirtualSpellDirected, which no model holds) goes on 38 (SpellHandDirected). Off: the
+    /// attaches as retail names them.
+    WXL_SETTING() bool RetailSpellAttachments = true;
+
+    /// With RetailSpellVisuals: the moments of a retail visual the client would not play: a second kit of a moment
+    /// joins the first (the client plays one kit a moment), a visual without a channel kit plays its precast kit while
+    /// the spell channels (a spell the client channels and retail does not, Blizzard), a persistent area kit's first
+    /// model becomes its world effect (the model the area's dynamic object draws). Off: the first kit of each moment.
+    WXL_SETTING() bool RetailSpellMoments = true;
+
     /// With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made
     /// into the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a
     /// retail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only
