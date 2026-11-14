@@ -55,6 +55,17 @@ namespace wxl_db2::spellvisual
         // SpellVisualAnim F233613A.
         constexpr Field kAnimFields[] = { { "InitialAnimID" }, { "LoopAnimID" }, { "AnimKitID" }, { "Field_12_0_0_63967_003" } };
 
+        // SpellVisualMissile EC765EB2 (the id inline; relationship: SpellVisualMissileSetID).
+        constexpr Field kMissileFields[] = {
+            { "CastOffset", 3 }, { "ImpactOffset", 3 }, { "ID" }, { "SpellVisualEffectNameID" }, { "SoundEntriesID" },
+            { "Attachment" }, { "DestinationAttachment" }, { "CastPositionerID" }, { "ImpactPositionerID" },
+            { "FollowGroundHeight" }, { "FollowGroundDropSpeed" }, { "FollowGroundApproach" }, { "Flags" },
+            { "SpellMissileMotionID" }, { "AnimKitID" }, { "ClutterLevel" }, { "DecayTimeAfterImpact" },
+            { "Field_11_0_0_54210_017" }, { "MinimumSpellVisualDensityFilterType" },
+            { "MinimumSpellVisualDensityFilterParam" }, { "ReducedSpellVisualDensityFilterType" },
+            { "ReducedSpellVisualDensityFilterParam" },
+        };
+
         constexpr Definition kDefinitions[RetailTables::Count] = {
             { "spellvisual", "spellvisual.db2", 0, kVisualFields },
             { "spellvisualevent", "spellvisualevent.db2", 0, kEventFields },
@@ -63,7 +74,14 @@ namespace wxl_db2::spellvisual
             { "spellvisualkitmodelattach", "spellvisualkitmodelattach.db2", 0, kModelAttachFields },
             { "spellvisualeffectname", "spellvisualeffectname.db2", 0, kEffectNameFields },
             { "spellvisualanim", "spellvisualanim.db2", 0, kAnimFields },
+            { "spellvisualmissile", "spellvisualmissile.db2", 0, kMissileFields },
         };
+
+        // SpellVisualEffectName.Type 3..7 (no model): the weapon a projectile shows, the client's m_missileModel
+        // -1..-5 (CGUnit_C::CreateMissile 0x00733820: -1/-2/-3 the unit's items, -4/-5 the ammo). Measured on the 78
+        // visuals both clients hold with a weapon projectile: -1 is Type 3 (40 of 41), -2 Type 4 (9 of 9), -3 Type 5
+        // (7 of 7), -4 Type 6 (9 of 12), -5 Type 7 (7 of 9); the others name a model of their own.
+        constexpr uint32_t kWeaponTypeFirst = 3, kWeaponTypeLast = 7;
 
         // SpellVisualKitEffect.EffectType (wowdev DB/SpellVisualKitEffect).
         constexpr uint32_t kProcedural = 1, kModelAttach = 2, kCameraEffect = 3, kSound = 5, kAnim = 6;
@@ -106,22 +124,45 @@ namespace wxl_db2::spellvisual
 
     bool RetailTables::Load(std::string* error)
     {
-        for (int i = 0; i < Count; ++i)
+        for (int i = 0; i < Missile; ++i)
             if (!m_tables[i].Load(kDefinitions[i], error))
             {
                 for (Table& t : m_tables)
                     t = Table{};
                 return false;
             }
+        // The projectiles' table is optional: an export before it held none.
+        m_missiles = m_tables[Missile].Load(kDefinitions[Missile], &m_missileError);
+        if (!m_missiles)
+            m_tables[Missile] = Table{};
         return true;
     }
 
     bool RetailTables::LoadBytes(const std::vector<uint8_t> (&files)[Count], std::string* error)
     {
-        for (int i = 0; i < Count; ++i)
+        for (int i = 0; i < Missile; ++i)
             if (!m_tables[i].LoadBytes(kDefinitions[i], files[i].data(), files[i].size(), error))
                 return false;
+        m_missiles = false;
+        m_missileError = "no file";
+        if (!files[Missile].empty())
+            m_missiles = m_tables[Missile].LoadBytes(kDefinitions[Missile], files[Missile].data(), files[Missile].size(),
+                                                     &m_missileError);
+        if (!m_missiles)
+            m_tables[Missile] = Table{};
         return true;
+    }
+
+    int32_t MissileAttachmentIndex(int32_t retail)
+    {
+        if (retail == -1)
+            return -1;
+        if (retail == -2)
+            return 13;
+        for (int32_t i = 0; i < 16; ++i)
+            if (i != 13 && kEffectAttachmentIds[i] == retail)
+                return i;
+        return kNoIndex;
     }
 
     int32_t SlotOf(uint32_t startEvent, uint32_t targetType)
@@ -149,7 +190,7 @@ namespace wxl_db2::spellvisual
         }
     }
 
-    void Build(const RetailTables& t, ModelNameFn name, Built& out)
+    void Build(const RetailTables& t, ModelNameFn name, Built& out, const Options& options)
     {
         out = Built{};
         Lost& lost = out.lost;
@@ -158,8 +199,98 @@ namespace wxl_db2::spellvisual
         const Table& attachTable = t[RetailTables::ModelAttach];
         const Table& nameTable = t[RetailTables::EffectName];
         const Table& animTable = t[RetailTables::Anim];
+        const Table& missileTable = t[RetailTables::Missile];
         const auto events = ByParent(t[RetailTables::Event]);
         const auto effects = ByParent(t[RetailTables::KitEffect]);
+        const bool missiles = options.missiles && t.HasMissiles();
+        const std::unordered_map<uint32_t, std::vector<const wdc5::Row*>> missileSets =
+            missiles ? ByParent(missileTable) : std::unordered_map<uint32_t, std::vector<const wdc5::Row*>>{};
+        std::vector<uint32_t> nameOrder;
+        std::unordered_set<uint32_t> nameSeen;
+        const auto wantName = [&](uint32_t n) {
+            if (n && nameSeen.insert(n).second)
+                nameOrder.push_back(n);
+        };
+
+        // A visual's projectile: the first row (by id) of its missile set. Proven field by field on the 1 797 visuals
+        // both clients hold with a projectile (README, test wxl-db2-spell-missile-retail).
+        const auto missile = [&](const wdc5::Row& r, gen::SpellVisualRec& v) {
+            const uint32_t setId = visuals.Value(r, "SpellVisualMissileSetID");
+            if (!setId)
+                return;
+            const auto it = missileSets.find(setId);
+            if (it == missileSets.end())
+            {
+                ++lost.missiles;
+                return;
+            }
+            const wdc5::Row& m = *it->second.front();
+            lost.extraMissiles += static_cast<uint32_t>(it->second.size() - 1);
+            // The model: the effect name (its id 1:1, its row made below), a weapon (Type 3..7: -1..-5), or none (id
+            // 0: the client then shows the cast's ammo, as its own rows do). A name that draws nothing would show the
+            // client's error cube (CreateMissile): no projectile then.
+            int32_t model = 0;
+            if (const uint32_t effect = missileTable.Value(m, "SpellVisualEffectNameID"))
+            {
+                const wdc5::Row* n = nameTable.Find(effect);
+                const uint32_t type = n ? nameTable.Value(*n, "Type") : 0;
+                if (!n)
+                {
+                    ++lost.missingRows;
+                    return;
+                }
+                if (type >= kWeaponTypeFirst && type <= kWeaponTypeLast)
+                    model = -static_cast<int32_t>(type - kWeaponTypeFirst + 1);
+                else if (nameTable.Value(*n, "ModelFileDataID"))
+                    model = static_cast<int32_t>(effect), wantName(effect);
+                else
+                {
+                    ++lost.modellessMissiles;
+                    return;
+                }
+            }
+            v.m_hasMissile = 1;
+            v.m_missileModel = model;
+            // SoundEntriesID is a SoundKit id (3 011 for the client's visual 67 in both): SE2 plays it by
+            // GetSoundKitDef, which serves retail kits.
+            v.m_missileSound = static_cast<int32_t>(missileTable.Value(m, "SoundEntriesID"));
+            v.m_missileFollowGroundHeight = static_cast<int32_t>(missileTable.Value(m, "FollowGroundHeight"));
+            v.m_missileFollowGroundDropSpeed = static_cast<int32_t>(missileTable.Value(m, "FollowGroundDropSpeed"));
+            v.m_missileFollowGroundApproach = static_cast<int32_t>(missileTable.Value(m, "FollowGroundApproach"));
+            const uint32_t flags = missileTable.Value(m, "Flags");
+            v.m_missileFollowGroundFlags = static_cast<int32_t>(flags & kClientMissileFlags);
+            // Retail sets 0x200 on every projectile (DEVINÉ: a retail meaning; the client has no such bit).
+            lost.missileFlags += (flags & ~(kClientMissileFlags | 0x200u)) != 0;
+            if (const uint32_t motion = missileTable.Value(m, "SpellMissileMotionID"))
+            {
+                if (!options.motionKnown || options.motionKnown(motion))
+                    v.m_missileMotion = static_cast<int32_t>(motion);
+                else
+                    ++lost.missileMotions;
+            }
+            lost.missilePositioners += visuals.Value(r, "MissileCastPositionerID") || visuals.Value(r, "MissileImpactPositionerID") ||
+                                       missileTable.Value(m, "CastPositionerID") || missileTable.Value(m, "ImpactPositionerID");
+            lost.rawAttachments += (v.m_flags & kRawAttachments) != 0;
+            ++out.missiles;
+        };
+
+        // The projectile's attachments: the visual's own (the client's rows match them, not the missile row's), as an
+        // index of the client's table, or raw ids under the visual flag 0x200 when the table cannot name one. The
+        // client reads them for a projectile and for the precast model of flag 0x20 (SetPrecastMissileModel), and
+        // indexes its table with the destination unchecked (CGUnit_C::CreateMissile 0x00733820): never -1 there.
+        const auto attachments = [&](const wdc5::Row& r, gen::SpellVisualRec& v) {
+            const int32_t from = Int8(visuals.Value(r, "MissileAttachment"));
+            const int32_t to = Int8(visuals.Value(r, "MissileDestinationAttachment"));
+            const int32_t fromIndex = MissileAttachmentIndex(from), toIndex = MissileAttachmentIndex(to);
+            if (fromIndex != kNoIndex && toIndex != kNoIndex && toIndex != -1)
+                v.m_missileAttachment = fromIndex, v.m_missileDestinationAttachment = toIndex;
+            else
+            {
+                v.m_missileAttachment = from;
+                v.m_missileDestinationAttachment = to;
+                v.m_flags |= static_cast<int32_t>(kRawAttachments);
+            }
+        };
 
         // The visuals, by id: the kit of each moment, the first event of a slot filling it.
         std::vector<const wdc5::Row*> visualRows;
@@ -177,19 +308,32 @@ namespace wxl_db2::spellvisual
         {
             gen::SpellVisualRec v{};
             v.m_id = static_cast<int32_t>(r->id);
-            v.m_missileModel = 0;
-            v.m_missileAttachment = Int8(visuals.Value(*r, "MissileAttachment"));
-            // 3.3.5 numbers the destination its own way (0..5; 1 on 6 649 of its 9 406 rows), retail by attachment id:
-            // the client's most common value, DEVINÉ, read only for a missile (none is carried).
-            v.m_missileDestinationAttachment = 1;
             v.m_animEventSoundID = static_cast<int32_t>(visuals.Value(*r, "AnimEventSoundID"));
             for (int e = 0; e < 3; ++e)
             {
                 v.m_missileCastOffset[e] = AsFloat(visuals.Value(*r, "MissileCastOffset", e));
                 v.m_missileImpactOffset[e] = AsFloat(visuals.Value(*r, "MissileImpactOffset", e));
             }
-            lost.missiles += visuals.Value(*r, "SpellVisualMissileSetID") != 0;
-            lost.flags += visuals.Value(*r, "Flags") != 0;
+            const uint32_t visualFlags = visuals.Value(*r, "Flags");
+            if (options.missiles)
+            {
+                // The flags the client reads keep their meaning (9 296 of the 9 392 visuals both hold: the same).
+                v.m_flags = static_cast<int32_t>(visualFlags & kClientVisualFlags);
+                lost.flags += (visualFlags & ~kClientVisualFlags) != 0;
+                attachments(*r, v);
+                if (t.HasMissiles())
+                    missile(*r, v);
+                else
+                    lost.missiles += visuals.Value(*r, "SpellVisualMissileSetID") != 0;
+            }
+            else
+            {
+                // Before the projectiles (Db2Settings::RetailSpellMissiles off): no flag, no projectile.
+                v.m_missileAttachment = Int8(visuals.Value(*r, "MissileAttachment"));
+                v.m_missileDestinationAttachment = 1;
+                lost.missiles += visuals.Value(*r, "SpellVisualMissileSetID") != 0;
+                lost.flags += visualFlags != 0;
+            }
             uint8_t* rec = reinterpret_cast<uint8_t*>(&v);
             const auto set = [&](int32_t slot, uint32_t kit) {
                 int32_t& field = *reinterpret_cast<int32_t*>(rec + slot);
@@ -241,8 +385,7 @@ namespace wxl_db2::spellvisual
 
         // The kits the visuals name: one sound, one animation, their model attaches.
         std::unordered_set<uint32_t> builtKits;
-        std::vector<uint32_t> nameOrder;
-        std::unordered_set<uint32_t> nameSeen, attachSeen;
+        std::unordered_set<uint32_t> attachSeen;
         for (uint32_t kitId : kitOrder)
         {
             if (!kitTable.Find(kitId))
@@ -324,9 +467,7 @@ namespace wxl_db2::spellvisual
                         lost.positioners += attachTable.Value(*m, "PositionerID") != 0;
                         lost.delayedAttaches += AsFloat(attachTable.Value(*m, "StartDelay")) != 0.0f;
                         out.attaches.push_back(a);
-                        const uint32_t n = static_cast<uint32_t>(a.m_spellVisualEffectNameID);
-                        if (n && nameSeen.insert(n).second)
-                            nameOrder.push_back(n);
+                        wantName(static_cast<uint32_t>(a.m_spellVisualEffectNameID));
                     }
                     else if (type == kProcedural)
                         ++lost.procedures;

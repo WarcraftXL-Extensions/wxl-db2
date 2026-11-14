@@ -219,6 +219,7 @@ namespace wxl_db2
         // The spell visual tables: the client's rows, the retail rows of the retail visuals replacing those of their ids
         // (tables/SpellVisualTables.hpp); then the check after the client built its model attach lists.
         tables::SetRetailSpellVisuals(s.RetailSpellVisuals);
+        tables::SetRetailSpellMissiles(s.RetailSpellMissiles);
         tables::SetSpellVisualLog(&LogLoad);
         const SoundHook visuals[] = {
             {"WowClientDB_Common<SpellVisualRec>::Load", off::WowClientDB_Common_SpellVisualRec::Load,

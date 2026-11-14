@@ -27,6 +27,10 @@ namespace wxl_db2::tables
     /// the client's tables load.
     void SetRetailSpellVisuals(bool on);
 
+    /// Whether the retail visuals carry their projectile (SpellVisualMissile) and the visual flags the client reads
+    /// (Db2Settings::RetailSpellMissiles; on by default). Set before the client's tables load.
+    void SetRetailSpellMissiles(bool on);
+
     /// After the client's own load of `table` (`db` its WowClientDB<T>, `stringBytes` its file's string block): the
     /// retail rows joined. The retail tables are read once, on the first of the four loads.
     void JoinSpellVisualTable(SpellVisualTable table, void* db, const char* file, int32_t line, uint32_t stringBytes);

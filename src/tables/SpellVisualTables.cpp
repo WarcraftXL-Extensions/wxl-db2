@@ -7,6 +7,7 @@
 #include "schemas/spellvisual/SpellVisuals.hpp"
 
 #include "wxl/game/Io.hpp"
+#include "wxl/offsets/free/G.hpp"
 #include "wxl/offsets/free/S.hpp"
 
 #include <cstdio>
@@ -44,6 +45,7 @@ namespace wxl_db2::tables
         };
         Report g_reports[kCount];
         bool g_on = true;
+        bool g_missiles = true;
         bool g_read = false;
         bool g_have = false;
         uint32_t g_joined = 0;
@@ -61,6 +63,16 @@ namespace wxl_db2::tables
         }
 
         bool ModelName(uint32_t id, char* out, uint32_t size) { return names::NameOr(id, "m2", out, size); }
+
+        /// Whether the client's SpellMissileMotion (g_spellMissileMotionDB 0x00AD4940) holds a motion: it loads in
+        /// StaticDBLoadAll before SpellVisual (0x006343DF, SpellVisual 0x00634434), so the first join finds it loaded.
+        bool MotionKnown(uint32_t id)
+        {
+            // Every WowClientDB<T> has one layout (SpellVisualRecords.hpp).
+            const auto* d = reinterpret_cast<const WowClientDB_SpellVisual<SpellVisualRec>*>(off::g_spellMissileMotionDB);
+            return d->m_loaded && d->m_recordsById && static_cast<int32_t>(id) >= d->m_minID &&
+                   static_cast<int32_t>(id) <= d->m_maxID && d->m_recordsById[static_cast<int32_t>(id) - d->m_minID];
+        }
 
         ClientTable View(void* db)
         {
@@ -91,7 +103,10 @@ namespace wxl_db2::tables
                 Log(false, text);
                 return;
             }
-            spellvisual::Build(t, &ModelName, g_built);
+            spellvisual::Options options;
+            options.missiles = g_missiles;
+            options.motionKnown = &MotionKnown;
+            spellvisual::Build(t, &ModelName, g_built, options);
             g_have = true;
             for (const SpellVisualKitRec& k : g_built.kits)
             {
@@ -112,6 +127,24 @@ namespace wxl_db2::tables
                           l.procedures, l.cameras, l.otherEffects, l.scaledAttaches, l.positioners, l.delayedAttaches,
                           l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels, l.originAttaches);
             Log(false, text);
+            if (!g_missiles)
+                Log(false, "spell visuals: projectiles off (RetailSpellMissiles): no retail visual has a projectile");
+            else if (!t.HasMissiles())
+            {
+                std::snprintf(text, sizeof text, "spell visuals: no SpellVisualMissile table (%s): no retail visual has a "
+                              "projectile", t.MissileError().c_str());
+                Log(false, text);
+            }
+            else
+            {
+                std::snprintf(text, sizeof text, "spell visuals: %u visuals with a projectile (SpellVisualMissile); not "
+                              "carried: %u missile sets without rows, %u projectiles after a set's first, %u positioners, "
+                              "%u motions the client's SpellMissileMotion lacks, %u projectiles drawing no model, %u "
+                              "projectile flags; %u with raw attachment ids (flag 0x200)",
+                              g_built.missiles, l.missiles, l.extraMissiles, l.missilePositioners, l.missileMotions,
+                              l.modellessMissiles, l.missileFlags, l.rawAttachments);
+                Log(false, text);
+            }
         }
 
         /// A copy of the built rows of a table in the client's allocator (JoinRows takes it over).
@@ -136,6 +169,8 @@ namespace wxl_db2::tables
     }
 
     void SetRetailSpellVisuals(bool on) { g_on = on; }
+
+    void SetRetailSpellMissiles(bool on) { g_missiles = on; }
 
     void ResetSpellVisuals()
     {

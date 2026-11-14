@@ -138,6 +138,15 @@ target_include_directories(wxl-db2-spell-visual-stock PRIVATE "${PROJECT_SOURCE_
 set_tests_properties(wxl-db2-spell-visual-stock PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_VISUAL_DBC=$ENV{WXL_DB2_VISUAL_DBC};WXL_DB2_VISUAL_DIR=$ENV{WXL_DB2_VISUAL_DIR}")
 
+# The projectiles of the retail spell visuals (SpellVisualMissile) made into the client's SpellVisual rows, on real files
+# (WXL_DB2_MISSILE_RETAIL: the eight retail spell visual tables, flat; WXL_DB2_MISSILE_DBC: the client's .dbc files;
+# WXL_DB2_MISSILE_LISTFILE, optional: a listfile.csv for the models' paths): Fireball's retail visual 182402 gets its
+# projectile, and on the visuals both clients hold the rows hold the client's own values; skipped without them.
+wxl_add_unit_test(wxl-db2-spell-missile-retail SOURCES SpellMissileRetailTest.cpp
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-tables wxl-db2-decode)
+set_tests_properties(wxl-db2-spell-missile-retail PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
+    ENVIRONMENT "WXL_DB2_MISSILE_RETAIL=$ENV{WXL_DB2_MISSILE_RETAIL};WXL_DB2_MISSILE_DBC=$ENV{WXL_DB2_MISSILE_DBC};WXL_DB2_MISSILE_LISTFILE=$ENV{WXL_DB2_MISSILE_LISTFILE}")
+
 # What the extension serves, as a digest to compare two builds (WXL_DB2_DIGEST_DBC: the client's .dbc files,
 # WXL_DB2_DIGEST_DIR: an export's dbfilesclient folder; WXL_DB2_DIGEST_OUT: a file for the digest): the client tables
 # its loads replace, loaded on the stock image, and every DB2 of the folder as the services decode it.
