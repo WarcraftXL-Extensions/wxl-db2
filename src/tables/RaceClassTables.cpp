@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CharBaseInfo joined to the retail charbaseinfo.db2: the classes of the races the client's file has no row for.
+// CharBaseInfo joined to the retail charbaseinfo.db2: the classes of the races the client's file has no retail pair for.
 
 #include "tables/RaceClassTables.hpp"
 
@@ -14,6 +14,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace wxl_db2::tables
@@ -119,17 +120,36 @@ namespace wxl_db2::tables
             return;
         }
 
-        // The races the client's file gives a class to: theirs stay the client's.
-        std::set<uint32_t> held;
+        // The client's pairs, and retail's. A race the client's file gives a class retail gives it too is held: its
+        // classes stay the client's. A pair retail lacks (a class of the data's own, past retail's classes) holds no
+        // race: the race still takes its retail classes, beside that pair.
+        std::set<std::pair<uint32_t, uint32_t>> filePairs, retailPairs;
         for (int32_t i = 0; i < base.m_numRecords; ++i)
-            held.insert(base.m_records[size_t(i) * sizeof(CharBaseInfoRec)]);
+        {
+            const uint8_t* rec = base.m_records + size_t(i) * sizeof(CharBaseInfoRec);
+            filePairs.insert({rec[0], rec[1]});
+        }
+        for (const wdc5::Row& row : retail.Rows())
+            retailPairs.insert({retail.Value(row, "RaceID"), retail.Value(row, "ClassID")});
+        std::set<uint32_t> held;
+        std::map<uint32_t, std::set<uint32_t>> own;
+        for (const auto& [race, cls] : filePairs)
+        {
+            if (retailPairs.count({race, cls}))
+                held.insert(race);
+        }
+        for (const auto& [race, cls] : filePairs)
+        {
+            if (!held.count(race))
+                own[race].insert(cls);
+        }
 
         std::map<uint32_t, std::set<uint32_t>> add, unknown;
         std::set<uint32_t> heldRetail, noRace;
         for (const wdc5::Row& row : retail.Rows())
         {
             const uint32_t race = retail.Value(row, "RaceID"), cls = retail.Value(row, "ClassID");
-            if (race < 1 || race > 255 || cls < 1 || cls > 255)
+            if (race < 1 || race > 255 || cls < 1 || cls > 255 || filePairs.count({race, cls}))
                 continue;
             if (held.count(race))
                 heldRetail.insert(race);
@@ -179,6 +199,8 @@ namespace wxl_db2::tables
         Log(false, "race classes: " + std::to_string(rows.size()) + " retail row(s) added to CharBaseInfo" +
                        (add.empty() ? "" : ": " + List(add)) + "; " + std::to_string(heldRetail.size()) +
                        " race(s) the client's file gives a class to kept as it loads them" +
+                       (own.empty() ? "" : "; races the client's file names only with classes retail lacks, given "
+                                           "their retail classes beside them: " + List(own)) +
                        (unknown.empty() ? "" : "; classes ChrClasses lacks left out (the creation screen reads a class's "
                                                "row without a test): " + List(unknown)) +
                        (none.empty() ? "" : "; races ChrRaces lacks left out: " + none) + " (RetailRaceClasses)");
