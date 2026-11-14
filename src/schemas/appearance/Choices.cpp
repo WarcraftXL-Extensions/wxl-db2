@@ -43,7 +43,7 @@ namespace wxl_db2::appearance
             if (const wdc5::Row* req = t.req.Find(reqId))
             {
                 const uint32_t classes = t.req.Value(*req, "ClassMask");
-                if (classes && classes != kAllClasses && !(classes & (1u << (ClassFor(classId) - 1)))) return false;
+                if (classes && classes != kAllClasses && !ClassMaskTakes(classes, ClassFor(classId))) return false;
             }
             const auto needs = t.reqChoicesByReq.find(reqId);
             if (needs == t.reqChoicesByReq.end() || needs->second.empty()) return true;

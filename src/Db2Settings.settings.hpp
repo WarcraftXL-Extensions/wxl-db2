@@ -23,6 +23,7 @@ struct wxl::SettingsTraits<::Db2Settings>
         {"RetailRacesPast32", WXL_SETTING_KIND_BOOL, "With RetailRaces: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask\n(PlayableRaceBit 0 to 31: the Mechagnomes' 37 takes 14). The client makes a race's bit as 1 << (race - 1):\nwithout an extension reading PlayableRaceBit there, a unit of such a race answers a mask as the race its id\nfolds onto. Off: no race past 32.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailRaceClasses", WXL_SETTING_KIND_BOOL, "With RetailRaces: the classes the data's charbaseinfo.db2 gives the races ChrRaces holds and the client's\nCharBaseInfo has no row for, less the classes ChrClasses lacks. A player of such a race needs them for its\nspells' skill lines; the creation screen for its class buttons. Off: the client's own CharBaseInfo.", 0.0, -1.0, 0.0, "checkbox"},
         {"LocalizedTables", WXL_SETTING_KIND_BOOL, "The retail tables' texts in the client's locale (the CVar locale its Data\\<locale>\\ archives follow: frFR, deDE...): a table is read from\nDBFilesClient\\<locale>\\<name>.db2 when the data holds that file (the same rows, the texts of that locale; its\nheader must name the locale), else from DBFilesClient\\<name>.db2 (enUS). Off, or an enUS client: the plain files.", 0.0, -1.0, 0.0, "checkbox"},
+        {"CustomizationClasslessClass", WXL_SETTING_KIND_INTEGER, "The class whose characters every customization requirement's class mask takes (ChrCustomizationReq.ClassMask):\nthe choices of every class are open to it, the requirement's other conditions (race, ReqType, what is to be\nearned, the choices it needs) applying. For a classless class a data patch adds past the retail ids: 16, which\nneither the client's nor retail's data holds (retail's classes are 1 to 15). 0: none, every class held to its bit.", 0.0, 32.0, 0.0, "slider"},
         {"ListfileFallback", WXL_SETTING_KIND_BOOL, "Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and\nModelFilePath tables do not name. Off: no listfile.csv is read.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
@@ -41,6 +42,7 @@ struct wxl::SettingsTraits<::Db2Settings>
         f(kInfos[10], s.RetailRacesPast32);
         f(kInfos[11], s.RetailRaceClasses);
         f(kInfos[12], s.LocalizedTables);
-        f(kInfos[13], s.ListfileFallback);
+        f(kInfos[13], s.CustomizationClasslessClass);
+        f(kInfos[14], s.ListfileFallback);
     }
 };

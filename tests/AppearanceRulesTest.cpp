@@ -404,6 +404,19 @@ int main()
     Check(app::RuleForChoice(9, 0, 6, 0, 1451, nullptr, 0, &v) == WXL_RULE_ACCEPTED && app::RuleForChoice(9, 0, 1, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS,
           "a death knight's face is no warrior's");
     Check(app::RuleForChoice(9, 0, 0, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "no class: a requirement naming classes refuses");
+    // the classless class (setting CustomizationClasslessClass): every class mask takes it, the death knights' own included
+    Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "class 16 without the setting: held to its bit");
+    app::SetClasslessClass(16);
+    Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_ACCEPTED && app::RuleForChoice(9, 0, 16, 0, 1451, nullptr, 0, &v) == WXL_RULE_ACCEPTED,
+          "the classless class takes a face of every class but death knights, and the death knights' own");
+    Check(app::RuleForChoice(9, 0, 17, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS && app::RuleForChoice(9, 0, 1, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS,
+          "another class past the ids, and a warrior, are still held to their bit");
+    Check(app::RuleForOption(9, 0, 16, eyeStyle, &v) == WXL_RULE_NOT_FOR_PLAYERS, "the classless class: a requirement's other conditions still apply");
+    Check(Offered(9, 0, 16, face.optionId, nullptr).size() > Offered(9, 0, 1, face.optionId, nullptr).size()
+              && Offered(9, 0, 16, face.optionId, nullptr).size() > Offered(9, 0, 6, face.optionId, nullptr).size(),
+          "the classless class is offered more faces than a warrior and than a death knight");
+    app::SetClasslessClass(0);
+    Check(app::RuleForChoice(9, 0, 16, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "setting back to 0: class 16 held to its bit");
     Check(app::RuleForChoice(9, 0, 1, earsOption, 9158, nullptr, 0, &v) == WXL_RULE_NOT_A_CHOICE, "a choice given with another option is none of it");
     Check(app::RuleForChoice(9, 0, 1, 0, 0x00FFFFFF, nullptr, 0, &v) == WXL_RULE_NOT_A_CHOICE, "nor an unknown choice");
     Check(app::RuleForChoice(9, 1, 1, 0, 1488, nullptr, 0, &v) == WXL_RULE_NOT_AN_OPTION, "a goblin man's ears are no goblin woman's");

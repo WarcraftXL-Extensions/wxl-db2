@@ -4,6 +4,7 @@
 #include "Db2Settings.settings.hpp"
 #include "names/PackNames.hpp"
 #include "native/Install.hpp"
+#include "schemas/appearance/Rules.hpp"
 #include "schemas/light/LightStore.hpp"
 #include "services/Services.hpp"
 #include "table/Db2Table.hpp"
@@ -47,6 +48,10 @@ class Db2 : public Extension
         wxl_db2::SetLoadTimeLog(&LogTableTime);
         wxl_db2::InstallNative(m_settings.Values());
         wxl_db2::names::SetListfileFallback(m_settings.Values().ListfileFallback);
+        wxl_db2::appearance::SetClasslessClass(uint32_t(m_settings.Values().CustomizationClasslessClass));
+        if (wxl_db2::appearance::ClasslessClass())
+            Log::Info("customization: class {} takes every requirement's class mask (setting CustomizationClasslessClass)",
+                      wxl_db2::appearance::ClasslessClass());
         wxl_db2::PublishDb2();
         wxl_db2::PublishFdid();
         wxl_db2::PublishLight();

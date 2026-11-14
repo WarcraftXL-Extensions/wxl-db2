@@ -83,6 +83,12 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// header must name the locale), else from DBFilesClient\<name>.db2 (enUS). Off, or an enUS client: the plain files.
     WXL_SETTING() bool LocalizedTables = true;
 
+    /// The class whose characters every customization requirement's class mask takes (ChrCustomizationReq.ClassMask):
+    /// the choices of every class are open to it, the requirement's other conditions (race, ReqType, what is to be
+    /// earned, the choices it needs) applying. For a classless class a data patch adds past the retail ids: 16, which
+    /// neither the client's nor retail's data holds (retail's classes are 1 to 15). 0: none, every class held to its bit.
+    WXL_SETTING(range(0, 32)) int CustomizationClasslessClass = 16;
+
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.
     WXL_SETTING() bool ListfileFallback = false;
