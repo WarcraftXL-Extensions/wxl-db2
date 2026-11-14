@@ -31,6 +31,8 @@ namespace wxl_db2::appearance
             return race >= 1 && race <= 32 ? static_cast<int>(race) - 1 : -1;
         }
 
+        uint32_t g_classlessClass = 0;
+
         /// A requirement but for the choices it needs: its row, ReqType, ClassMask, RaceMasks, what is to be earned.
         uint32_t RequirementRule(const AppearanceTables& t, uint32_t requirementId, uint32_t race, uint32_t classId,
                                  const ReqRule** outRule)
@@ -42,8 +44,7 @@ namespace wxl_db2::appearance
             const ReqRule& rule = it->second;
             *outRule = &rule;
             if (!(rule.reqType & 1)) return WXL_RULE_NOT_FOR_PLAYERS;
-            if (rule.classMask && (classId == 0 || classId > 32 || !(rule.classMask & (1u << (classId - 1)))))
-                return WXL_RULE_OTHER_CLASS;
+            if (rule.classMask && !ClassMaskTakes(rule.classMask, classId)) return WXL_RULE_OTHER_CLASS;
             if (rule.raceMask && rule.raceMask != kAllRaces)
             {
                 const int bit = RaceBit(t, race);
@@ -58,6 +59,16 @@ namespace wxl_db2::appearance
             return std::binary_search(sortedChoices.begin(), sortedChoices.end(), choiceId);
         }
     }
+
+    bool ClassMaskTakes(uint32_t classMask, uint32_t classId)
+    {
+        if (classId == 0 || classId > 32) return false;
+        if (classId == g_classlessClass) return true;
+        return (classMask & (1u << (classId - 1))) != 0;
+    }
+
+    void SetClasslessClass(uint32_t classId) { g_classlessClass = classId <= 32 ? classId : 0; }
+    uint32_t ClasslessClass() { return g_classlessClass; }
 
     uint32_t ModelOf(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex)
     {
