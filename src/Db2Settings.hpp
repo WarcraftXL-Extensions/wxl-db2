@@ -83,11 +83,16 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// header must name the locale), else from DBFilesClient\<name>.db2 (enUS). Off, or an enUS client: the plain files.
     WXL_SETTING() bool LocalizedTables = true;
 
-    /// The class whose characters every customization requirement's class mask takes (ChrCustomizationReq.ClassMask):
-    /// the choices of every class are open to it, the requirement's other conditions (race, ReqType, what is to be
-    /// earned, the choices it needs) applying. For a classless class a data patch adds past the retail ids: 16, which
-    /// neither the client's nor retail's data holds (retail's classes are 1 to 15). 0: none, every class held to its bit.
+    /// A classless class a data patch adds past the retail ids, whose characters a customization requirement's class mask
+    /// (ChrCustomizationReq.ClassMask) asks as CustomizationClasslessStandIn's: 16, which neither the client's nor
+    /// retail's data holds (retail's classes are 1 to 15). 0: none, every class held to its own bit (a class 16 then
+    /// takes no choice kept from a class: no face, no eye colour of any 3.3.5a race).
     WXL_SETTING(range(0, 32)) int CustomizationClasslessClass = 16;
+
+    /// With CustomizationClasslessClass: the class whose customization the classless class takes: 1, the warrior's
+    /// (every class's own but the death knight's and the demon hunter's). 0: every class's, each requirement's class mask
+    /// taken (the death knight's and the demon hunter's choices too).
+    WXL_SETTING(range(0, 32)) int CustomizationClasslessStandIn = 1;
 
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.
