@@ -18,13 +18,16 @@ namespace wxl_db2::appearance
     };
 
     /// Whether a requirement's ClassMask (a class's bit 1 << (class - 1)) takes a class: the classless class
-    /// (SetClasslessClass) whatever the mask; class 0 and a class past 32 never.
+    /// (SetClasslessClass) is asked as its stand-in class, or passes every mask with the stand-in 0; class 0 and a class
+    /// past 32 never.
     bool ClassMaskTakes(uint32_t classMask, uint32_t classId);
 
-    /// The class whose characters every requirement's ClassMask takes (a classless class a data patch adds; 0: none).
-    /// The requirement's other conditions (race, ReqType, what is to be earned, the choices it needs) still apply.
-    void SetClasslessClass(uint32_t classId);
+    /// The classless class a data patch adds (0: none) and the class whose bit stands for it in a requirement's
+    /// ClassMask (0: every mask takes it). The requirement's other conditions (race, ReqType, what is to be earned, the
+    /// choices it needs) still apply.
+    void SetClasslessClass(uint32_t classId, uint32_t standIn);
     uint32_t ClasslessClass();
+    uint32_t ClasslessStandIn();
 
     /// The ChrModel of a race and sex, 0 when none.
     uint32_t ModelOf(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex);

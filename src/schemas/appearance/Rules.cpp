@@ -31,7 +31,7 @@ namespace wxl_db2::appearance
             return race >= 1 && race <= 32 ? static_cast<int>(race) - 1 : -1;
         }
 
-        uint32_t g_classlessClass = 0;
+        uint32_t g_classlessClass = 0, g_classlessStandIn = 0;
 
         /// A requirement but for the choices it needs: its row, ReqType, ClassMask, RaceMasks, what is to be earned.
         uint32_t RequirementRule(const AppearanceTables& t, uint32_t requirementId, uint32_t race, uint32_t classId,
@@ -63,12 +63,21 @@ namespace wxl_db2::appearance
     bool ClassMaskTakes(uint32_t classMask, uint32_t classId)
     {
         if (classId == 0 || classId > 32) return false;
-        if (classId == g_classlessClass) return true;
+        if (classId == g_classlessClass)
+        {
+            if (!g_classlessStandIn) return true;
+            classId = g_classlessStandIn;
+        }
         return (classMask & (1u << (classId - 1))) != 0;
     }
 
-    void SetClasslessClass(uint32_t classId) { g_classlessClass = classId <= 32 ? classId : 0; }
+    void SetClasslessClass(uint32_t classId, uint32_t standIn)
+    {
+        g_classlessClass   = classId <= 32 ? classId : 0;
+        g_classlessStandIn = standIn <= 32 ? standIn : 0;
+    }
     uint32_t ClasslessClass() { return g_classlessClass; }
+    uint32_t ClasslessStandIn() { return g_classlessStandIn; }
 
     uint32_t ModelOf(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex)
     {

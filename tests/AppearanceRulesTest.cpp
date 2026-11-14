@@ -404,19 +404,37 @@ int main()
     Check(app::RuleForChoice(9, 0, 6, 0, 1451, nullptr, 0, &v) == WXL_RULE_ACCEPTED && app::RuleForChoice(9, 0, 1, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS,
           "a death knight's face is no warrior's");
     Check(app::RuleForChoice(9, 0, 0, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "no class: a requirement naming classes refuses");
-    // the classless class (setting CustomizationClasslessClass): every class mask takes it, the death knights' own included
-    Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "class 16 without the setting: held to its bit");
-    app::SetClasslessClass(16);
+    // the classless class (settings CustomizationClasslessClass, CustomizationClasslessStandIn)
+    // - none: class 16 held to its own bit, which no requirement but "every class" holds: no goblin face at all
+    Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS && Offered(9, 0, 16, face.optionId, nullptr).empty(),
+          "class 16 held to its bit: not even the face every class but death knights may take");
+    // - the warrior's stand-in (the default): the same choices as a warrior, option by option, every race and sex of the set
+    app::SetClasslessClass(16, 1);
+    Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_ACCEPTED && app::RuleForChoice(9, 0, 16, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS,
+          "the warrior's stand-in: a warrior's face, not a death knight's");
+    {
+        size_t options = 0, same = 0;
+        for (const uint32_t race : { 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 9u, 10u, 11u, 32u, 37u })
+            for (const uint32_t sex : { 0u, 1u })
+                for (const WXL_ChrOption& o : Options(race, sex))
+                {
+                    ++options;
+                    if (Offered(race, sex, 16, o.id, nullptr) == Offered(race, sex, 1, o.id, nullptr)) ++same;
+                }
+        std::printf("the warrior's stand-in: %zu of %zu option(s) offer class 16 what they offer a warrior\n", same, options);
+        Check(options > 0 && same == options, "the warrior's stand-in: every option offers class 16 a warrior's choices");
+    }
+    Check(app::RuleForChoice(9, 0, 17, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "another class past the ids is still held to its bit");
+    // - every class's (stand-in 0): the death knights' and demon hunters' own too, the requirement's other conditions applying
+    app::SetClasslessClass(16, 0);
     Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_ACCEPTED && app::RuleForChoice(9, 0, 16, 0, 1451, nullptr, 0, &v) == WXL_RULE_ACCEPTED,
-          "the classless class takes a face of every class but death knights, and the death knights' own");
-    Check(app::RuleForChoice(9, 0, 17, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS && app::RuleForChoice(9, 0, 1, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS,
-          "another class past the ids, and a warrior, are still held to their bit");
-    Check(app::RuleForOption(9, 0, 16, eyeStyle, &v) == WXL_RULE_NOT_FOR_PLAYERS, "the classless class: a requirement's other conditions still apply");
+          "every class's: a face of every class but death knights, and the death knights' own");
+    Check(app::RuleForOption(9, 0, 16, eyeStyle, &v) == WXL_RULE_NOT_FOR_PLAYERS, "every class's: a requirement's other conditions still apply");
     Check(Offered(9, 0, 16, face.optionId, nullptr).size() > Offered(9, 0, 1, face.optionId, nullptr).size()
               && Offered(9, 0, 16, face.optionId, nullptr).size() > Offered(9, 0, 6, face.optionId, nullptr).size(),
-          "the classless class is offered more faces than a warrior and than a death knight");
-    app::SetClasslessClass(0);
-    Check(app::RuleForChoice(9, 0, 16, 0, 1451, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "setting back to 0: class 16 held to its bit");
+          "every class's: more faces than a warrior and than a death knight");
+    app::SetClasslessClass(0, 0);
+    Check(app::RuleForChoice(9, 0, 16, 0, 1446, nullptr, 0, &v) == WXL_RULE_OTHER_CLASS, "settings back to 0: class 16 held to its bit");
     Check(app::RuleForChoice(9, 0, 1, earsOption, 9158, nullptr, 0, &v) == WXL_RULE_NOT_A_CHOICE, "a choice given with another option is none of it");
     Check(app::RuleForChoice(9, 0, 1, 0, 0x00FFFFFF, nullptr, 0, &v) == WXL_RULE_NOT_A_CHOICE, "nor an unknown choice");
     Check(app::RuleForChoice(9, 1, 1, 0, 1488, nullptr, 0, &v) == WXL_RULE_NOT_AN_OPTION, "a goblin man's ears are no goblin woman's");
