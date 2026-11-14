@@ -66,6 +66,28 @@ namespace wxl_db2::spellvisual
             { "ReducedSpellVisualDensityFilterParam" },
         };
 
+        // AnimKitSegment A6C970CA (ParentAnimKitID a field and the relationship).
+        constexpr Field kAnimSegmentFields[] = {
+            { "ParentAnimKitID" }, { "OrderIndex" }, { "AnimID" }, { "AnimStartTime" }, { "AnimKitConfigID" },
+            { "StartCondition" }, { "StartConditionParam" }, { "StartConditionDelay" }, { "EndCondition" },
+            { "EndConditionParam" }, { "EndConditionDelay" }, { "Speed" }, { "SegmentFlags" }, { "ForcedVariation" },
+            { "OverrideConfigFlags" }, { "LoopToSegmentIndex" }, { "BlendInTimeMs" }, { "BlendOutTimeMs" },
+            { "Field_9_0_1_34278_018" },
+        };
+        // AnimationData BBF66A3C.
+        constexpr Field kAnimDataFields[] = { { "Fallback" }, { "BehaviorTier" }, { "BehaviorID" }, { "Flags", 2 } };
+
+        // Positioner E0D4FD55, PositionerState 9CDFBF30, PositionerStateEntry 855AA6BC (study 373, card 640).
+        constexpr Field kPositionerFields[] = { { "FirstStateID" }, { "Flags" }, { "StartLife" }, { "StartLifePercent" } };
+        constexpr Field kPositionerStateFields[] = {
+            { "NextStateID" }, { "TransformMatrixID" }, { "PosEntryID" }, { "RotEntryID" }, { "ScaleEntryID" }, { "Flags" },
+            { "EndLife" }, { "EndLifePercent" },
+        };
+        constexpr Field kPositionerEntryFields[] = {
+            { "ParamA" }, { "ParamB" }, { "CurveID" }, { "SrcValType" }, { "SrcVal" }, { "DstValType" }, { "DstVal" },
+            { "EntryType" }, { "Style" }, { "SrcType" }, { "DstType" },
+        };
+
         constexpr Definition kDefinitions[RetailTables::Count] = {
             { "spellvisual", "spellvisual.db2", 0, kVisualFields },
             { "spellvisualevent", "spellvisualevent.db2", 0, kEventFields },
@@ -75,7 +97,25 @@ namespace wxl_db2::spellvisual
             { "spellvisualeffectname", "spellvisualeffectname.db2", 0, kEffectNameFields },
             { "spellvisualanim", "spellvisualanim.db2", 0, kAnimFields },
             { "spellvisualmissile", "spellvisualmissile.db2", 0, kMissileFields },
+            { "animkitsegment", "animkitsegment.db2", 0, kAnimSegmentFields },
+            { "animationdata", "animationdata.db2", 0, kAnimDataFields },
+            { "positioner", "positioner.db2", 0, kPositionerFields },
+            { "positionerstate", "positionerstate.db2", 0, kPositionerStateFields },
+            { "positionerstateentry", "positionerstateentry.db2", 0, kPositionerEntryFields },
         };
+
+        // M2 attachments (wowdev M2 Attachments): 56 VirtualSpellDirected (Battle for Azeroth on) is computed by the
+        // retail engine, no model holds it (the 24 player skeletons deployed hold 0..22, 26..38, 47..49, 53..55, 57,
+        // 73, 74); 38 SpellHandDirected is the real point of the same name. A missing attachment puts the effect on
+        // the unit's origin: CM2Model::AttachToParent 0x00831630 keeps index 0xFFFF for an id past the lookup or
+        // unmapped, which CM2Model::AnimateAttachmentsMT 0x0082E550 draws with the parent's base matrix.
+        constexpr int32_t kAttachVirtualSpellDirected = 56, kAttachSpellHandDirected = 38;
+        // PositionerStateEntry: SrcType 0 the unit the kit plays on, SrcValType 1 an attachment number, 2 a positioner
+        // (study 373, 429 of 429 values of type 2 name a Positioner).
+        constexpr int32_t kPosOnUnit = 0, kPosValAttachment = 1, kPosValPositioner = 2;
+
+        // The longest AnimationData fallback chain followed (retail: at most 6 steps down to an id the client has).
+        constexpr int kMaxFallbackSteps = 16;
 
         // SpellVisualEffectName.Type 3..7 (no model): the weapon a projectile shows, the client's m_missileModel
         // -1..-5 (CGUnit_C::CreateMissile 0x00733820: -1/-2/-3 the unit's items, -4/-5 the ammo). Measured on the 78
@@ -135,6 +175,19 @@ namespace wxl_db2::spellvisual
         m_missiles = m_tables[Missile].Load(kDefinitions[Missile], &m_missileError);
         if (!m_missiles)
             m_tables[Missile] = Table{};
+        // The animation tables are optional too.
+        m_segments = m_tables[AnimSegment].Load(kDefinitions[AnimSegment], nullptr);
+        if (!m_segments)
+            m_tables[AnimSegment] = Table{};
+        m_animData = m_tables[AnimData].Load(kDefinitions[AnimData], nullptr);
+        if (!m_animData)
+            m_tables[AnimData] = Table{};
+        m_positioners = true;
+        for (Index i : { Positioner, PositionerState, PositionerEntry })
+            m_positioners = m_positioners && m_tables[i].Load(kDefinitions[i], nullptr);
+        if (!m_positioners)
+            for (Index i : { Positioner, PositionerState, PositionerEntry })
+                m_tables[i] = Table{};
         return true;
     }
 
@@ -150,7 +203,56 @@ namespace wxl_db2::spellvisual
                                                      &m_missileError);
         if (!m_missiles)
             m_tables[Missile] = Table{};
+        m_segments = !files[AnimSegment].empty() &&
+                     m_tables[AnimSegment].LoadBytes(kDefinitions[AnimSegment], files[AnimSegment].data(),
+                                                     files[AnimSegment].size(), nullptr);
+        if (!m_segments)
+            m_tables[AnimSegment] = Table{};
+        m_animData = !files[AnimData].empty() &&
+                     m_tables[AnimData].LoadBytes(kDefinitions[AnimData], files[AnimData].data(), files[AnimData].size(),
+                                                  nullptr);
+        if (!m_animData)
+            m_tables[AnimData] = Table{};
+        m_positioners = true;
+        for (Index i : { Positioner, PositionerState, PositionerEntry })
+            m_positioners = m_positioners && !files[i].empty() &&
+                            m_tables[i].LoadBytes(kDefinitions[i], files[i].data(), files[i].size(), nullptr);
+        if (!m_positioners)
+            for (Index i : { Positioner, PositionerState, PositionerEntry })
+                m_tables[i] = Table{};
         return true;
+    }
+
+    int32_t PositionerAttachment(const RetailTables& t, uint32_t positioner, bool* transformed)
+    {
+        if (!t.HasPositioners())
+            return kNoAttachment;
+        const Table& pos = t[RetailTables::Positioner];
+        const Table& states = t[RetailTables::PositionerState];
+        const Table& entries = t[RetailTables::PositionerEntry];
+        for (int depth = 0; depth < 8 && positioner; ++depth)
+        {
+            const wdc5::Row* p = pos.Find(positioner);
+            const wdc5::Row* s = p ? states.Find(pos.Value(*p, "FirstStateID") & 0xFFFF) : nullptr;
+            const wdc5::Row* e = s ? entries.Find(states.Value(*s, "PosEntryID")) : nullptr;
+            if (!e)
+                return kNoAttachment;
+            // Palette integers carry stray high bits: the low byte (u8, i8) or half (i16) only (study 373).
+            const int32_t srcValType = static_cast<int8_t>(entries.Value(*e, "SrcValType") & 0xFF);
+            const int32_t srcVal = static_cast<int16_t>(entries.Value(*e, "SrcVal") & 0xFFFF);
+            const int32_t srcType = static_cast<int8_t>(entries.Value(*e, "SrcType") & 0xFF);
+            if (transformed && states.Value(*s, "TransformMatrixID"))
+                *transformed = true;
+            if (srcValType == kPosValPositioner)
+            {
+                positioner = static_cast<uint32_t>(srcVal);
+                continue;
+            }
+            if (srcType == kPosOnUnit && srcValType == kPosValAttachment && srcVal >= 0)
+                return srcVal;
+            return kNoAttachment;
+        }
+        return kNoAttachment;
     }
 
     int32_t MissileAttachmentIndex(int32_t retail)
@@ -203,6 +305,52 @@ namespace wxl_db2::spellvisual
         const auto events = ByParent(t[RetailTables::Event]);
         const auto effects = ByParent(t[RetailTables::KitEffect]);
         const bool missiles = options.missiles && t.HasMissiles();
+        // The kit animations (card 640): an AnimKit's first segment, a retail id past the client's through its fallbacks.
+        const Table& segmentTable = t[RetailTables::AnimSegment];
+        const Table& animDataTable = t[RetailTables::AnimData];
+        const bool bySegment = options.anims && t.HasAnimSegments();
+        const bool byFallback = options.anims && t.HasAnimData();
+        const std::unordered_map<uint32_t, std::vector<const wdc5::Row*>> segmentsOf =
+            bySegment ? ByParent(segmentTable) : std::unordered_map<uint32_t, std::vector<const wdc5::Row*>>{};
+        // A retail animation id as one the client plays: kept when its AnimationData has it, else (RetailSpellAnimations)
+        // the first of its retail fallbacks it has (AnimationData.Fallback; Stand, 0, is none: no cast to see), else -1.
+        const auto playable = [&](int32_t anim, bool& lostOne, bool& fellBack) -> int32_t {
+            if (anim < 0)
+                return -1;
+            if (anim <= kClientAnimMax)
+                return anim;
+            if (byFallback)
+            {
+                int32_t a = anim;
+                for (int step = 0; step < kMaxFallbackSteps && a > kClientAnimMax; ++step)
+                {
+                    const wdc5::Row* row = animDataTable.Find(static_cast<uint32_t>(a));
+                    a = row ? static_cast<int32_t>(animDataTable.Value(*row, "Fallback") & 0xFFFF) : 0;
+                }
+                if (a > 0 && a <= kClientAnimMax)
+                {
+                    fellBack = true;
+                    return a;
+                }
+            }
+            lostOne = true;
+            return -1;
+        };
+        // The first segment of an animation kit (by OrderIndex, then id), its AnimID; -1 when none.
+        const auto firstSegmentAnim = [&](uint32_t animKit) -> int32_t {
+            const auto it = segmentsOf.find(animKit);
+            if (it == segmentsOf.end() || it->second.empty())
+                return -1;
+            const wdc5::Row* first = nullptr;
+            uint32_t order = 0;
+            for (const wdc5::Row* s : it->second)
+            {
+                const uint32_t o = segmentTable.Value(*s, "OrderIndex");
+                if (!first || o < order)
+                    first = s, order = o;
+            }
+            return Int16(segmentTable.Value(*first, "AnimID"));
+        };
         const std::unordered_map<uint32_t, std::vector<const wdc5::Row*>> missileSets =
             missiles ? ByParent(missileTable) : std::unordered_map<uint32_t, std::vector<const wdc5::Row*>>{};
         std::vector<uint32_t> nameOrder;
@@ -298,7 +446,9 @@ namespace wxl_db2::spellvisual
             visualRows.push_back(&r);
         std::sort(visualRows.begin(), visualRows.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
         std::vector<uint32_t> kitOrder;
-        std::unordered_set<uint32_t> kitSeen, lasting, placed;
+        std::unordered_set<uint32_t> kitSeen, lasting, placed, persistent;
+        // Card 640: the kits of a filled moment whose effects join the moment's kit (options.moments).
+        std::unordered_map<uint32_t, std::vector<uint32_t>> mergedInto;
         const auto wantKit = [&](uint32_t kit) {
             if (kit && kitSeen.insert(kit).second)
                 kitOrder.push_back(kit);
@@ -337,10 +487,18 @@ namespace wxl_db2::spellvisual
             uint8_t* rec = reinterpret_cast<uint8_t*>(&v);
             const auto set = [&](int32_t slot, uint32_t kit) {
                 int32_t& field = *reinterpret_cast<int32_t*>(rec + slot);
-                if (field)
+                if (!field)
+                    field = static_cast<int32_t>(kit);
+                else if (!options.moments)
                     ++lost.extraKits;
                 else
-                    field = static_cast<int32_t>(kit);
+                {
+                    // The client plays one kit a moment: the others' effects join it (Blizzard's second area kit,
+                    // the impact kits of two targets).
+                    std::vector<uint32_t>& extra = mergedInto[static_cast<uint32_t>(field)];
+                    if (std::find(extra.begin(), extra.end(), kit) == extra.end())
+                        extra.push_back(kit);
+                }
             };
             if (const uint32_t state = visuals.Value(*r, "StateKit"))
                 set(offsetof(gen::SpellVisualRec, m_stateKit), state);
@@ -371,6 +529,13 @@ namespace wxl_db2::spellvisual
                                   offsetof(gen::SpellVisualRec, m_missileTargetingKit), offsetof(gen::SpellVisualRec, m_instantAreaKit),
                                   offsetof(gen::SpellVisualRec, m_impactAreaKit), offsetof(gen::SpellVisualRec, m_persistentAreaKit) })
                 wantKit(static_cast<uint32_t>(*reinterpret_cast<int32_t*>(rec + slot)));
+            // A spell the client channels plays the channel kit (UpdateChannelEffects 0x0072BC70): a visual retail
+            // gives none (Blizzard: channelled in 3.3.5, not in retail, its hands in the precast kit) plays its precast
+            // kit while channelling. A spell that does not channel never plays that moment.
+            if (options.moments && !v.m_channelKit && v.m_precastKit)
+                v.m_channelKit = v.m_precastKit, ++lost.channelsFromPrecast;
+            if (v.m_persistentAreaKit)
+                persistent.insert(static_cast<uint32_t>(v.m_persistentAreaKit));
             // The kits that last on a unit (its aura's state, its channel) and those played at a place (missile
             // targeting, the area kits).
             for (int32_t slot : { offsetof(gen::SpellVisualRec, m_stateKit), offsetof(gen::SpellVisualRec, m_channelKit) })
@@ -399,8 +564,18 @@ namespace wxl_db2::spellvisual
             k.m_animID = -1;
             Fill(k.m_charProc, 4, -1);
             bool sound = false, anim = false;
+            std::vector<const wdc5::Row*> kitEffects;
             if (const auto it = effects.find(kitId); it != effects.end())
-                for (const wdc5::Row* e : it->second)
+                kitEffects = it->second;
+            if (const auto mt = mergedInto.find(kitId); mt != mergedInto.end())
+                for (uint32_t extra : mt->second)
+                    if (const auto it = effects.find(extra); it != effects.end())
+                    {
+                        kitEffects.insert(kitEffects.end(), it->second.begin(), it->second.end());
+                        ++lost.mergedKits;
+                    }
+            const size_t firstAttach = out.attaches.size();
+            for (const wdc5::Row* e : kitEffects)
                 {
                     const Table& fx = t[RetailTables::KitEffect];
                     const uint32_t type = fx.Value(*e, "EffectType"), effect = fx.Value(*e, "Effect");
@@ -425,10 +600,33 @@ namespace wxl_db2::spellvisual
                             continue;
                         }
                         anim = true;
-                        bool past = false;
-                        k.m_startAnimID = ClientAnim(Int16(animTable.Value(*a, "InitialAnimID")), past);
-                        k.m_animID = ClientAnim(Int16(animTable.Value(*a, "LoopAnimID")), past);
-                        lost.animKits += past || (animTable.Value(*a, "AnimKitID") & 0xFFFF) != 0;
+                        const int32_t initial = Int16(animTable.Value(*a, "InitialAnimID"));
+                        const int32_t loop = Int16(animTable.Value(*a, "LoopAnimID"));
+                        const uint32_t animKit = animTable.Value(*a, "AnimKitID") & 0xFFFF;
+                        if (!options.anims)
+                        {
+                            bool past = false;
+                            k.m_startAnimID = ClientAnim(initial, past);
+                            k.m_animID = ClientAnim(loop, past);
+                            lost.animKits += past || animKit != 0;
+                            continue;
+                        }
+                        bool lostOne = false, fellBack = false;
+                        k.m_startAnimID = playable(initial, lostOne, fellBack);
+                        k.m_animID = playable(loop, lostOne, fellBack);
+                        // No animation of its own (retail: -1 and -1, the kit's AnimKit plays): the kit's first segment.
+                        if (k.m_startAnimID < 0 && k.m_animID < 0 && animKit)
+                        {
+                            const int32_t segment = firstSegmentAnim(animKit);
+                            bool segmentLost = segment < 0;
+                            if (segment >= 0)
+                                k.m_animID = playable(segment, segmentLost, fellBack);
+                            if (k.m_animID >= 0)
+                                ++lost.animSegments;
+                            lostOne = lostOne || segmentLost;
+                        }
+                        lost.animFallbacks += fellBack;
+                        lost.animKits += lostOne && k.m_startAnimID < 0 && k.m_animID < 0;
                     }
                     else if (type == kModelAttach)
                     {
@@ -448,6 +646,26 @@ namespace wxl_db2::spellvisual
                         a.m_parentSpellVisualKitID = static_cast<int32_t>(kitId);
                         a.m_spellVisualEffectNameID = static_cast<int32_t>(attachTable.Value(*m, "SpellVisualEffectNameID"));
                         a.m_attachmentID = Int8(attachTable.Value(*m, "AttachmentID"));
+                        const uint32_t positioner = attachTable.Value(*m, "PositionerID");
+                        bool positionLost = positioner != 0;
+                        // Card 640: what the client would put on the unit's feet. An origin attach a positioner
+                        // places on an attachment of the unit (Blizzard's hands: 23 -> 21, 24 -> 22; Shadow Bolt's
+                        // cast: 251 -> 38) goes on that attachment; the virtual 56 on its real 38.
+                        if (options.attachments)
+                        {
+                            if (a.m_attachmentID == -1 && positioner && !placed.count(kitId))
+                            {
+                                bool transformed = false;
+                                const int32_t on = PositionerAttachment(t, positioner, &transformed);
+                                if (on != kNoAttachment)
+                                {
+                                    a.m_attachmentID = on, ++lost.positionedAttaches;
+                                    positionLost = transformed;
+                                }
+                            }
+                            if (a.m_attachmentID == kAttachVirtualSpellDirected)
+                                a.m_attachmentID = kAttachSpellHandDirected, ++lost.virtualAttaches;
+                        }
                         // Retail -1 is the model's origin, the effect following the unit (the parachute of kit 8582
                         // rides with the player); the client's -1 is a place in the world: CGObject_C::PlaySpellVisualKit
                         // (0x00745230, the model attach loop after 0x00745A78) creates a CEffect at the object's
@@ -464,7 +682,7 @@ namespace wxl_db2::spellvisual
                         a.m_pitch = AsFloat(attachTable.Value(*m, "Pitch"));
                         a.m_roll = AsFloat(attachTable.Value(*m, "Roll"));
                         lost.scaledAttaches += AsFloat(attachTable.Value(*m, "Scale")) != 1.0f;
-                        lost.positioners += attachTable.Value(*m, "PositionerID") != 0;
+                        lost.positioners += positionLost;
                         lost.delayedAttaches += AsFloat(attachTable.Value(*m, "StartDelay")) != 0.0f;
                         out.attaches.push_back(a);
                         wantName(static_cast<uint32_t>(a.m_spellVisualEffectNameID));
@@ -476,6 +694,12 @@ namespace wxl_db2::spellvisual
                     else
                         ++lost.otherEffects;
                 }
+            // The dynamic object of a persistent area draws its kit's world effect (else its base effect) and plays
+            // its Blizzard procedure and sound, nothing else of the kit: CGDynamicObject_C::GetVisualEffectNameRec
+            // 0x00704B30 (+0x38, then +0x14), ObjectVisKitProc 0x00704F60 (CharProc 9, +0x3C). A retail area kit
+            // names its models as attaches: the first becomes the world effect.
+            if (options.moments && persistent.count(kitId) && !k.m_worldEffect && out.attaches.size() > firstAttach)
+                k.m_worldEffect = out.attaches[firstAttach].m_spellVisualEffectNameID, ++lost.areaModels;
             out.kits.push_back(k);
             builtKits.insert(kitId);
         }

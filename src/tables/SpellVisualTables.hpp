@@ -31,6 +31,21 @@ namespace wxl_db2::tables
     /// (Db2Settings::RetailSpellMissiles; on by default). Set before the client's tables load.
     void SetRetailSpellMissiles(bool on);
 
+    /// Whether a retail kit's animation given by its AnimKit (the first segment) or past the client's AnimationData (the
+    /// retail fallbacks) is carried (Db2Settings::RetailSpellAnimations; on by default). Set before the client's
+    /// tables load.
+    void SetRetailSpellAnimations(bool on);
+
+    /// Whether the model attaches the client would put on the unit's feet are moved (Db2Settings::RetailSpellAttachments;
+    /// on by default): an origin attach a positioner places on an attachment of the unit, the virtual attachment 56. Set
+    /// before the client's tables load.
+    void SetRetailSpellAttachments(bool on);
+
+    /// Whether the moments retail fills in ways the client does not play are rearranged (Db2Settings::RetailSpellMoments;
+    /// on by default): a moment's second kit joined to its first, the precast kit as the channel kit, a persistent
+    /// area's first model as its world effect. Set before the client's tables load.
+    void SetRetailSpellMoments(bool on);
+
     /// After the client's own load of `table` (`db` its WowClientDB<T>, `stringBytes` its file's string block): the
     /// retail rows joined. The retail tables are read once, on the first of the four loads.
     void JoinSpellVisualTable(SpellVisualTable table, void* db, const char* file, int32_t line, uint32_t stringBytes);

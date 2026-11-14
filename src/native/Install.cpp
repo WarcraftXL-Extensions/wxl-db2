@@ -220,6 +220,9 @@ namespace wxl_db2
         // (tables/SpellVisualTables.hpp); then the check after the client built its model attach lists.
         tables::SetRetailSpellVisuals(s.RetailSpellVisuals);
         tables::SetRetailSpellMissiles(s.RetailSpellMissiles);
+        tables::SetRetailSpellAnimations(s.RetailSpellAnimations);
+        tables::SetRetailSpellAttachments(s.RetailSpellAttachments);
+        tables::SetRetailSpellMoments(s.RetailSpellMoments);
         tables::SetSpellVisualLog(&LogLoad);
         const SoundHook visuals[] = {
             {"WowClientDB_Common<SpellVisualRec>::Load", off::WowClientDB_Common_SpellVisualRec::Load,
