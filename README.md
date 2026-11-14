@@ -56,8 +56,9 @@ other extensions' questions are answered from the rest.
   the client read `PlayableRaceBit` there (wxl-db2 does not). **An added race is never a player's**: its row holds the
   client's own flag for a race no player takes, as its rows of Fel Orcs or Skeletons do, so the creation screen never lists
   it and no item tooltip names it. `CharBaseInfo` (which class a race may be) adds the retail rows of the races
-  `ChrRaces` holds and the client's file has no row for, less the classes the client does not know: what an extension
-  that opens such a race to players needs for its class buttons and its spells' skill lines.
+  `ChrRaces` holds and the client's file gives no class retail gives them too, less the classes the client does not
+  know: what an extension that opens such a race to players needs for its class buttons and its spells' skill lines. A
+  file row retail does not have (a class of your own, past retail's) leaves the race its retail classes.
 - **Spell visuals.** When your data holds the retail spell visual tables (`SpellVisual`, `SpellVisualEvent`,
   `SpellVisualKit`, `SpellVisualKitEffect`, `SpellVisualKitModelAttach`, `SpellVisualEffectName`, `SpellVisualAnim`,
   and `SpellVisualMissile` for the projectiles), their visuals become the client's own `SpellVisual`, `SpellVisualKit`, `SpellVisualKitModelAttach` and
@@ -130,7 +131,7 @@ World of Warcraft\
 | `RetailParticleColors` | on | With `NativeTables`: the retail particle colours your data holds (`ParticleColor.db2`) joined to the client's `ParticleColor`, each replacing the client's row of its id. Off: the client's own `ParticleColor` (an id only retail holds then paints an item's particles green). |
 | `RetailRaces` | on | With `NativeTables`: the races your data's `chrraces.db2` holds and the client's `ChrRaces` lacks, added as 3.3.5 rows, each a race no player takes. Off: the client's own races; an NPC of another race is then drawn without its extra row. |
 | `RetailRacesPast32` | on | With `RetailRaces`: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask (`PlayableRaceBit` 0 to 31). Off: no race past 32. |
-| `RetailRaceClasses` | on | With `RetailRaces`: the classes your data's `charbaseinfo.db2` gives the races `ChrRaces` holds and the client's `CharBaseInfo` has no row for, less the classes `ChrClasses` lacks. Off: the client's own `CharBaseInfo`. |
+| `RetailRaceClasses` | on | With `RetailRaces`: the classes your data's `charbaseinfo.db2` gives the races `ChrRaces` holds and the client's `CharBaseInfo` gives no class retail gives them too (a row of a class retail lacks does not count), less the classes `ChrClasses` lacks. Off: the client's own `CharBaseInfo`. |
 | `LocalizedTables` | on | The retail tables' texts in your client's language (the `locale` CVar its `Data\<locale>\` archives follow: `frFR`, `deDE`...): a table is read from `DBFilesClient\<locale>\<name>.db2` when your data holds that file (the same rows, its texts in that language; its header must name the locale), else from `DBFilesClient\<name>.db2`. Off, or an `enUS` client: the plain files. |
 | `ListfileFallback` | off | Developer. Also read the content packs' `listfile.csv` files (`World\Maps\<map>\listfile.csv`, then a root `listfile.csv`) for the numbers the name tables do not name. Off: no `listfile.csv` is read. |
 
@@ -351,8 +352,8 @@ The tests, declared in the root `CMakeLists.txt`:
   displays keep none (skipped without the folders);
   `ChrRaces` through its replaced load keeps the `.dbc`'s rows and adds each retail race it lacks as one no player
   takes, past 32 exactly those with a bit of a 32-bit mask (none with `RetailRacesPast32` off); `CharBaseInfo` beside
-  the joined races keeps the `.dbc`'s rows and adds the retail classes of the races it has no row for, none of a class
-  `ChrClasses` lacks;
+  the joined races keeps the `.dbc`'s rows and adds the retail classes of the races it has no retail pair for, none of a
+  class `ChrClasses` lacks;
 - `wxl-db2-baseline` checks that the replaced loads still start from the client functions they copy;
 - `wxl-db2-abi` holds the published tables' layouts and versions to `abi.lock` (it needs LuaJIT and
   clang); `cmake --build build --target wxl-db2-abi-update` rewrites the lock once the versions moved.

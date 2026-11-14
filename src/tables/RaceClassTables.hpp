@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CharBaseInfo (which class a race may be) joined to the retail charbaseinfo.db2 the archives hold: the client's rows
-// as it loads them, then the retail rows of each race ChrRaces holds and the client's file has no row for.
+// as it loads them, then the retail rows of each race ChrRaces holds and the client's file gives no class retail gives
+// it too. A file row of a class retail does not have for that race (a class past retail's own) holds no race: the race
+// keeps it and takes its retail classes beside it.
 //
 // The client reads the table in three places (Wow.exe 12340):
 //  - CCharacterCreation::CalcClasses 0x004E1ED0 keeps, for the race picked on the creation screen, the ChrClasses row
@@ -51,8 +53,9 @@ namespace wxl_db2::tables
     void SetRetailRaceClasses(bool on);
 
     /// `charBaseInfo`, `chrRaces` and `chrClasses`: the client's WowClientDB<T> of each, ChrRaces already joined to
-    /// its retail races. CharBaseInfo takes the retail rows of the races ChrRaces holds and its own file has no row
-    /// for, less those of a class ChrClasses lacks. A table the client has not loaded stays as it is.
+    /// its retail races. CharBaseInfo takes the retail rows of the races ChrRaces holds and its own file names with no
+    /// pair retail has, less those of a class ChrClasses lacks and those the file already holds. A table the client has
+    /// not loaded stays as it is.
     void JoinRaceClassTable(void* charBaseInfo, const void* chrRaces, const void* chrClasses, const char* file, int32_t line);
 
     /// The last join's counts and report.
