@@ -20,6 +20,12 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// client's row of its id. Off: the client's own spell visuals.
     WXL_SETTING() bool RetailSpellVisuals = true;
 
+    /// With RetailSpellVisuals: each retail visual's projectile (the first row of its SpellVisualMissile set: model,
+    /// sound, follow-ground, motion, attachments) and the visual flags the client reads (0x1 0x4 0x8 0x10 0x20 0x40
+    /// 0x100), as the client's SpellVisual row holds them. Off: a retail visual has no projectile and no flag (a
+    /// retail visual in place of the client's then loses its projectile).
+    WXL_SETTING() bool RetailSpellMissiles = true;
+
     /// With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made
     /// into the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a
     /// retail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only

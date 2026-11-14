@@ -12,6 +12,7 @@ struct wxl::SettingsTraits<::Db2Settings>
     static constexpr ::wxl::SettingInfo kInfos[] = {
         {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid types and materials, ground effects and their doodads, sound tables, creature and game object\ndisplays and emotes retail DB2 files add, when the archives hold them, beside the client's own (LiquidType,\nLiquidMaterial, GroundEffectTexture, GroundEffectDoodad, the sound tables, CreatureDisplayInfo,\nCreatureDisplayInfoExtra, CreatureModelData, GameObjectDisplayInfo, Emotes), whose rows stay as the client\nloads them.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailSpellVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,\nSpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's\nSpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the\nclient's row of its id. Off: the client's own spell visuals.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailSpellMissiles", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: each retail visual's projectile (the first row of its SpellVisualMissile set: model,\nsound, follow-ground, motion, attachments) and the visual flags the client reads (0x1 0x4 0x8 0x10 0x20 0x40\n0x100), as the client's SpellVisual row holds them. Off: a retail visual has no projectile and no flag (a\nretail visual in place of the client's then loses its projectile).", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailItemVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made\ninto the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a\nretail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only\nretail holds is added with its name and visual. Off: the client's own weapon enchantment visuals.", 0.0, -1.0, 0.0, "checkbox"},
         {"ItemVisualMaxEmitters", WXL_SETTING_KIND_INTEGER, "With RetailItemVisuals: the most particle and ribbon emitters a retail visual may hold over its five weapon\nattachments; a heavier one is left out (the client's row of its id stays). 0: no limit.", 0.0, 200.0, 0.0, "slider"},
         {"RetailParticleColors", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail particle colours the data holds (ParticleColor.db2) joined to the client's\nParticleColor, each replacing the client's row of its id, so a retail item display's ParticleColorID finds its\ncolours (an id the table lacks paints the item's particles green). Off: the client's own ParticleColor.", 0.0, -1.0, 0.0, "checkbox"},
@@ -26,13 +27,14 @@ struct wxl::SettingsTraits<::Db2Settings>
     {
         f(kInfos[0], s.NativeTables);
         f(kInfos[1], s.RetailSpellVisuals);
-        f(kInfos[2], s.RetailItemVisuals);
-        f(kInfos[3], s.ItemVisualMaxEmitters);
-        f(kInfos[4], s.RetailParticleColors);
-        f(kInfos[5], s.RetailRaces);
-        f(kInfos[6], s.RetailRacesPast32);
-        f(kInfos[7], s.RetailRaceClasses);
-        f(kInfos[8], s.LocalizedTables);
-        f(kInfos[9], s.ListfileFallback);
+        f(kInfos[2], s.RetailSpellMissiles);
+        f(kInfos[3], s.RetailItemVisuals);
+        f(kInfos[4], s.ItemVisualMaxEmitters);
+        f(kInfos[5], s.RetailParticleColors);
+        f(kInfos[6], s.RetailRaces);
+        f(kInfos[7], s.RetailRacesPast32);
+        f(kInfos[8], s.RetailRaceClasses);
+        f(kInfos[9], s.LocalizedTables);
+        f(kInfos[10], s.ListfileFallback);
     }
 };
