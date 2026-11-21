@@ -79,6 +79,18 @@ namespace
         {84020, 347243, 22, 30577, 0.6f, "8.0 Carry Barrel New Anim: the barrel"},
         {84021, 347244, 22, 30386, 1.0f, "8.0 Carry Sack New Anim: the sack"},
         {84869, 348742, 22, 30441, 1.0f, "8.0 Wheelbarrow New Anim: the wheelbarrow"},
+        // wxl-modern-m2's role table (card 830, second part): one retail kit per role.
+        {37129, 24021, 1, 17821, 1.0f, "Hammer Hold Aura: the hammer (173)"},
+        {97615, 366235, 1, 171, 1.0f, "Cosmetic - Vulpera Mining: the mining pick (233)"},
+        {245827, 592278, 1, 50145, 1.0f, "the lumber axe (234)"},
+        {16419, 6005, 22, 3367, 1.0f, "Drunken Singing Worgen Pirate: the foaming mug (418, 751)"},
+        {46964, 32648, 1, 21600, 1.0f, "Grabbing the Fishing Rod: the rod (379)"},
+        {84023, 347245, 22, 30856, 1.0f, "Scrubbing Floor: the brush (722)"},
+        {100915, 372458, 22, 32759, 0.5f, "Carry Drink Tray: the tray (1058)"},
+        {17867, 6921, 1, 5355, 0.5f, "Holding Loot: the sack (1071)"},
+        {195879, 524386, 1, 45109, 1.0f, "Earthen - Shovel: the shovel (1024)"},
+        // The farmhands' emote 1050 STATE_WORK_HERBALISM (SYCTHE): its own kit (Emotes.SpellVisualKitID).
+        {211857, 546729, 1, 43731, 1.0f, "1050 STATE_WORK_HERBALISM: the scythe"},
     };
 }
 
