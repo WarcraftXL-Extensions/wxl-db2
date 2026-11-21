@@ -548,6 +548,36 @@ namespace wxl_db2::spellvisual
             out.visuals.push_back(v);
         }
 
+        // Card 830: the kits of the file no visual reaches, the prop kits an extension plays by their id on a unit and
+        // holds there (an emote's: its Emotes.SpellVisualKitID); made as kits that last on a unit.
+        std::unordered_set<uint32_t> lone;
+        if (options.loneKits)
+        {
+            std::vector<uint32_t> ids;
+            for (const wdc5::Row& r : kitTable.Rows())
+                if (!kitSeen.count(r.id) && (!options.loneKitWanted || options.loneKitWanted(r.id)))
+                    ids.push_back(r.id);
+            std::sort(ids.begin(), ids.end());
+            for (uint32_t id : ids)
+            {
+                wantKit(id);
+                lone.insert(id);
+                lasting.insert(id);
+            }
+            lost.loneKits = static_cast<uint32_t>(ids.size());
+        }
+        // The scale of the attaches naming each effect name (card 830): the name takes it when only lone kits' attaches
+        // name it, all at the same scale.
+        struct NameScale
+        {
+            bool reached = false; // a visual's kit names it too
+            bool agree = true;    // every lone attach at the same scale
+            bool any = false;
+            float scale = 1.0f;
+            uint32_t scaled = 0;  // its attaches of a scale other than 1
+        };
+        std::unordered_map<uint32_t, NameScale> nameScales;
+
         // The kits the visuals name: one sound, one animation, their model attaches.
         std::unordered_set<uint32_t> builtKits;
         std::unordered_set<uint32_t> attachSeen;
@@ -681,7 +711,18 @@ namespace wxl_db2::spellvisual
                         a.m_yaw = AsFloat(attachTable.Value(*m, "Yaw"));
                         a.m_pitch = AsFloat(attachTable.Value(*m, "Pitch"));
                         a.m_roll = AsFloat(attachTable.Value(*m, "Roll"));
-                        lost.scaledAttaches += AsFloat(attachTable.Value(*m, "Scale")) != 1.0f;
+                        const float attachScale = AsFloat(attachTable.Value(*m, "Scale"));
+                        lost.scaledAttaches += attachScale != 1.0f;
+                        {
+                            NameScale& ns = nameScales[static_cast<uint32_t>(a.m_spellVisualEffectNameID)];
+                            if (!lone.count(kitId))
+                                ns.reached = true;
+                            else if (!ns.any)
+                                ns.any = true, ns.scale = attachScale;
+                            else if (ns.scale != attachScale)
+                                ns.agree = false;
+                            ns.scaled += attachScale != 1.0f;
+                        }
                         lost.positioners += positionLost;
                         lost.delayedAttaches += AsFloat(attachTable.Value(*m, "StartDelay")) != 0.0f;
                         out.attaches.push_back(a);
@@ -737,6 +778,22 @@ namespace wxl_db2::spellvisual
             n.m_scale = AsFloat(nameTable.Value(*r, "Scale"));
             n.m_minAllowedScale = AsFloat(nameTable.Value(*r, "MinAllowedScale"));
             n.m_maxAllowedScale = AsFloat(nameTable.Value(*r, "MaxAllowedScale"));
+            // Card 830: the scale of the lone kits' attaches naming it, all of one (the crate 84024 at 0.5, the barrel
+            // 84020 at 0.6): the client's scale = AttachedEffectScale x Scale, held within Min/MaxAllowedScale of the
+            // attachment's world scale (CEffect::UpdateAttachment 0x006F8C50); the three multiplied keep that window
+            // around the scaled model (DEVINÉ: retail applies the attach's scale after its window).
+            if (const auto it = nameScales.find(id); it != nameScales.end())
+            {
+                const NameScale& ns = it->second;
+                if (ns.any && !ns.reached && ns.agree && ns.scale != 1.0f && ns.scale > 0.0f)
+                {
+                    n.m_scale *= ns.scale;
+                    n.m_minAllowedScale *= ns.scale;
+                    n.m_maxAllowedScale *= ns.scale;
+                    ++lost.foldedScales;
+                    lost.scaledAttaches -= ns.scaled;
+                }
+            }
             out.names.push_back(n);
             out.paths.push_back(path);
             out.labels.push_back(label);

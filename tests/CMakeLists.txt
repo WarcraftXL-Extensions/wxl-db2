@@ -154,6 +154,13 @@ wxl_add_unit_test(wxl-db2-spell-visual-fixes SOURCES SpellVisualFixesTest.cpp
 set_tests_properties(wxl-db2-spell-visual-fixes PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
     ENVIRONMENT "WXL_DB2_MISSILE_RETAIL=$ENV{WXL_DB2_MISSILE_RETAIL}")
 
+# The emotes' prop kits on an export (card 830: RetailLoneKits, the lone attaches' scale in their name), on its
+# dbfilesclient folder (WXL_DB2_EXPORT_DIR); skipped without it.
+wxl_add_unit_test(wxl-db2-emote-prop-kits SOURCES EmotePropKitsTest.cpp
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-tables wxl-db2-decode)
+set_tests_properties(wxl-db2-emote-prop-kits PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
+    ENVIRONMENT "WXL_DB2_EXPORT_DIR=$ENV{WXL_DB2_EXPORT_DIR}")
+
 # What the extension serves, as a digest to compare two builds (WXL_DB2_DIGEST_DBC: the client's .dbc files,
 # WXL_DB2_DIGEST_DIR: an export's dbfilesclient folder; WXL_DB2_DIGEST_OUT: a file for the digest): the client tables
 # its loads replace, loaded on the stock image, and every DB2 of the folder as the services decode it.

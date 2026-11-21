@@ -49,6 +49,7 @@ namespace wxl_db2::tables
         bool g_anims = true;
         bool g_attachments = true;
         bool g_moments = true;
+        bool g_loneKits = true;
         bool g_read = false;
         bool g_have = false;
         uint32_t g_joined = 0;
@@ -112,6 +113,7 @@ namespace wxl_db2::tables
             options.anims = g_anims;
             options.attachments = g_attachments;
             options.moments = g_moments;
+            options.loneKits = g_loneKits;
             spellvisual::Build(t, &ModelName, g_built, options);
             g_have = true;
             for (const SpellVisualKitRec& k : g_built.kits)
@@ -120,18 +122,20 @@ namespace wxl_db2::tables
                 g_kitSet.insert(k.m_id);
             }
             const spellvisual::Lost& l = g_built.lost;
-            char text[900];
+            char text[1100];
             std::snprintf(text, sizeof text, "spell visuals: %zu visuals, %zu kits, %zu model attaches, %zu effect names made "
                           "from the retail tables; not carried: %u kits of a filled moment, %u events of no client moment, "
                           "%u missile sets, %u visual flags, %u sounds after a kit's first, %u animations after a kit's "
                           "first, %u animations by AnimKit or past AnimationData, %u procedures, %u camera effects, %u other "
                           "effects, %u attach scales, %u positioners, %u start delays, %u shared attaches, %u ids absent "
                           "from their table, %u names without a model; %u models no name table names (fdid\\<id>.m2); %u origin "
-                          "attaches of a state or channel kit on its Base (19)",
+                          "attaches of a state or channel kit on its Base (19); %u kits no visual reaches (RetailLoneKits: the props a unit "
+                          "holds), %u effect names given their lone attaches' scale",
                           g_built.visuals.size(), g_built.kits.size(), g_built.attaches.size(), g_built.names.size(),
                           l.extraKits, l.unknownEvents, l.missiles, l.flags, l.extraSounds, l.extraAnims, l.animKits,
                           l.procedures, l.cameras, l.otherEffects, l.scaledAttaches, l.positioners, l.delayedAttaches,
-                          l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels, l.originAttaches);
+                          l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels, l.originAttaches, l.loneKits,
+                          l.foldedScales);
             Log(false, text);
             if (!g_anims)
                 Log(false, "spell visuals: kit animations by AnimKit or past AnimationData off (RetailSpellAnimations)");
@@ -215,6 +219,8 @@ namespace wxl_db2::tables
     void SetRetailSpellAttachments(bool on) { g_attachments = on; }
 
     void SetRetailSpellMoments(bool on) { g_moments = on; }
+
+    void SetRetailLoneKits(bool on) { g_loneKits = on; }
 
     void ResetSpellVisuals()
     {
