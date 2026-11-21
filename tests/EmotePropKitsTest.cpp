@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The emotes' prop kits on an export (card 830): the kits of its spell_visual_kits no visual reaches are made
+// (RetailLoneKits) as kits that last on a unit, their attaches as retail names them, and an effect name only their
+// attaches name takes their scale (the crate 84024 at 0.5, the barrel 84020 at 0.6).
+//
+// WXL_DB2_EXPORT_DIR: an export's dbfilesclient folder (deploy_client\assets\.staging\dbfilesclient). Skipped (77)
+// without it, or when the export holds none of these kits.
+
+#include "schemas/spellvisual/SpellVisuals.hpp"
+
+#include "Check.hpp"
+
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace
+{
+    using namespace wxl_db2;
+    using namespace wxl_db2::gen;
+    using spellvisual::RetailTables;
+    using test::Check;
+    namespace fs = std::filesystem;
+
+    std::string Lower(std::string s)
+    {
+        for (char& c : s)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    }
+
+    std::vector<uint8_t> FileIn(const char* dir, const std::string& name)
+    {
+        std::error_code ec;
+        for (const auto& e : fs::directory_iterator(dir, ec))
+            if (Lower(e.path().filename().string()) == name)
+            {
+                std::ifstream in(e.path(), std::ios::binary);
+                return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+            }
+        return {};
+    }
+
+    bool ModelName(uint32_t id, char* out, uint32_t size)
+    {
+        std::snprintf(out, size, "fdid\\%u.m2", id);
+        return false;
+    }
+
+    template <class R>
+    const R* Find(const std::vector<R>& rows, int32_t id)
+    {
+        for (const R& r : rows)
+            if (r.m_id == id)
+                return &r;
+        return nullptr;
+    }
+
+    struct Prop
+    {
+        int32_t kit, attach, attachment, name;
+        float scale;
+        const char* what;
+    };
+    // Emotes.db2 12.1.7 SpellVisualKitID and the "8.0 ... New Anim" spells' state kits (spellvisualkit*.db2 12.1.7).
+    constexpr Prop kProps[] = {
+        {29521, 17577, 22, 8860, 1.0f, "483 STATE_READ, 762, 744: the scroll"},
+        {41419, 28273, 22, 8860, 1.0f, "588 STATE_READ_AND_TALK: the scroll"},
+        {20941, 9642, 22, 8860, 1.0f, "616 STATE_READ_AND_SIT: the scroll"},
+        {87335, 352400, 22, 8860, 1.0f, "715 STATE_READ_AND_SIT_CHAIR_MED: the scroll"},
+        {87008, 351968, 22, 30857, 1.0f, "887 STATE_WAHAMMERLOOP: the hammer"},
+        {87008, 352833, 21, 30858, 1.0f, "887 STATE_WAHAMMERLOOP: the nail"},
+        {84024, 348412, 22, 30385, 0.5f, "8.0 Carry Crate New Anim: the crate"},
+        {84020, 347243, 22, 30577, 0.6f, "8.0 Carry Barrel New Anim: the barrel"},
+        {84021, 347244, 22, 30386, 1.0f, "8.0 Carry Sack New Anim: the sack"},
+        {84869, 348742, 22, 30441, 1.0f, "8.0 Wheelbarrow New Anim: the wheelbarrow"},
+    };
+}
+
+int main()
+{
+    const char* dir = std::getenv("WXL_DB2_EXPORT_DIR");
+    if (!dir || !*dir || FileIn(dir, "spellvisualkit.db2").empty())
+    {
+        std::printf("skipped: set WXL_DB2_EXPORT_DIR (an export's dbfilesclient folder)\n");
+        return 77;
+    }
+    std::vector<uint8_t> files[RetailTables::Count];
+    for (int i = 0; i < RetailTables::Count; ++i)
+        files[i] = FileIn(dir, RetailTables::FileName(static_cast<RetailTables::Index>(i)));
+    RetailTables t;
+    std::string error;
+    Check(t.LoadBytes(files, &error), ("the export's visual tables decode " + error).c_str());
+    if (!t[RetailTables::Kit].Find(84024))
+    {
+        std::printf("skipped: the export holds no prop kit (card 830)\n");
+        return 77;
+    }
+    spellvisual::Built b;
+    spellvisual::Build(t, &ModelName, b);
+    std::printf("     %zu visuals, %zu kits (%u lone), %zu attaches, %zu names (%u given their lone attaches' scale)\n", b.visuals.size(),
+                b.kits.size(), b.lost.loneKits, b.attaches.size(), b.names.size(), b.lost.foldedScales);
+    for (const Prop& p : kProps)
+    {
+        const SpellVisualKitModelAttachRec* a = Find(b.attaches, p.attach);
+        const SpellVisualEffectNameRec* n = Find(b.names, p.name);
+        std::printf("     kit %d attach %d: %s; name %d scale %.3f (%.3f..%.3f)\n", p.kit, p.attach, p.what, p.name,
+                    n ? n->m_scale : -1.0f, n ? n->m_minAllowedScale : -1.0f, n ? n->m_maxAllowedScale : -1.0f);
+        Check(Find(b.kits, p.kit) && a && a->m_parentSpellVisualKitID == p.kit && a->m_attachmentID == p.attachment &&
+                  a->m_spellVisualEffectNameID == p.name,
+              (std::string(p.what) + ": its kit made, the attach on its attachment").c_str());
+        // Names a visual's kit names too keep their scale; the scroll's are all 1 anyway.
+        Check(n && n->m_scale == p.scale, (std::string(p.what) + ": its name at the attach's scale").c_str());
+    }
+    spellvisual::Options off;
+    off.loneKits = false;
+    spellvisual::Built none;
+    spellvisual::Build(t, &ModelName, none, off);
+    Check(!Find(none.kits, 84024) && !Find(none.attaches, 348412), "RetailLoneKits off: no prop kit");
+    return test::Result();
+}

@@ -46,6 +46,11 @@ namespace wxl_db2::tables
     /// area's first model as its world effect. Set before the client's tables load.
     void SetRetailSpellMoments(bool on);
 
+    /// Whether the kits of the file no visual reaches are made too (Db2Settings::RetailLoneKits; on by default, card
+    /// 830): the prop kits a unit holds (an emote's Emotes.SpellVisualKitID), played by their id. Set before the
+    /// client's tables load.
+    void SetRetailLoneKits(bool on);
+
     /// After the client's own load of `table` (`db` its WowClientDB<T>, `stringBytes` its file's string block): the
     /// retail rows joined. The retail tables are read once, on the first of the four loads.
     void JoinSpellVisualTable(SpellVisualTable table, void* db, const char* file, int32_t line, uint32_t stringBytes);

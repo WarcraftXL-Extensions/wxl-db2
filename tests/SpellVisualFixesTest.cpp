@@ -142,6 +142,39 @@ namespace
                   blizzardOff->m_channelKit == 0 && areaOff && areaOff->m_worldEffect == 0 && before.lost.extraKits > 0,
               "RetailSpellAnimations, RetailSpellAttachments, RetailSpellMoments off: the rows of before card 640");
 
+        // Card 830: the lone kits (no visual of the reference reaches them), the read emotes' props: 29521 (483
+        // STATE_READ, 762, 744), 41419 (588 STATE_READ_AND_TALK), 87335 (715): the scroll on 22 (attaches 17577,
+        // 28273, 352400). Their name 8860 (player_scroll_animated) is named by visuals' kits too: it keeps its scale.
+        // The scales folded into a name are tested on an export (EmotePropKitsTest).
+        {
+            spellvisual::Options few;
+            few.loneKitWanted = [](uint32_t id) { return id == 29521 || id == 41419 || id == 87335 || id == 84024; };
+            spellvisual::Built props;
+            spellvisual::Build(t, &ModelName, props, few);
+            const SpellVisualKitModelAttachRec* scroll = Attach(props, 17577);
+            const SpellVisualKitModelAttachRec* talk = Attach(props, 28273);
+            const SpellVisualKitModelAttachRec* chair = Attach(props, 352400);
+            std::printf("     lone kits: %u made, %u names given their attach's scale\n", props.lost.loneKits,
+                        props.lost.foldedScales);
+            Check(Kit(props, 29521) && Kit(props, 41419) && Kit(props, 87335) && props.lost.loneKits == 3,
+                  "RetailLoneKits: the three lone kits chosen made (84024, which a visual reaches, not as a lone one)");
+            Check(scroll && scroll->m_parentSpellVisualKitID == 29521 && scroll->m_attachmentID == 22 && talk &&
+                      talk->m_parentSpellVisualKitID == 41419 && chair && chair->m_parentSpellVisualKitID == 87335,
+                  "the read emotes' scroll attaches, on 22");
+            const SpellVisualEffectNameRec* scrollName = nullptr;
+            for (const SpellVisualEffectNameRec& n : props.names)
+                if (n.m_id == 8860)
+                    scrollName = &n;
+            Check(scrollName && scrollName->m_scale == 1.0f, "8860, which visuals' kits name too, keeps its scale");
+
+            spellvisual::Options none;
+            none.loneKits = false;
+            spellvisual::Built off;
+            spellvisual::Build(t, &ModelName, off, none);
+            Check(!Kit(off, 29521) && !Attach(off, 17577) && off.lost.loneKits == 0,
+                  "RetailLoneKits off: no kit beyond what the visuals reach");
+        }
+
         // Without the optional tables: no segment, no fallback, no positioner.
         for (RetailTables::Index i : { RetailTables::AnimSegment, RetailTables::AnimData, RetailTables::Positioner })
             files[i].clear();

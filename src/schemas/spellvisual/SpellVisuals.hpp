@@ -111,6 +111,8 @@ namespace wxl_db2::spellvisual
         uint32_t delayedAttaches = 0;  // model attaches with a start delay
         uint32_t sharedAttaches = 0;   // model attaches another kit already names (3.3.5: one parent)
         uint32_t originAttaches = 0;   // retail origin (-1) attaches of a state or channel kit made Base (19): carried, counted
+        uint32_t loneKits = 0;         // kits of the file no visual reaches, made (RetailLoneKits): an emote's prop kit
+        uint32_t foldedScales = 0;     // effect names given the scale of the lone kits' attaches naming them (RetailLoneKits)
         uint32_t missingRows = 0;      // ids an event, effect, attach or missile names that its table lacks
         uint32_t modellessNames = 0;   // effect names without a model (a texture alone)
         uint32_t unnamedModels = 0;    // models no name table names when the tables load (the fallback path)
@@ -188,9 +190,19 @@ namespace wxl_db2::spellvisual
         /// channel kit plays its precast kit while channelling; a persistent area kit's first model becomes its world
         /// effect (the model of the area's dynamic object). Off: the first kit of a moment, as retail names them.
         bool moments = true;
+        /// The kits of the file no visual reaches (Db2Settings::RetailLoneKits, card 830): the prop kits the client
+        /// plays by their id on a unit and holds there (wxl-modern-m2's emote props: Emotes.SpellVisualKitID, the read
+        /// 29521, the hammer and nail 87008, the crate 84024), made as kits that last on a unit (an origin attach on
+        /// Base), each effect name only lone kits' attaches name, all at one scale, taking that scale (the client's
+        /// attach has no scale field: CEffect::UpdateAttachment 0x006F8C50 scales by the name's Scale, bounded by its
+        /// Min/MaxAllowedScale, the three multiplied). Off: no kit beyond what the visuals reach (the build before).
+        bool loneKits = true;
+        /// With loneKits: the lone kits made (null: all of them; tests choose a few).
+        bool (*loneKitWanted)(uint32_t kitId) = nullptr;
     };
 
     /// The rows the visuals of `t` reach (every SpellVisual row the file holds; a kit, attach or name no visual reaches
-    /// is not made). The texts of `out.names` point into `out.paths` / `out.labels` (valid while `out` lives).
+    /// is not made, but for the lone kits, Options::loneKits). The texts of `out.names` point into `out.paths` /
+    /// `out.labels` (valid while `out` lives).
     void Build(const RetailTables& t, ModelNameFn name, Built& out, const Options& options = {});
 }

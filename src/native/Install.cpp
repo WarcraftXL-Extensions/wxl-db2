@@ -223,6 +223,7 @@ namespace wxl_db2
         tables::SetRetailSpellAnimations(s.RetailSpellAnimations);
         tables::SetRetailSpellAttachments(s.RetailSpellAttachments);
         tables::SetRetailSpellMoments(s.RetailSpellMoments);
+        tables::SetRetailLoneKits(s.RetailLoneKits);
         tables::SetSpellVisualLog(&LogLoad);
         const SoundHook visuals[] = {
             {"WowClientDB_Common<SpellVisualRec>::Load", off::WowClientDB_Common_SpellVisualRec::Load,

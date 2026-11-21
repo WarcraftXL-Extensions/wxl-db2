@@ -46,6 +46,13 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// model becomes its world effect (the model the area's dynamic object draws). Off: the first kit of each moment.
     WXL_SETTING() bool RetailSpellMoments = true;
 
+    /// With RetailSpellVisuals: the kits of the file no visual reaches made too (an export's spell_visual_kits), as kits
+    /// that last on a unit: the prop kits an emote names (Emotes.SpellVisualKitID: the scroll of 483 STATE_READ, the
+    /// hammer and nail of 887) or that stand for one (the crate 84024), which wxl-modern-m2 plays on a unit in that emote.
+    /// An effect name only their attaches name, all at one scale, takes that scale (the client's attach has none).
+    /// Off: no kit beyond what the visuals reach (no prop then).
+    WXL_SETTING() bool RetailLoneKits = true;
+
     /// With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made
     /// into the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a
     /// retail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only
