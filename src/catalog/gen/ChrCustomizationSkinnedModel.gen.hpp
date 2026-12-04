@@ -25,17 +25,17 @@ namespace wxl_db2::catalog
         "chrcustomizationskinnedmodel", "DBFilesClient\\chrcustomizationskinnedmodel.db2", 0x4C32AA8Au, kChrCustomizationSkinnedModelFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationSkinnedModelRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationSkinnedModelRow.
     inline constexpr Column kChrCustomizationSkinnedModelColumns[] = {
         // CollectionsFileDataID
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationSkinnedModelRow, collectionsFileDataId) },
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationSkinnedModelRow, geosetType) }, // GeosetType
-        { 2, 1, Kind::Value, offsetof(WXL_ChrCustomizationSkinnedModelRow, geosetId) }, // GeosetID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationSkinnedModelRow, collectionsFileDataId) },
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationSkinnedModelRow, geosetType) }, // GeosetType
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationSkinnedModelRow, geosetId) }, // GeosetID
     };
 
     inline constexpr Entry kChrCustomizationSkinnedModel{
-        10, "ChrCustomizationSkinnedModel", WXL_CHR_CUSTOMIZATION_SKINNED_MODEL_API_VERSION, &kChrCustomizationSkinnedModelDefinition,
-        sizeof(WXL_ChrCustomizationSkinnedModelRow), kChrCustomizationSkinnedModelColumns,
+        10, "ChrCustomizationSkinnedModel", WXL_DB2_CHR_CUSTOMIZATION_SKINNED_MODEL_API_VERSION, &kChrCustomizationSkinnedModelDefinition,
+        sizeof(WXL_Db2ChrCustomizationSkinnedModelRow), kChrCustomizationSkinnedModelColumns,
         {},
     };
 }

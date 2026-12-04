@@ -37,26 +37,26 @@ namespace wxl_db2::catalog
         "chrcustomizationoption", "DBFilesClient\\chrcustomizationoption.db2", 0xDCC2A86Eu, kChrCustomizationOptionFields, kChrCustomizationOptionRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationOptionRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationOptionRow.
     inline constexpr Column kChrCustomizationOptionColumns[] = {
-        { 0, 1, Kind::String, offsetof(WXL_ChrCustomizationOptionRow, name) }, // Name_lang
-        { 2, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, secondaryId) }, // SecondaryID
-        { 3, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, flags) }, // Flags
-        { 5, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, orderIndex) }, // OrderIndex
+        { 0, 1, Kind::String, offsetof(WXL_Db2ChrCustomizationOptionRow, name) }, // Name_lang
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, secondaryId) }, // SecondaryID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, flags) }, // Flags
+        { 5, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, orderIndex) }, // OrderIndex
         // ChrCustomizationCategoryID
-        { 6, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, chrCustomizationCategoryId) },
-        { 7, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, optionType) }, // OptionType
+        { 6, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, chrCustomizationCategoryId) },
+        { 7, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, optionType) }, // OptionType
         // BarberShopCostModifier
-        { 8, 1, Kind::Float, offsetof(WXL_ChrCustomizationOptionRow, barberShopCostModifier) },
-        { 9, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, chrCustomizationId) }, // ChrCustomizationID
-        { 10, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, requirement) }, // Requirement
-        { 11, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, secondaryOrderIndex) }, // SecondaryOrderIndex
-        { 12, 1, Kind::Value, offsetof(WXL_ChrCustomizationOptionRow, addedInPatch) }, // AddedInPatch
+        { 8, 1, Kind::Float, offsetof(WXL_Db2ChrCustomizationOptionRow, barberShopCostModifier) },
+        { 9, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, chrCustomizationId) }, // ChrCustomizationID
+        { 10, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, requirement) }, // Requirement
+        { 11, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, secondaryOrderIndex) }, // SecondaryOrderIndex
+        { 12, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationOptionRow, addedInPatch) }, // AddedInPatch
     };
 
     inline constexpr Entry kChrCustomizationOption{
-        6, "ChrCustomizationOption", WXL_CHR_CUSTOMIZATION_OPTION_API_VERSION, &kChrCustomizationOptionDefinition,
-        sizeof(WXL_ChrCustomizationOptionRow), kChrCustomizationOptionColumns,
-        { true, RelationSource::Field, 4, offsetof(WXL_ChrCustomizationOptionRow, chrModelId) },
+        6, "ChrCustomizationOption", WXL_DB2_CHR_CUSTOMIZATION_OPTION_API_VERSION, &kChrCustomizationOptionDefinition,
+        sizeof(WXL_Db2ChrCustomizationOptionRow), kChrCustomizationOptionColumns,
+        { true, RelationSource::Field, 4, offsetof(WXL_Db2ChrCustomizationOptionRow, chrModelId) },
     };
 }

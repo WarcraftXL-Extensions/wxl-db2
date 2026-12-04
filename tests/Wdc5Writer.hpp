@@ -5,6 +5,7 @@
 
 #include "decode/Wdc5Format.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -19,6 +20,7 @@ namespace test::wdc5w
         uint32_t id = 0;
         std::vector<uint32_t> values;           // every field's elements in file order
         std::map<size_t, std::string> texts;    // element index -> its string (a string field's element)
+        uint32_t parent = 0;                    // non-zero: the row's entry of the section's relationship block
     };
 
     struct Section
@@ -138,6 +140,23 @@ namespace test::wdc5w
                 put(body, &r.id, 4);
             for (const auto& [to, from] : s.copies)
                 put(body, &to, 4), put(body, &from, 4);
+            // The relationship block: a count and the parents' range, then {parent, row index in the section}.
+            std::vector<uint8_t> relations;
+            uint32_t related = 0, low = 0xFFFFFFFFu, high = 0;
+            for (uint32_t r = 0; r < s.rows.size(); ++r)
+                if (s.rows[r].parent)
+                {
+                    put(relations, &s.rows[r].parent, 4), put(relations, &r, 4);
+                    ++related, low = std::min(low, s.rows[r].parent), high = std::max(high, s.rows[r].parent);
+                }
+            if (related)
+            {
+                std::vector<uint8_t> block;
+                put(block, &related, 4), put(block, &low, 4), put(block, &high, 4);
+                put(block, relations.data(), relations.size());
+                sh.relationshipDataSize = static_cast<uint32_t>(block.size());
+                put(body, block.data(), block.size());
+            }
             heads.push_back(sh);
         }
 

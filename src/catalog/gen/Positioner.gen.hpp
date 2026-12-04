@@ -24,14 +24,14 @@ namespace wxl_db2::catalog
         "positioner", "positioner.db2", 0, kPositionerFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_PositionerRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2PositionerRow.
     inline constexpr Column kPositionerColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_PositionerRow, firstStateId) }, // FirstStateID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2PositionerRow, firstStateId) }, // FirstStateID
     };
 
     inline constexpr Entry kPositioner{
-        45, "Positioner", WXL_POSITIONER_API_VERSION, &kPositionerDefinition,
-        sizeof(WXL_PositionerRow), kPositionerColumns,
+        45, "Positioner", WXL_DB2_POSITIONER_API_VERSION, &kPositionerDefinition,
+        sizeof(WXL_Db2PositionerRow), kPositionerColumns,
         {},
     };
 }

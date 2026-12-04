@@ -7,14 +7,11 @@
 
 #include <wxl/Log.hpp>
 
-#include <utility>
-
 namespace wxl_db2::catalog
 {
-    std::unique_ptr<Prefetched> Prefetched::Start(const Definition& definition, std::shared_ptr<const void> owner)
+    std::unique_ptr<Prefetched> Prefetched::Start(const Definition& definition)
     {
         std::unique_ptr<Prefetched> pending(new Prefetched);
-        pending->m_owner = std::move(owner);
         pending->m_definition = definition;
         if (!ReadTableBytes(definition.filename, pending->m_bytes, pending->m_path, pending->m_localized, pending->m_why))
             return nullptr;

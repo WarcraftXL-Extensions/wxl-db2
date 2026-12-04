@@ -23,16 +23,16 @@ namespace wxl_db2::catalog
         "particlecolor", "particlecolor.db2", 0, kParticleColorFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ParticleColorRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ParticleColorRow.
     inline constexpr Column kParticleColorColumns[] = {
-        { 0, 3, Kind::Value, offsetof(WXL_ParticleColorRow, start) }, // Start
-        { 1, 3, Kind::Value, offsetof(WXL_ParticleColorRow, mid) }, // MID
-        { 2, 3, Kind::Value, offsetof(WXL_ParticleColorRow, end) }, // End
+        { 0, 3, Kind::Value, offsetof(WXL_Db2ParticleColorRow, start) }, // Start
+        { 1, 3, Kind::Value, offsetof(WXL_Db2ParticleColorRow, mid) }, // MID
+        { 2, 3, Kind::Value, offsetof(WXL_Db2ParticleColorRow, end) }, // End
     };
 
     inline constexpr Entry kParticleColor{
-        26, "ParticleColor", WXL_PARTICLE_COLOR_API_VERSION, &kParticleColorDefinition,
-        sizeof(WXL_ParticleColorRow), kParticleColorColumns,
+        26, "ParticleColor", WXL_DB2_PARTICLE_COLOR_API_VERSION, &kParticleColorDefinition,
+        sizeof(WXL_Db2ParticleColorRow), kParticleColorColumns,
         {},
     };
 }

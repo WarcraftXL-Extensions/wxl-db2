@@ -3,8 +3,8 @@
 // ChrCustomizationElement: DBFilesClient\chrcustomizationelement.db2, layout 6483C37E, table id 8.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_CHR_CUSTOMIZATION_ELEMENT_API_H
-#define WXL_CHR_CUSTOMIZATION_ELEMENT_API_H
+#ifndef WXL_DB2_CHR_CUSTOMIZATION_ELEMENT_API_H
+#define WXL_DB2_CHR_CUSTOMIZATION_ELEMENT_API_H
 
 #include <stdint.h>
 
@@ -12,15 +12,15 @@
 extern "C" {
 #endif
 
-#define WXL_CHR_CUSTOMIZATION_ELEMENT_API_VERSION 1
+#define WXL_DB2_CHR_CUSTOMIZATION_ELEMENT_API_VERSION 1
 #define WXL_DB2_TABLE_CHR_CUSTOMIZATION_ELEMENT 8 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_ChrCustomizationElementRow
+typedef struct WXL_Db2ChrCustomizationElementRow
 {
-    uint32_t structSize;                      ///< set by the caller: sizeof(WXL_ChrCustomizationElementRow)
+    uint32_t structSize;                      ///< set by the caller: sizeof(WXL_Db2ChrCustomizationElementRow)
     uint32_t id;                              ///< ID, the row id
     uint32_t chrCustomizationChoiceId;        ///< ChrCustomizationChoiceID
     uint32_t relatedChrCustomizationChoiceId; ///< RelatedChrCustomizationChoiceID
@@ -30,9 +30,9 @@ typedef struct WXL_ChrCustomizationElementRow
     uint32_t chrCustomizationBoneSetId;       ///< ChrCustomizationBoneSetID
     uint32_t chrCustomizationCondModelId;     ///< ChrCustomizationCondModelID
     uint32_t chrCustItemGeoModifyId;          ///< ChrCustItemGeoModifyID
-} WXL_ChrCustomizationElementRow;
+} WXL_Db2ChrCustomizationElementRow;
 
-typedef struct WXL_ChrCustomizationElementApi
+typedef struct WXL_Db2ChrCustomizationElementApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -43,12 +43,12 @@ typedef struct WXL_ChrCustomizationElementApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_ChrCustomizationElementRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2ChrCustomizationElementRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_ChrCustomizationElementRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2ChrCustomizationElementRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_ChrCustomizationElementApi;
+} WXL_Db2ChrCustomizationElementApi;
 
 #ifdef __cplusplus
 }
@@ -61,14 +61,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_ChrCustomizationElementApi>
+struct wxl_db2::TableTraits<WXL_Db2ChrCustomizationElementApi>
 {
-    using Table                           = WXL_ChrCustomizationElementApi;
-    using Row                             = WXL_ChrCustomizationElementRow;
+    using Table                           = WXL_Db2ChrCustomizationElementApi;
+    using Row                             = WXL_Db2ChrCustomizationElementRow;
     static constexpr const char* kName    = "ChrCustomizationElement";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_CHR_CUSTOMIZATION_ELEMENT;
-    static constexpr uint32_t    kVersion = WXL_CHR_CUSTOMIZATION_ELEMENT_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_CHR_CUSTOMIZATION_ELEMENT_API_VERSION;
 };
 #endif
 
-#endif // WXL_CHR_CUSTOMIZATION_ELEMENT_API_H
+#endif // WXL_DB2_CHR_CUSTOMIZATION_ELEMENT_API_H

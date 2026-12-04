@@ -3,8 +3,8 @@
 // CreatureDisplayInfoGeosetData: DBFilesClient\creaturedisplayinfogeosetdata.db2, layout 5E539080, table id 17.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_H
-#define WXL_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_H
+#ifndef WXL_DB2_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_H
+#define WXL_DB2_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_H
 
 #include <stdint.h>
 
@@ -12,22 +12,22 @@
 extern "C" {
 #endif
 
-#define WXL_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_VERSION 1
+#define WXL_DB2_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_VERSION 1
 #define WXL_DB2_TABLE_CREATURE_DISPLAY_INFO_GEOSET_DATA 17 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_CreatureDisplayInfoGeosetDataRow
+typedef struct WXL_Db2CreatureDisplayInfoGeosetDataRow
 {
-    uint32_t structSize;            ///< set by the caller: sizeof(WXL_CreatureDisplayInfoGeosetDataRow)
+    uint32_t structSize;            ///< set by the caller: sizeof(WXL_Db2CreatureDisplayInfoGeosetDataRow)
     uint32_t id;                    ///< ID, the row id
     uint32_t creatureDisplayInfoId; ///< CreatureDisplayInfoID (the file's relationship block): the parent CreatureDisplayInfo
     uint32_t geosetIndex;           ///< GeosetIndex
     uint32_t geosetValue;           ///< GeosetValue
-} WXL_CreatureDisplayInfoGeosetDataRow;
+} WXL_Db2CreatureDisplayInfoGeosetDataRow;
 
-typedef struct WXL_CreatureDisplayInfoGeosetDataApi
+typedef struct WXL_Db2CreatureDisplayInfoGeosetDataApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -38,16 +38,16 @@ typedef struct WXL_CreatureDisplayInfoGeosetDataApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_CreatureDisplayInfoGeosetDataRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2CreatureDisplayInfoGeosetDataRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_CreatureDisplayInfoGeosetDataRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2CreatureDisplayInfoGeosetDataRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
     /// The rows of the parent `parentId` (their CreatureDisplayInfoID).
     uint32_t(__cdecl* ChildCount)(uint32_t parentId);
     /// 1 and `out` filled with row `index` of the parent `parentId` (file order), else 0.
-    int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_CreatureDisplayInfoGeosetDataRow* out);
-} WXL_CreatureDisplayInfoGeosetDataApi;
+    int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_Db2CreatureDisplayInfoGeosetDataRow* out);
+} WXL_Db2CreatureDisplayInfoGeosetDataApi;
 
 #ifdef __cplusplus
 }
@@ -60,14 +60,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_CreatureDisplayInfoGeosetDataApi>
+struct wxl_db2::TableTraits<WXL_Db2CreatureDisplayInfoGeosetDataApi>
 {
-    using Table                           = WXL_CreatureDisplayInfoGeosetDataApi;
-    using Row                             = WXL_CreatureDisplayInfoGeosetDataRow;
+    using Table                           = WXL_Db2CreatureDisplayInfoGeosetDataApi;
+    using Row                             = WXL_Db2CreatureDisplayInfoGeosetDataRow;
     static constexpr const char* kName    = "CreatureDisplayInfoGeosetData";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_CREATURE_DISPLAY_INFO_GEOSET_DATA;
-    static constexpr uint32_t    kVersion = WXL_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_VERSION;
 };
 #endif
 
-#endif // WXL_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_H
+#endif // WXL_DB2_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_H

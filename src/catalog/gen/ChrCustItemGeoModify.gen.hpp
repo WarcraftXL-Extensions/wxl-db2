@@ -24,16 +24,16 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustItemGeoModifyRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustItemGeoModifyRow.
     inline constexpr Column kChrCustItemGeoModifyColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustItemGeoModifyRow, geosetType) }, // GeosetType
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustItemGeoModifyRow, original) }, // Original
-        { 2, 1, Kind::Value, offsetof(WXL_ChrCustItemGeoModifyRow, override) }, // Override
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustItemGeoModifyRow, geosetType) }, // GeosetType
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustItemGeoModifyRow, original) }, // Original
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrCustItemGeoModifyRow, override) }, // Override
     };
 
     inline constexpr Entry kChrCustItemGeoModify{
-        23, "ChrCustItemGeoModify", WXL_CHR_CUST_ITEM_GEO_MODIFY_API_VERSION, &kChrCustItemGeoModifyDefinition,
-        sizeof(WXL_ChrCustItemGeoModifyRow), kChrCustItemGeoModifyColumns,
+        23, "ChrCustItemGeoModify", WXL_DB2_CHR_CUST_ITEM_GEO_MODIFY_API_VERSION, &kChrCustItemGeoModifyDefinition,
+        sizeof(WXL_Db2ChrCustItemGeoModifyRow), kChrCustItemGeoModifyColumns,
         {},
     };
 }

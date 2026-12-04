@@ -28,15 +28,15 @@ namespace wxl_db2::catalog
         "positionerstate", "positionerstate.db2", 0, kPositionerStateFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_PositionerStateRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2PositionerStateRow.
     inline constexpr Column kPositionerStateColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_PositionerStateRow, transformMatrixId) }, // TransformMatrixID
-        { 2, 1, Kind::Value, offsetof(WXL_PositionerStateRow, posEntryId) }, // PosEntryID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, transformMatrixId) }, // TransformMatrixID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, posEntryId) }, // PosEntryID
     };
 
     inline constexpr Entry kPositionerState{
-        46, "PositionerState", WXL_POSITIONER_STATE_API_VERSION, &kPositionerStateDefinition,
-        sizeof(WXL_PositionerStateRow), kPositionerStateColumns,
+        46, "PositionerState", WXL_DB2_POSITIONER_STATE_API_VERSION, &kPositionerStateDefinition,
+        sizeof(WXL_Db2PositionerStateRow), kPositionerStateColumns,
         {},
     };
 }

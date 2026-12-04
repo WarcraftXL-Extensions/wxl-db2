@@ -23,15 +23,15 @@ namespace wxl_db2::catalog
         "charbaseinfo", "DBFilesClient\\charbaseinfo.db2", 0xFEC46FB7u, kCharBaseInfoFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CharBaseInfoRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CharBaseInfoRow.
     inline constexpr Column kCharBaseInfoColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_CharBaseInfoRow, raceId) }, // RaceID
-        { 1, 1, Kind::Value, offsetof(WXL_CharBaseInfoRow, classId) }, // ClassID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2CharBaseInfoRow, raceId) }, // RaceID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2CharBaseInfoRow, classId) }, // ClassID
     };
 
     inline constexpr Entry kCharBaseInfo{
-        25, "CharBaseInfo", WXL_CHAR_BASE_INFO_API_VERSION, &kCharBaseInfoDefinition,
-        sizeof(WXL_CharBaseInfoRow), kCharBaseInfoColumns,
+        25, "CharBaseInfo", WXL_DB2_CHAR_BASE_INFO_API_VERSION, &kCharBaseInfoDefinition,
+        sizeof(WXL_Db2CharBaseInfoRow), kCharBaseInfoColumns,
         {},
     };
 }

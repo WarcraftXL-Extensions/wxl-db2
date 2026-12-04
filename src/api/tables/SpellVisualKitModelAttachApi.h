@@ -3,8 +3,8 @@
 // SpellVisualKitModelAttach: spellvisualkitmodelattach.db2, layout 02CF8554 (any layout read), table id 39.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_SPELL_VISUAL_KIT_MODEL_ATTACH_API_H
-#define WXL_SPELL_VISUAL_KIT_MODEL_ATTACH_API_H
+#ifndef WXL_DB2_SPELL_VISUAL_KIT_MODEL_ATTACH_API_H
+#define WXL_DB2_SPELL_VISUAL_KIT_MODEL_ATTACH_API_H
 
 #include <stdint.h>
 
@@ -12,15 +12,15 @@
 extern "C" {
 #endif
 
-#define WXL_SPELL_VISUAL_KIT_MODEL_ATTACH_API_VERSION 1
+#define WXL_DB2_SPELL_VISUAL_KIT_MODEL_ATTACH_API_VERSION 1
 #define WXL_DB2_TABLE_SPELL_VISUAL_KIT_MODEL_ATTACH 39 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_SpellVisualKitModelAttachRow
+typedef struct WXL_Db2SpellVisualKitModelAttachRow
 {
-    uint32_t structSize;              ///< set by the caller: sizeof(WXL_SpellVisualKitModelAttachRow)
+    uint32_t structSize;              ///< set by the caller: sizeof(WXL_Db2SpellVisualKitModelAttachRow)
     uint32_t id;                      ///< ID, the row id
     float    offset[3];               ///< Offset
     uint32_t spellVisualEffectNameId; ///< SpellVisualEffectNameID
@@ -31,9 +31,9 @@ typedef struct WXL_SpellVisualKitModelAttachRow
     float    roll;                    ///< Roll
     float    scale;                   ///< Scale
     float    startDelay;              ///< StartDelay
-} WXL_SpellVisualKitModelAttachRow;
+} WXL_Db2SpellVisualKitModelAttachRow;
 
-typedef struct WXL_SpellVisualKitModelAttachApi
+typedef struct WXL_Db2SpellVisualKitModelAttachApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -44,12 +44,12 @@ typedef struct WXL_SpellVisualKitModelAttachApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_SpellVisualKitModelAttachRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2SpellVisualKitModelAttachRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_SpellVisualKitModelAttachRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2SpellVisualKitModelAttachRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_SpellVisualKitModelAttachApi;
+} WXL_Db2SpellVisualKitModelAttachApi;
 
 #ifdef __cplusplus
 }
@@ -62,14 +62,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_SpellVisualKitModelAttachApi>
+struct wxl_db2::TableTraits<WXL_Db2SpellVisualKitModelAttachApi>
 {
-    using Table                           = WXL_SpellVisualKitModelAttachApi;
-    using Row                             = WXL_SpellVisualKitModelAttachRow;
+    using Table                           = WXL_Db2SpellVisualKitModelAttachApi;
+    using Row                             = WXL_Db2SpellVisualKitModelAttachRow;
     static constexpr const char* kName    = "SpellVisualKitModelAttach";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_SPELL_VISUAL_KIT_MODEL_ATTACH;
-    static constexpr uint32_t    kVersion = WXL_SPELL_VISUAL_KIT_MODEL_ATTACH_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_SPELL_VISUAL_KIT_MODEL_ATTACH_API_VERSION;
 };
 #endif
 
-#endif // WXL_SPELL_VISUAL_KIT_MODEL_ATTACH_API_H
+#endif // WXL_DB2_SPELL_VISUAL_KIT_MODEL_ATTACH_API_H

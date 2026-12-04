@@ -109,7 +109,7 @@ do
     local gen, api = byPath["src/catalog/gen/WidgetPart.gen.hpp"] or "", byPath["src/api/tables/WidgetPartApi.h"] or ""
     local widget = byPath["src/catalog/gen/Widget.gen.hpp"] or ""
     check("sparse strings declared", widget:find('{ "InternalName", 1, true }', 1, true) ~= nil)
-    check("float array kept", widget:find("{ 2, 3, Kind::Float, offsetof(WXL_WidgetRow, scale) }", 1, true) ~= nil)
+    check("float array kept", widget:find("{ 2, 3, Kind::Float, offsetof(WXL_Db2WidgetRow, scale) }", 1, true) ~= nil)
     check("layout hash kept", widget:find("0x0000AA01u", 1, true) ~= nil)
     check("any layout reads 0", gen:find('"widgetpart", "widgetpart.db2", 0, kWidgetPartFields', 1, true) ~= nil)
     check("inline id is physical", gen:find('{ "ID" }, // 0', 1, true) ~= nil)
@@ -134,11 +134,20 @@ do
         "no child calls without a parent",
         not (byPath["src/api/tables/WidgetApi.h"] or ""):find("ChildCount", 1, true)
     )
-    check("version from the map", api:find("#define WXL_WIDGET_PART_API_VERSION 2\n", 1, true) ~= nil)
+    check(
+        "table list macro",
+        (byPath["src/catalog/gen/Catalog.gen.hpp"] or ""):find(
+            "#define WXL_DB2_CATALOG_TABLES(X) \\\n    X(Widget, WXL_Db2WidgetApi, WXL_Db2WidgetRow) \\\n"
+                .. "    X(WidgetPart, WXL_Db2WidgetPartApi, WXL_Db2WidgetPartRow)\n\n",
+            1,
+            true
+        ) ~= nil
+    )
+    check("version from the map", api:find("#define WXL_DB2_WIDGET_PART_API_VERSION 2\n", 1, true) ~= nil)
     check("id from the list", api:find("#define WXL_DB2_TABLE_WIDGET_PART 7 ", 1, true) ~= nil)
     check(
         "version 1 by default",
-        (byPath["src/api/tables/WidgetApi.h"] or ""):find("#define WXL_WIDGET_API_VERSION 1\n", 1, true) ~= nil
+        (byPath["src/api/tables/WidgetApi.h"] or ""):find("#define WXL_DB2_WIDGET_API_VERSION 1\n", 1, true) ~= nil
     )
 end
 
@@ -159,7 +168,7 @@ do
     local text = files[1] and files[1].text or ""
     check(
         "no kept field",
-        not text:find("kWidgetColumns", 1, true) and text:find("sizeof(WXL_WidgetRow), {},", 1, true) ~= nil,
+        not text:find("kWidgetColumns", 1, true) and text:find("sizeof(WXL_Db2WidgetRow), {},", 1, true) ~= nil,
         text
     )
 end

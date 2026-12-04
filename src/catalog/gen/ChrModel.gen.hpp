@@ -41,15 +41,16 @@ namespace wxl_db2::catalog
         "chrmodel", "DBFilesClient\\chrmodel.db2", 0x03FAB755u, kChrModelFields, kChrModelRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrModelRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrModelRow.
     inline constexpr Column kChrModelColumns[] = {
-        { 5, 1, Kind::Value, offsetof(WXL_ChrModelRow, charComponentTextureLayoutId) }, // CharComponentTextureLayoutID
-        { 7, 1, Kind::Value, offsetof(WXL_ChrModelRow, skeletonFileDataId) }, // SkeletonFileDataID
+        // CharComponentTextureLayoutID
+        { 5, 1, Kind::Value, offsetof(WXL_Db2ChrModelRow, charComponentTextureLayoutId) },
+        { 7, 1, Kind::Value, offsetof(WXL_Db2ChrModelRow, skeletonFileDataId) }, // SkeletonFileDataID
     };
 
     inline constexpr Entry kChrModel{
-        5, "ChrModel", WXL_CHR_MODEL_API_VERSION, &kChrModelDefinition,
-        sizeof(WXL_ChrModelRow), kChrModelColumns,
-        { true, RelationSource::Field, 4, offsetof(WXL_ChrModelRow, displayId) },
+        5, "ChrModel", WXL_DB2_CHR_MODEL_API_VERSION, &kChrModelDefinition,
+        sizeof(WXL_Db2ChrModelRow), kChrModelColumns,
+        { true, RelationSource::Field, 4, offsetof(WXL_Db2ChrModelRow, displayId) },
     };
 }

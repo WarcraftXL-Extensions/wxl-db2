@@ -44,22 +44,23 @@ namespace wxl_db2::catalog
         "spellvisualmissile", "spellvisualmissile.db2", 0, kSpellVisualMissileFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualMissileRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualMissileRow.
     inline constexpr Column kSpellVisualMissileColumns[] = {
-        { 3, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, spellVisualEffectNameId) }, // SpellVisualEffectNameID
-        { 4, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, soundEntriesId) }, // SoundEntriesID
-        { 7, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, castPositionerId) }, // CastPositionerID
-        { 8, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, impactPositionerId) }, // ImpactPositionerID
-        { 9, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, followGroundHeight) }, // FollowGroundHeight
-        { 10, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, followGroundDropSpeed) }, // FollowGroundDropSpeed
-        { 11, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, followGroundApproach) }, // FollowGroundApproach
-        { 12, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, flags) }, // Flags
-        { 13, 1, Kind::Value, offsetof(WXL_SpellVisualMissileRow, spellMissileMotionId) }, // SpellMissileMotionID
+        // SpellVisualEffectNameID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, spellVisualEffectNameId) },
+        { 4, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, soundEntriesId) }, // SoundEntriesID
+        { 7, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, castPositionerId) }, // CastPositionerID
+        { 8, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, impactPositionerId) }, // ImpactPositionerID
+        { 9, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, followGroundHeight) }, // FollowGroundHeight
+        { 10, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, followGroundDropSpeed) }, // FollowGroundDropSpeed
+        { 11, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, followGroundApproach) }, // FollowGroundApproach
+        { 12, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, flags) }, // Flags
+        { 13, 1, Kind::Value, offsetof(WXL_Db2SpellVisualMissileRow, spellMissileMotionId) }, // SpellMissileMotionID
     };
 
     inline constexpr Entry kSpellVisualMissile{
-        42, "SpellVisualMissile", WXL_SPELL_VISUAL_MISSILE_API_VERSION, &kSpellVisualMissileDefinition,
-        sizeof(WXL_SpellVisualMissileRow), kSpellVisualMissileColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_SpellVisualMissileRow, spellVisualMissileSetId) },
+        42, "SpellVisualMissile", WXL_DB2_SPELL_VISUAL_MISSILE_API_VERSION, &kSpellVisualMissileDefinition,
+        sizeof(WXL_Db2SpellVisualMissileRow), kSpellVisualMissileColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2SpellVisualMissileRow, spellVisualMissileSetId) },
     };
 }

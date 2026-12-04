@@ -24,16 +24,16 @@ namespace wxl_db2::catalog
         "spellvisualanim", "spellvisualanim.db2", 0, kSpellVisualAnimFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualAnimRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualAnimRow.
     inline constexpr Column kSpellVisualAnimColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_SpellVisualAnimRow, initialAnimId) }, // InitialAnimID
-        { 1, 1, Kind::Value, offsetof(WXL_SpellVisualAnimRow, loopAnimId) }, // LoopAnimID
-        { 2, 1, Kind::Value, offsetof(WXL_SpellVisualAnimRow, animKitId) }, // AnimKitID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2SpellVisualAnimRow, initialAnimId) }, // InitialAnimID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2SpellVisualAnimRow, loopAnimId) }, // LoopAnimID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2SpellVisualAnimRow, animKitId) }, // AnimKitID
     };
 
     inline constexpr Entry kSpellVisualAnim{
-        41, "SpellVisualAnim", WXL_SPELL_VISUAL_ANIM_API_VERSION, &kSpellVisualAnimDefinition,
-        sizeof(WXL_SpellVisualAnimRow), kSpellVisualAnimColumns,
+        41, "SpellVisualAnim", WXL_DB2_SPELL_VISUAL_ANIM_API_VERSION, &kSpellVisualAnimDefinition,
+        sizeof(WXL_Db2SpellVisualAnimRow), kSpellVisualAnimColumns,
         {},
     };
 }

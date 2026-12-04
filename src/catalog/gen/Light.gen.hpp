@@ -25,18 +25,18 @@ namespace wxl_db2::catalog
         "light", "light.db2", 0, kLightFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_LightRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2LightRow.
     inline constexpr Column kLightColumns[] = {
-        { 0, 3, Kind::Float, offsetof(WXL_LightRow, gameCoords) }, // GameCoords
-        { 1, 1, Kind::Float, offsetof(WXL_LightRow, gameFalloffStart) }, // GameFalloffStart
-        { 2, 1, Kind::Float, offsetof(WXL_LightRow, gameFalloffEnd) }, // GameFalloffEnd
-        { 3, 1, Kind::Value, offsetof(WXL_LightRow, continentId) }, // ContinentID
-        { 4, 8, Kind::Value, offsetof(WXL_LightRow, lightParamsId) }, // LightParamsID
+        { 0, 3, Kind::Float, offsetof(WXL_Db2LightRow, gameCoords) }, // GameCoords
+        { 1, 1, Kind::Float, offsetof(WXL_Db2LightRow, gameFalloffStart) }, // GameFalloffStart
+        { 2, 1, Kind::Float, offsetof(WXL_Db2LightRow, gameFalloffEnd) }, // GameFalloffEnd
+        { 3, 1, Kind::Value, offsetof(WXL_Db2LightRow, continentId) }, // ContinentID
+        { 4, 8, Kind::Value, offsetof(WXL_Db2LightRow, lightParamsId) }, // LightParamsID
     };
 
     inline constexpr Entry kLight{
-        28, "Light", WXL_LIGHT_API_VERSION, &kLightDefinition,
-        sizeof(WXL_LightRow), kLightColumns,
+        28, "Light", WXL_DB2_LIGHT_API_VERSION, &kLightDefinition,
+        sizeof(WXL_Db2LightRow), kLightColumns,
         {},
     };
 }

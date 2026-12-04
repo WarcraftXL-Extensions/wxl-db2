@@ -71,41 +71,44 @@ namespace wxl_db2::catalog
         "chrraces", "DBFilesClient\\chrraces.db2", 0x4F44C796u, kChrRacesFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrRacesRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrRacesRow.
     inline constexpr Column kChrRacesColumns[] = {
-        { 0, 1, Kind::String, offsetof(WXL_ChrRacesRow, clientPrefix) }, // ClientPrefix
-        { 1, 1, Kind::String, offsetof(WXL_ChrRacesRow, clientFileString) }, // ClientFileString
-        { 2, 1, Kind::String, offsetof(WXL_ChrRacesRow, name) }, // Name_lang
-        { 3, 1, Kind::String, offsetof(WXL_ChrRacesRow, nameFemale) }, // Name_female_lang
-        { 15, 1, Kind::Value, offsetof(WXL_ChrRacesRow, flags) }, // Flags
-        { 16, 1, Kind::Value, offsetof(WXL_ChrRacesRow, factionId) }, // FactionID
-        { 17, 1, Kind::Value, offsetof(WXL_ChrRacesRow, cinematicSequenceId) }, // CinematicSequenceID
-        { 18, 1, Kind::Value, offsetof(WXL_ChrRacesRow, resSicknessSpellId) }, // ResSicknessSpellID
-        { 19, 1, Kind::Value, offsetof(WXL_ChrRacesRow, splashSoundId) }, // SplashSoundID
-        { 20, 1, Kind::Value, offsetof(WXL_ChrRacesRow, createScreenFileDataId) }, // CreateScreenFileDataID
-        { 21, 1, Kind::Value, offsetof(WXL_ChrRacesRow, selectScreenFileDataId) }, // SelectScreenFileDataID
-        { 22, 1, Kind::Value, offsetof(WXL_ChrRacesRow, lowResScreenFileDataId) }, // LowResScreenFileDataID
-        { 23, 3, Kind::Value, offsetof(WXL_ChrRacesRow, alteredFormStartVisualKitId) }, // AlteredFormStartVisualKitID
-        { 24, 3, Kind::Value, offsetof(WXL_ChrRacesRow, alteredFormFinishVisualKitId) }, // AlteredFormFinishVisualKitID
-        { 26, 1, Kind::Value, offsetof(WXL_ChrRacesRow, startingLevel) }, // StartingLevel
-        { 27, 1, Kind::Value, offsetof(WXL_ChrRacesRow, uiDisplayOrder) }, // UiDisplayOrder
-        { 28, 1, Kind::Value, offsetof(WXL_ChrRacesRow, playableRaceBit) }, // PlayableRaceBit
-        { 29, 1, Kind::Value, offsetof(WXL_ChrRacesRow, transmogrifyDisabledSlotMask) }, // TransmogrifyDisabledSlotMask
+        { 0, 1, Kind::String, offsetof(WXL_Db2ChrRacesRow, clientPrefix) }, // ClientPrefix
+        { 1, 1, Kind::String, offsetof(WXL_Db2ChrRacesRow, clientFileString) }, // ClientFileString
+        { 2, 1, Kind::String, offsetof(WXL_Db2ChrRacesRow, name) }, // Name_lang
+        { 3, 1, Kind::String, offsetof(WXL_Db2ChrRacesRow, nameFemale) }, // Name_female_lang
+        { 15, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, flags) }, // Flags
+        { 16, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, factionId) }, // FactionID
+        { 17, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, cinematicSequenceId) }, // CinematicSequenceID
+        { 18, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, resSicknessSpellId) }, // ResSicknessSpellID
+        { 19, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, splashSoundId) }, // SplashSoundID
+        { 20, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, createScreenFileDataId) }, // CreateScreenFileDataID
+        { 21, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, selectScreenFileDataId) }, // SelectScreenFileDataID
+        { 22, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, lowResScreenFileDataId) }, // LowResScreenFileDataID
+        // AlteredFormStartVisualKitID
+        { 23, 3, Kind::Value, offsetof(WXL_Db2ChrRacesRow, alteredFormStartVisualKitId) },
+        // AlteredFormFinishVisualKitID
+        { 24, 3, Kind::Value, offsetof(WXL_Db2ChrRacesRow, alteredFormFinishVisualKitId) },
+        { 26, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, startingLevel) }, // StartingLevel
+        { 27, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, uiDisplayOrder) }, // UiDisplayOrder
+        { 28, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, playableRaceBit) }, // PlayableRaceBit
+        // TransmogrifyDisabledSlotMask
+        { 29, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, transmogrifyDisabledSlotMask) },
         // AlteredFormCustomizeOffsetFallback
-        { 30, 3, Kind::Float, offsetof(WXL_ChrRacesRow, alteredFormCustomizeOffsetFallback) },
+        { 30, 3, Kind::Float, offsetof(WXL_Db2ChrRacesRow, alteredFormCustomizeOffsetFallback) },
         // AlteredFormCustomizeRotationFallback
-        { 31, 1, Kind::Float, offsetof(WXL_ChrRacesRow, alteredFormCustomizeRotationFallback) },
-        { 34, 1, Kind::Value, offsetof(WXL_ChrRacesRow, baseLanguage) }, // BaseLanguage
-        { 35, 1, Kind::Value, offsetof(WXL_ChrRacesRow, creatureType) }, // CreatureType
-        { 36, 1, Kind::Value, offsetof(WXL_ChrRacesRow, alliance) }, // Alliance
-        { 38, 1, Kind::Value, offsetof(WXL_ChrRacesRow, unalteredVisualRaceId) }, // UnalteredVisualRaceID
-        { 39, 1, Kind::Value, offsetof(WXL_ChrRacesRow, defaultClassId) }, // DefaultClassID
-        { 40, 1, Kind::Value, offsetof(WXL_ChrRacesRow, neutralRaceId) }, // NeutralRaceID
+        { 31, 1, Kind::Float, offsetof(WXL_Db2ChrRacesRow, alteredFormCustomizeRotationFallback) },
+        { 34, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, baseLanguage) }, // BaseLanguage
+        { 35, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, creatureType) }, // CreatureType
+        { 36, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, alliance) }, // Alliance
+        { 38, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, unalteredVisualRaceId) }, // UnalteredVisualRaceID
+        { 39, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, defaultClassId) }, // DefaultClassID
+        { 40, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, neutralRaceId) }, // NeutralRaceID
     };
 
     inline constexpr Entry kChrRaces{
-        1, "ChrRaces", WXL_CHR_RACES_API_VERSION, &kChrRacesDefinition,
-        sizeof(WXL_ChrRacesRow), kChrRacesColumns,
+        1, "ChrRaces", WXL_DB2_CHR_RACES_API_VERSION, &kChrRacesDefinition,
+        sizeof(WXL_Db2ChrRacesRow), kChrRacesColumns,
         {},
     };
 }

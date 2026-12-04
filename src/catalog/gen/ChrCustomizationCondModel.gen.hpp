@@ -23,14 +23,15 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationCondModelRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationCondModelRow.
     inline constexpr Column kChrCustomizationCondModelColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationCondModelRow, creatureModelDataId) }, // CreatureModelDataID
+        // CreatureModelDataID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationCondModelRow, creatureModelDataId) },
     };
 
     inline constexpr Entry kChrCustomizationCondModel{
-        24, "ChrCustomizationCondModel", WXL_CHR_CUSTOMIZATION_COND_MODEL_API_VERSION, &kChrCustomizationCondModelDefinition,
-        sizeof(WXL_ChrCustomizationCondModelRow), kChrCustomizationCondModelColumns,
+        24, "ChrCustomizationCondModel", WXL_DB2_CHR_CUSTOMIZATION_COND_MODEL_API_VERSION, &kChrCustomizationCondModelDefinition,
+        sizeof(WXL_Db2ChrCustomizationCondModelRow), kChrCustomizationCondModelColumns,
         {},
     };
 }

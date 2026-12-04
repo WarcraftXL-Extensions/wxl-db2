@@ -36,19 +36,19 @@ namespace wxl_db2::catalog
         "spellvisualeffectname", "spellvisualeffectname.db2", 0, kSpellVisualEffectNameFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualEffectNameRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualEffectNameRow.
     inline constexpr Column kSpellVisualEffectNameColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_SpellVisualEffectNameRow, modelFileDataId) }, // ModelFileDataID
-        { 2, 1, Kind::Float, offsetof(WXL_SpellVisualEffectNameRow, scale) }, // Scale
-        { 3, 1, Kind::Float, offsetof(WXL_SpellVisualEffectNameRow, minAllowedScale) }, // MinAllowedScale
-        { 4, 1, Kind::Float, offsetof(WXL_SpellVisualEffectNameRow, maxAllowedScale) }, // MaxAllowedScale
-        { 8, 1, Kind::Float, offsetof(WXL_SpellVisualEffectNameRow, effectRadius) }, // EffectRadius
-        { 9, 1, Kind::Value, offsetof(WXL_SpellVisualEffectNameRow, type) }, // Type
+        { 0, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEffectNameRow, modelFileDataId) }, // ModelFileDataID
+        { 2, 1, Kind::Float, offsetof(WXL_Db2SpellVisualEffectNameRow, scale) }, // Scale
+        { 3, 1, Kind::Float, offsetof(WXL_Db2SpellVisualEffectNameRow, minAllowedScale) }, // MinAllowedScale
+        { 4, 1, Kind::Float, offsetof(WXL_Db2SpellVisualEffectNameRow, maxAllowedScale) }, // MaxAllowedScale
+        { 8, 1, Kind::Float, offsetof(WXL_Db2SpellVisualEffectNameRow, effectRadius) }, // EffectRadius
+        { 9, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEffectNameRow, type) }, // Type
     };
 
     inline constexpr Entry kSpellVisualEffectName{
-        40, "SpellVisualEffectName", WXL_SPELL_VISUAL_EFFECT_NAME_API_VERSION, &kSpellVisualEffectNameDefinition,
-        sizeof(WXL_SpellVisualEffectNameRow), kSpellVisualEffectNameColumns,
+        40, "SpellVisualEffectName", WXL_DB2_SPELL_VISUAL_EFFECT_NAME_API_VERSION, &kSpellVisualEffectNameDefinition,
+        sizeof(WXL_Db2SpellVisualEffectNameRow), kSpellVisualEffectNameColumns,
         {},
     };
 }

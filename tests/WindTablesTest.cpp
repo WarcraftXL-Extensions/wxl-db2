@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The retail wind's tables as another extension declares them through wxl.db2 (wxl-modern-m2, src/wind/Tables.cpp: the
-// same names, files, layout hashes and fields, copied here), read from real 12.1.7 files: WindSettings.db2, Weather.db2,
+// The retail wind's tables as another extension declared them (wxl-modern-m2, src/wind/Tables.cpp: the same names, files,
+// layout hashes and fields, copied here: wxl.db2 reads catalogue tables only, these are for the catalogue to take in), read from real 12.1.7 files: WindSettings.db2, Weather.db2,
 // AreaTable.db2, BoneWindModifiers.db2, BoneWindModifierModel.db2. Each decodes under its layout, and holds the rows the
 // wind looks up: the weather's row, the area's and its parents', the default row 1.
 //

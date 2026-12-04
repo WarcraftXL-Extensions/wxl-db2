@@ -3,8 +3,8 @@
 // SpellItemEnchantment: spellitemenchantment.db2, layout 952B72B2 (any layout read), table id 49.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_SPELL_ITEM_ENCHANTMENT_API_H
-#define WXL_SPELL_ITEM_ENCHANTMENT_API_H
+#ifndef WXL_DB2_SPELL_ITEM_ENCHANTMENT_API_H
+#define WXL_DB2_SPELL_ITEM_ENCHANTMENT_API_H
 
 #include <stdint.h>
 
@@ -12,21 +12,21 @@
 extern "C" {
 #endif
 
-#define WXL_SPELL_ITEM_ENCHANTMENT_API_VERSION 1
+#define WXL_DB2_SPELL_ITEM_ENCHANTMENT_API_VERSION 1
 #define WXL_DB2_TABLE_SPELL_ITEM_ENCHANTMENT 49 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_SpellItemEnchantmentRow
+typedef struct WXL_Db2SpellItemEnchantmentRow
 {
-    uint32_t    structSize; ///< set by the caller: sizeof(WXL_SpellItemEnchantmentRow)
+    uint32_t    structSize; ///< set by the caller: sizeof(WXL_Db2SpellItemEnchantmentRow)
     uint32_t    id;         ///< ID, the row id
     const char* name;       ///< Name_lang
     uint32_t    itemVisual; ///< ItemVisual
-} WXL_SpellItemEnchantmentRow;
+} WXL_Db2SpellItemEnchantmentRow;
 
-typedef struct WXL_SpellItemEnchantmentApi
+typedef struct WXL_Db2SpellItemEnchantmentApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -37,12 +37,12 @@ typedef struct WXL_SpellItemEnchantmentApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_SpellItemEnchantmentRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2SpellItemEnchantmentRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_SpellItemEnchantmentRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2SpellItemEnchantmentRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_SpellItemEnchantmentApi;
+} WXL_Db2SpellItemEnchantmentApi;
 
 #ifdef __cplusplus
 }
@@ -55,14 +55,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_SpellItemEnchantmentApi>
+struct wxl_db2::TableTraits<WXL_Db2SpellItemEnchantmentApi>
 {
-    using Table                           = WXL_SpellItemEnchantmentApi;
-    using Row                             = WXL_SpellItemEnchantmentRow;
+    using Table                           = WXL_Db2SpellItemEnchantmentApi;
+    using Row                             = WXL_Db2SpellItemEnchantmentRow;
     static constexpr const char* kName    = "SpellItemEnchantment";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_SPELL_ITEM_ENCHANTMENT;
-    static constexpr uint32_t    kVersion = WXL_SPELL_ITEM_ENCHANTMENT_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_SPELL_ITEM_ENCHANTMENT_API_VERSION;
 };
 #endif
 
-#endif // WXL_SPELL_ITEM_ENCHANTMENT_API_H
+#endif // WXL_DB2_SPELL_ITEM_ENCHANTMENT_API_H

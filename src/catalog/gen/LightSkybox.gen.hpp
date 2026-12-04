@@ -25,17 +25,17 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_LightSkyboxRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2LightSkyboxRow.
     inline constexpr Column kLightSkyboxColumns[] = {
-        { 0, 1, Kind::String, offsetof(WXL_LightSkyboxRow, name) }, // Name
-        { 1, 1, Kind::Value, offsetof(WXL_LightSkyboxRow, flags) }, // Flags
-        { 2, 1, Kind::Value, offsetof(WXL_LightSkyboxRow, skyboxFileDataId) }, // SkyboxFileDataID
-        { 3, 1, Kind::Value, offsetof(WXL_LightSkyboxRow, celestialSkyboxFileDataId) }, // CelestialSkyboxFileDataID
+        { 0, 1, Kind::String, offsetof(WXL_Db2LightSkyboxRow, name) }, // Name
+        { 1, 1, Kind::Value, offsetof(WXL_Db2LightSkyboxRow, flags) }, // Flags
+        { 2, 1, Kind::Value, offsetof(WXL_Db2LightSkyboxRow, skyboxFileDataId) }, // SkyboxFileDataID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2LightSkyboxRow, celestialSkyboxFileDataId) }, // CelestialSkyboxFileDataID
     };
 
     inline constexpr Entry kLightSkybox{
-        31, "LightSkybox", WXL_LIGHT_SKYBOX_API_VERSION, &kLightSkyboxDefinition,
-        sizeof(WXL_LightSkyboxRow), kLightSkyboxColumns,
+        31, "LightSkybox", WXL_DB2_LIGHT_SKYBOX_API_VERSION, &kLightSkyboxDefinition,
+        sizeof(WXL_Db2LightSkyboxRow), kLightSkyboxColumns,
         {},
     };
 }

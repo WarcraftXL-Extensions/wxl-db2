@@ -23,15 +23,15 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationBoneSetRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationBoneSetRow.
     inline constexpr Column kChrCustomizationBoneSetColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationBoneSetRow, boneFileDataId) }, // BoneFileDataID
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationBoneSetRow, modelFileDataId) }, // ModelFileDataID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationBoneSetRow, boneFileDataId) }, // BoneFileDataID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationBoneSetRow, modelFileDataId) }, // ModelFileDataID
     };
 
     inline constexpr Entry kChrCustomizationBoneSet{
-        22, "ChrCustomizationBoneSet", WXL_CHR_CUSTOMIZATION_BONE_SET_API_VERSION, &kChrCustomizationBoneSetDefinition,
-        sizeof(WXL_ChrCustomizationBoneSetRow), kChrCustomizationBoneSetColumns,
+        22, "ChrCustomizationBoneSet", WXL_DB2_CHR_CUSTOMIZATION_BONE_SET_API_VERSION, &kChrCustomizationBoneSetDefinition,
+        sizeof(WXL_Db2ChrCustomizationBoneSetRow), kChrCustomizationBoneSetColumns,
         {},
     };
 }

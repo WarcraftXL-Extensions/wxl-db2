@@ -3,8 +3,8 @@
 // ParticleColor: particlecolor.db2, layout D58506F1 (any layout read), table id 26.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_PARTICLE_COLOR_API_H
-#define WXL_PARTICLE_COLOR_API_H
+#ifndef WXL_DB2_PARTICLE_COLOR_API_H
+#define WXL_DB2_PARTICLE_COLOR_API_H
 
 #include <stdint.h>
 
@@ -12,22 +12,22 @@
 extern "C" {
 #endif
 
-#define WXL_PARTICLE_COLOR_API_VERSION 1
+#define WXL_DB2_PARTICLE_COLOR_API_VERSION 1
 #define WXL_DB2_TABLE_PARTICLE_COLOR 26 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_ParticleColorRow
+typedef struct WXL_Db2ParticleColorRow
 {
-    uint32_t structSize; ///< set by the caller: sizeof(WXL_ParticleColorRow)
+    uint32_t structSize; ///< set by the caller: sizeof(WXL_Db2ParticleColorRow)
     uint32_t id;         ///< ID, the row id
     uint32_t start[3];   ///< Start
     uint32_t mid[3];     ///< MID
     uint32_t end[3];     ///< End
-} WXL_ParticleColorRow;
+} WXL_Db2ParticleColorRow;
 
-typedef struct WXL_ParticleColorApi
+typedef struct WXL_Db2ParticleColorApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -38,12 +38,12 @@ typedef struct WXL_ParticleColorApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_ParticleColorRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2ParticleColorRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_ParticleColorRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2ParticleColorRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_ParticleColorApi;
+} WXL_Db2ParticleColorApi;
 
 #ifdef __cplusplus
 }
@@ -56,14 +56,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_ParticleColorApi>
+struct wxl_db2::TableTraits<WXL_Db2ParticleColorApi>
 {
-    using Table                           = WXL_ParticleColorApi;
-    using Row                             = WXL_ParticleColorRow;
+    using Table                           = WXL_Db2ParticleColorApi;
+    using Row                             = WXL_Db2ParticleColorRow;
     static constexpr const char* kName    = "ParticleColor";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_PARTICLE_COLOR;
-    static constexpr uint32_t    kVersion = WXL_PARTICLE_COLOR_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_PARTICLE_COLOR_API_VERSION;
 };
 #endif
 
-#endif // WXL_PARTICLE_COLOR_API_H
+#endif // WXL_DB2_PARTICLE_COLOR_API_H

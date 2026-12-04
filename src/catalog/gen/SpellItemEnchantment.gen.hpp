@@ -45,15 +45,15 @@ namespace wxl_db2::catalog
         "spellitemenchantment", "spellitemenchantment.db2", 0, kSpellItemEnchantmentFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellItemEnchantmentRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellItemEnchantmentRow.
     inline constexpr Column kSpellItemEnchantmentColumns[] = {
-        { 0, 1, Kind::SparseString, offsetof(WXL_SpellItemEnchantmentRow, name) }, // Name_lang
-        { 22, 1, Kind::Value, offsetof(WXL_SpellItemEnchantmentRow, itemVisual) }, // ItemVisual
+        { 0, 1, Kind::SparseString, offsetof(WXL_Db2SpellItemEnchantmentRow, name) }, // Name_lang
+        { 22, 1, Kind::Value, offsetof(WXL_Db2SpellItemEnchantmentRow, itemVisual) }, // ItemVisual
     };
 
     inline constexpr Entry kSpellItemEnchantment{
-        49, "SpellItemEnchantment", WXL_SPELL_ITEM_ENCHANTMENT_API_VERSION, &kSpellItemEnchantmentDefinition,
-        sizeof(WXL_SpellItemEnchantmentRow), kSpellItemEnchantmentColumns,
+        49, "SpellItemEnchantment", WXL_DB2_SPELL_ITEM_ENCHANTMENT_API_VERSION, &kSpellItemEnchantmentDefinition,
+        sizeof(WXL_Db2SpellItemEnchantmentRow), kSpellItemEnchantmentColumns,
         {},
     };
 }

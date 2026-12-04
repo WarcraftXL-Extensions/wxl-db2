@@ -35,23 +35,24 @@ namespace wxl_db2::catalog
         "chrcustomizationchoice", "DBFilesClient\\chrcustomizationchoice.db2", 0x9559C358u, kChrCustomizationChoiceFields, kChrCustomizationChoiceRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationChoiceRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationChoiceRow.
     inline constexpr Column kChrCustomizationChoiceColumns[] = {
-        { 0, 1, Kind::String, offsetof(WXL_ChrCustomizationChoiceRow, name) }, // Name_lang
-        { 3, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, chrCustomizationReqId) }, // ChrCustomizationReqID
+        { 0, 1, Kind::String, offsetof(WXL_Db2ChrCustomizationChoiceRow, name) }, // Name_lang
+        // ChrCustomizationReqID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, chrCustomizationReqId) },
         // ChrCustomizationVisReqID
-        { 4, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, chrCustomizationVisReqId) },
-        { 5, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, orderIndex) }, // OrderIndex
-        { 6, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, uiOrderIndex) }, // UiOrderIndex
-        { 7, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, flags) }, // Flags
-        { 8, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, addedInPatch) }, // AddedInPatch
-        { 9, 1, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, soundKitId) }, // SoundKitID
-        { 10, 2, Kind::Value, offsetof(WXL_ChrCustomizationChoiceRow, swatchColor) }, // SwatchColor
+        { 4, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, chrCustomizationVisReqId) },
+        { 5, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, orderIndex) }, // OrderIndex
+        { 6, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, uiOrderIndex) }, // UiOrderIndex
+        { 7, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, flags) }, // Flags
+        { 8, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, addedInPatch) }, // AddedInPatch
+        { 9, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, soundKitId) }, // SoundKitID
+        { 10, 2, Kind::Value, offsetof(WXL_Db2ChrCustomizationChoiceRow, swatchColor) }, // SwatchColor
     };
 
     inline constexpr Entry kChrCustomizationChoice{
-        7, "ChrCustomizationChoice", WXL_CHR_CUSTOMIZATION_CHOICE_API_VERSION, &kChrCustomizationChoiceDefinition,
-        sizeof(WXL_ChrCustomizationChoiceRow), kChrCustomizationChoiceColumns,
-        { true, RelationSource::Field, 2, offsetof(WXL_ChrCustomizationChoiceRow, chrCustomizationOptionId) },
+        7, "ChrCustomizationChoice", WXL_DB2_CHR_CUSTOMIZATION_CHOICE_API_VERSION, &kChrCustomizationChoiceDefinition,
+        sizeof(WXL_Db2ChrCustomizationChoiceRow), kChrCustomizationChoiceColumns,
+        { true, RelationSource::Field, 2, offsetof(WXL_Db2ChrCustomizationChoiceRow, chrCustomizationOptionId) },
     };
 }

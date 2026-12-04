@@ -29,17 +29,17 @@ namespace wxl_db2::catalog
         "soundkitentry", "soundkitentry.db2", 0, kSoundKitEntryFields, kSoundKitEntryRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SoundKitEntryRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SoundKitEntryRow.
     inline constexpr Column kSoundKitEntryColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_SoundKitEntryRow, fileDataId) }, // FileDataID
-        { 2, 1, Kind::Value, offsetof(WXL_SoundKitEntryRow, frequency) }, // Frequency
-        { 3, 1, Kind::Float, offsetof(WXL_SoundKitEntryRow, volume) }, // Volume
-        { 4, 1, Kind::Value, offsetof(WXL_SoundKitEntryRow, playerConditionId) }, // PlayerConditionID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2SoundKitEntryRow, fileDataId) }, // FileDataID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2SoundKitEntryRow, frequency) }, // Frequency
+        { 3, 1, Kind::Float, offsetof(WXL_Db2SoundKitEntryRow, volume) }, // Volume
+        { 4, 1, Kind::Value, offsetof(WXL_Db2SoundKitEntryRow, playerConditionId) }, // PlayerConditionID
     };
 
     inline constexpr Entry kSoundKitEntry{
-        34, "SoundKitEntry", WXL_SOUND_KIT_ENTRY_API_VERSION, &kSoundKitEntryDefinition,
-        sizeof(WXL_SoundKitEntryRow), kSoundKitEntryColumns,
-        { true, RelationSource::Field, 0, offsetof(WXL_SoundKitEntryRow, soundKitId) },
+        34, "SoundKitEntry", WXL_DB2_SOUND_KIT_ENTRY_API_VERSION, &kSoundKitEntryDefinition,
+        sizeof(WXL_Db2SoundKitEntryRow), kSoundKitEntryColumns,
+        { true, RelationSource::Field, 0, offsetof(WXL_Db2SoundKitEntryRow, soundKitId) },
     };
 }

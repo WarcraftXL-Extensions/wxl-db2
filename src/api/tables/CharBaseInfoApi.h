@@ -3,8 +3,8 @@
 // CharBaseInfo: DBFilesClient\charbaseinfo.db2, layout FEC46FB7, table id 25.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_CHAR_BASE_INFO_API_H
-#define WXL_CHAR_BASE_INFO_API_H
+#ifndef WXL_DB2_CHAR_BASE_INFO_API_H
+#define WXL_DB2_CHAR_BASE_INFO_API_H
 
 #include <stdint.h>
 
@@ -12,21 +12,21 @@
 extern "C" {
 #endif
 
-#define WXL_CHAR_BASE_INFO_API_VERSION 1
+#define WXL_DB2_CHAR_BASE_INFO_API_VERSION 1
 #define WXL_DB2_TABLE_CHAR_BASE_INFO 25 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_CharBaseInfoRow
+typedef struct WXL_Db2CharBaseInfoRow
 {
-    uint32_t structSize; ///< set by the caller: sizeof(WXL_CharBaseInfoRow)
+    uint32_t structSize; ///< set by the caller: sizeof(WXL_Db2CharBaseInfoRow)
     uint32_t id;         ///< ID, the row id
     uint32_t raceId;     ///< RaceID
     uint32_t classId;    ///< ClassID
-} WXL_CharBaseInfoRow;
+} WXL_Db2CharBaseInfoRow;
 
-typedef struct WXL_CharBaseInfoApi
+typedef struct WXL_Db2CharBaseInfoApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -37,12 +37,12 @@ typedef struct WXL_CharBaseInfoApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_CharBaseInfoRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2CharBaseInfoRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_CharBaseInfoRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2CharBaseInfoRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_CharBaseInfoApi;
+} WXL_Db2CharBaseInfoApi;
 
 #ifdef __cplusplus
 }
@@ -55,14 +55,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_CharBaseInfoApi>
+struct wxl_db2::TableTraits<WXL_Db2CharBaseInfoApi>
 {
-    using Table                           = WXL_CharBaseInfoApi;
-    using Row                             = WXL_CharBaseInfoRow;
+    using Table                           = WXL_Db2CharBaseInfoApi;
+    using Row                             = WXL_Db2CharBaseInfoRow;
     static constexpr const char* kName    = "CharBaseInfo";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_CHAR_BASE_INFO;
-    static constexpr uint32_t    kVersion = WXL_CHAR_BASE_INFO_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_CHAR_BASE_INFO_API_VERSION;
 };
 #endif
 
-#endif // WXL_CHAR_BASE_INFO_API_H
+#endif // WXL_DB2_CHAR_BASE_INFO_API_H

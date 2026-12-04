@@ -27,6 +27,7 @@ namespace wxl_db2::catalog
             std::weak_ptr<const Table> held;
             std::unique_ptr<Prefetched> pending;
             bool failed = false;
+            bool absent = false; // the refusal is a file that could not be read
             std::string error;
         };
 
@@ -48,7 +49,7 @@ namespace wxl_db2::catalog
         }
 
         /// The table of `entry` read now, or taken from its prefetch. Called with the entry's mutex held.
-        std::shared_ptr<const Table> Decode(State& state, const Entry& entry, std::string& why)
+        std::shared_ptr<const Table> Decode(State& state, const Entry& entry, std::string& why, bool& absent)
         {
             std::unique_ptr<Table> table;
             if (state.pending)
@@ -59,7 +60,7 @@ namespace wxl_db2::catalog
             if (!table)
             {
                 table = std::make_unique<Table>();
-                if (!table->Load(*entry.definition, &why)) return nullptr;
+                if (!table->Load(*entry.definition, &why, &absent)) return nullptr;
             }
             return std::shared_ptr<const Table>(std::move(table));
         }
@@ -87,9 +88,10 @@ namespace wxl_db2::catalog
         return valid;
     }
 
-    Held Hold(const Entry& entry, std::string* error)
+    Held Hold(const Entry& entry, std::string* error, bool* absent)
     {
         if (error) error->clear();
+        if (absent) *absent = false;
         try
         {
             std::string invalid;
@@ -97,14 +99,21 @@ namespace wxl_db2::catalog
             State& state = StateOf(entry);
             const std::lock_guard lock(state.mutex);
             if (std::shared_ptr<const Table> table = state.held.lock()) return Held(std::move(table));
-            if (state.failed) return Refuse(error, state.error);
+            if (state.failed)
+            {
+                if (absent) *absent = state.absent;
+                return Refuse(error, state.error);
+            }
 
             std::string why;
-            std::shared_ptr<const Table> table = Decode(state, entry, why);
+            bool missing = false;
+            std::shared_ptr<const Table> table = Decode(state, entry, why, missing);
             if (!table)
             {
                 state.failed = true;
+                state.absent = missing;
                 state.error = why;
+                if (absent) *absent = missing;
                 return Refuse(error, why);
             }
             state.held = table;

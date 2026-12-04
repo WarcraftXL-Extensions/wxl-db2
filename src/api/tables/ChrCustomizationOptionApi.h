@@ -3,8 +3,8 @@
 // ChrCustomizationOption: DBFilesClient\chrcustomizationoption.db2, layout DCC2A86E, table id 6.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_CHR_CUSTOMIZATION_OPTION_API_H
-#define WXL_CHR_CUSTOMIZATION_OPTION_API_H
+#ifndef WXL_DB2_CHR_CUSTOMIZATION_OPTION_API_H
+#define WXL_DB2_CHR_CUSTOMIZATION_OPTION_API_H
 
 #include <stdint.h>
 
@@ -12,15 +12,15 @@
 extern "C" {
 #endif
 
-#define WXL_CHR_CUSTOMIZATION_OPTION_API_VERSION 1
+#define WXL_DB2_CHR_CUSTOMIZATION_OPTION_API_VERSION 1
 #define WXL_DB2_TABLE_CHR_CUSTOMIZATION_OPTION 6 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_ChrCustomizationOptionRow
+typedef struct WXL_Db2ChrCustomizationOptionRow
 {
-    uint32_t    structSize;                 ///< set by the caller: sizeof(WXL_ChrCustomizationOptionRow)
+    uint32_t    structSize;                 ///< set by the caller: sizeof(WXL_Db2ChrCustomizationOptionRow)
     uint32_t    id;                         ///< ID, the row id
     uint32_t    chrModelId;                 ///< ChrModelID (a field): the parent ChrModel
     const char* name;                       ///< Name_lang
@@ -34,9 +34,9 @@ typedef struct WXL_ChrCustomizationOptionRow
     uint32_t    requirement;                ///< Requirement
     uint32_t    secondaryOrderIndex;        ///< SecondaryOrderIndex
     uint32_t    addedInPatch;               ///< AddedInPatch
-} WXL_ChrCustomizationOptionRow;
+} WXL_Db2ChrCustomizationOptionRow;
 
-typedef struct WXL_ChrCustomizationOptionApi
+typedef struct WXL_Db2ChrCustomizationOptionApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -47,16 +47,16 @@ typedef struct WXL_ChrCustomizationOptionApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_ChrCustomizationOptionRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2ChrCustomizationOptionRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_ChrCustomizationOptionRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2ChrCustomizationOptionRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
     /// The rows of the parent `parentId` (their ChrModelID).
     uint32_t(__cdecl* ChildCount)(uint32_t parentId);
     /// 1 and `out` filled with row `index` of the parent `parentId` (file order), else 0.
-    int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_ChrCustomizationOptionRow* out);
-} WXL_ChrCustomizationOptionApi;
+    int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_Db2ChrCustomizationOptionRow* out);
+} WXL_Db2ChrCustomizationOptionApi;
 
 #ifdef __cplusplus
 }
@@ -69,14 +69,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_ChrCustomizationOptionApi>
+struct wxl_db2::TableTraits<WXL_Db2ChrCustomizationOptionApi>
 {
-    using Table                           = WXL_ChrCustomizationOptionApi;
-    using Row                             = WXL_ChrCustomizationOptionRow;
+    using Table                           = WXL_Db2ChrCustomizationOptionApi;
+    using Row                             = WXL_Db2ChrCustomizationOptionRow;
     static constexpr const char* kName    = "ChrCustomizationOption";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_CHR_CUSTOMIZATION_OPTION;
-    static constexpr uint32_t    kVersion = WXL_CHR_CUSTOMIZATION_OPTION_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_CHR_CUSTOMIZATION_OPTION_API_VERSION;
 };
 #endif
 
-#endif // WXL_CHR_CUSTOMIZATION_OPTION_API_H
+#endif // WXL_DB2_CHR_CUSTOMIZATION_OPTION_API_H

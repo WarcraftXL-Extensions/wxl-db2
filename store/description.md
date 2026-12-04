@@ -28,8 +28,9 @@ nothing here assumes a table is stored the simple way.
 - **`wxl.fdid`** resolves a FileDataID to the path the client opens, from the TextureFilePath and ModelFilePath
   tables in your data (no listfile.csv), with a stable fallback name when none names it. Every extension that loads a modern asset by
   number reads through this one index.
-- **`wxl.db2`** is the declarative table service: hand it a definition, get back rows addressable by field
-  name. Meant for scripts and extensions that need a table this module doesn't already resolve on its own.
+- **`wxl.db2`** is the table service: ask it for a table of its catalogue, as a typed API (rows by index or id,
+  a parent's rows, lookups) or by name with rows addressable by field name. The layouts are the module's, never the
+  caller's. Meant for scripts and extensions that need a table this module doesn't already resolve on its own.
 - **`wxl.light`** answers "what's the light here, right now": the winning light point for a map position,
   its parameter set walked and blended across the day, ready to hand a consumer every colour and fog
   figure it needs. Built entirely on `wxl.db2` itself, as the first declared schema of the kind other

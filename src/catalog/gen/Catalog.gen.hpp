@@ -56,6 +56,59 @@
 
 #include <cstdint>
 
+// Every table once, by id: X(Table, Api, Row) with the table's name (the entry is catalog::k<Table>), its function
+// table type and its row type, for code that must reach each table's types.
+#define WXL_DB2_CATALOG_TABLES(X) \
+    X(ChrRaces, WXL_Db2ChrRacesApi, WXL_Db2ChrRacesRow) \
+    X(TextureFileData, WXL_Db2TextureFileDataApi, WXL_Db2TextureFileDataRow) \
+    X(SoundKit, WXL_Db2SoundKitApi, WXL_Db2SoundKitRow) \
+    X(ChrRaceXChrModel, WXL_Db2ChrRaceXChrModelApi, WXL_Db2ChrRaceXChrModelRow) \
+    X(ChrModel, WXL_Db2ChrModelApi, WXL_Db2ChrModelRow) \
+    X(ChrCustomizationOption, WXL_Db2ChrCustomizationOptionApi, WXL_Db2ChrCustomizationOptionRow) \
+    X(ChrCustomizationChoice, WXL_Db2ChrCustomizationChoiceApi, WXL_Db2ChrCustomizationChoiceRow) \
+    X(ChrCustomizationElement, WXL_Db2ChrCustomizationElementApi, WXL_Db2ChrCustomizationElementRow) \
+    X(ChrCustomizationGeoset, WXL_Db2ChrCustomizationGeosetApi, WXL_Db2ChrCustomizationGeosetRow) \
+    X(ChrCustomizationSkinnedModel, WXL_Db2ChrCustomizationSkinnedModelApi, WXL_Db2ChrCustomizationSkinnedModelRow) \
+    X(ChrCustomizationMaterial, WXL_Db2ChrCustomizationMaterialApi, WXL_Db2ChrCustomizationMaterialRow) \
+    X(CharComponentTextureLayouts, WXL_Db2CharComponentTextureLayoutsApi, WXL_Db2CharComponentTextureLayoutsRow) \
+    X(ChrModelTextureLayer, WXL_Db2ChrModelTextureLayerApi, WXL_Db2ChrModelTextureLayerRow) \
+    X(CharComponentTextureSections, WXL_Db2CharComponentTextureSectionsApi, WXL_Db2CharComponentTextureSectionsRow) \
+    X(CreatureDisplayInfo, WXL_Db2CreatureDisplayInfoApi, WXL_Db2CreatureDisplayInfoRow) \
+    X(CreatureModelData, WXL_Db2CreatureModelDataApi, WXL_Db2CreatureModelDataRow) \
+    X(CreatureDisplayInfoGeosetData, WXL_Db2CreatureDisplayInfoGeosetDataApi, WXL_Db2CreatureDisplayInfoGeosetDataRow) \
+    X(ChrCustomizationReq, WXL_Db2ChrCustomizationReqApi, WXL_Db2ChrCustomizationReqRow) \
+    X(ChrCustomizationReqChoice, WXL_Db2ChrCustomizationReqChoiceApi, WXL_Db2ChrCustomizationReqChoiceRow) \
+    X(ChrCustomizationConversion, WXL_Db2ChrCustomizationConversionApi, WXL_Db2ChrCustomizationConversionRow) \
+    X(CreatureDisplayInfoOption, WXL_Db2CreatureDisplayInfoOptionApi, WXL_Db2CreatureDisplayInfoOptionRow) \
+    X(ChrCustomizationBoneSet, WXL_Db2ChrCustomizationBoneSetApi, WXL_Db2ChrCustomizationBoneSetRow) \
+    X(ChrCustItemGeoModify, WXL_Db2ChrCustItemGeoModifyApi, WXL_Db2ChrCustItemGeoModifyRow) \
+    X(ChrCustomizationCondModel, WXL_Db2ChrCustomizationCondModelApi, WXL_Db2ChrCustomizationCondModelRow) \
+    X(CharBaseInfo, WXL_Db2CharBaseInfoApi, WXL_Db2CharBaseInfoRow) \
+    X(ParticleColor, WXL_Db2ParticleColorApi, WXL_Db2ParticleColorRow) \
+    X(ModelFileData, WXL_Db2ModelFileDataApi, WXL_Db2ModelFileDataRow) \
+    X(Light, WXL_Db2LightApi, WXL_Db2LightRow) \
+    X(LightData, WXL_Db2LightDataApi, WXL_Db2LightDataRow) \
+    X(LightParams, WXL_Db2LightParamsApi, WXL_Db2LightParamsRow) \
+    X(LightSkybox, WXL_Db2LightSkyboxApi, WXL_Db2LightSkyboxRow) \
+    X(ZoneLight, WXL_Db2ZoneLightApi, WXL_Db2ZoneLightRow) \
+    X(ZoneLightPoint, WXL_Db2ZoneLightPointApi, WXL_Db2ZoneLightPointRow) \
+    X(SoundKitEntry, WXL_Db2SoundKitEntryApi, WXL_Db2SoundKitEntryRow) \
+    X(SpellVisual, WXL_Db2SpellVisualApi, WXL_Db2SpellVisualRow) \
+    X(SpellVisualEvent, WXL_Db2SpellVisualEventApi, WXL_Db2SpellVisualEventRow) \
+    X(SpellVisualKit, WXL_Db2SpellVisualKitApi, WXL_Db2SpellVisualKitRow) \
+    X(SpellVisualKitEffect, WXL_Db2SpellVisualKitEffectApi, WXL_Db2SpellVisualKitEffectRow) \
+    X(SpellVisualKitModelAttach, WXL_Db2SpellVisualKitModelAttachApi, WXL_Db2SpellVisualKitModelAttachRow) \
+    X(SpellVisualEffectName, WXL_Db2SpellVisualEffectNameApi, WXL_Db2SpellVisualEffectNameRow) \
+    X(SpellVisualAnim, WXL_Db2SpellVisualAnimApi, WXL_Db2SpellVisualAnimRow) \
+    X(SpellVisualMissile, WXL_Db2SpellVisualMissileApi, WXL_Db2SpellVisualMissileRow) \
+    X(AnimKitSegment, WXL_Db2AnimKitSegmentApi, WXL_Db2AnimKitSegmentRow) \
+    X(AnimationData, WXL_Db2AnimationDataApi, WXL_Db2AnimationDataRow) \
+    X(Positioner, WXL_Db2PositionerApi, WXL_Db2PositionerRow) \
+    X(PositionerState, WXL_Db2PositionerStateApi, WXL_Db2PositionerStateRow) \
+    X(PositionerStateEntry, WXL_Db2PositionerStateEntryApi, WXL_Db2PositionerStateEntryRow) \
+    X(ItemVisuals, WXL_Db2ItemVisualsApi, WXL_Db2ItemVisualsRow) \
+    X(SpellItemEnchantment, WXL_Db2SpellItemEnchantmentApi, WXL_Db2SpellItemEnchantmentRow)
+
 namespace wxl_db2::catalog
 {
     // By id, ascending.

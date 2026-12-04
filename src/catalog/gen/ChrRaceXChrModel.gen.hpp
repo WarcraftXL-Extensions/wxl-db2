@@ -28,15 +28,15 @@ namespace wxl_db2::catalog
         "chrracexchrmodel", "DBFilesClient\\chrracexchrmodel.db2", 0xA203BC29u, kChrRaceXChrModelFields, kChrRaceXChrModelRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrRaceXChrModelRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrRaceXChrModelRow.
     inline constexpr Column kChrRaceXChrModelColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_ChrRaceXChrModelRow, chrModelId) }, // ChrModelID
-        { 2, 1, Kind::Value, offsetof(WXL_ChrRaceXChrModelRow, sex) }, // Sex
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrRaceXChrModelRow, chrModelId) }, // ChrModelID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrRaceXChrModelRow, sex) }, // Sex
     };
 
     inline constexpr Entry kChrRaceXChrModel{
-        4, "ChrRaceXChrModel", WXL_CHR_RACE_X_CHR_MODEL_API_VERSION, &kChrRaceXChrModelDefinition,
-        sizeof(WXL_ChrRaceXChrModelRow), kChrRaceXChrModelColumns,
-        { true, RelationSource::Field, 0, offsetof(WXL_ChrRaceXChrModelRow, chrRacesId) },
+        4, "ChrRaceXChrModel", WXL_DB2_CHR_RACE_X_CHR_MODEL_API_VERSION, &kChrRaceXChrModelDefinition,
+        sizeof(WXL_Db2ChrRaceXChrModelRow), kChrRaceXChrModelColumns,
+        { true, RelationSource::Field, 0, offsetof(WXL_Db2ChrRaceXChrModelRow, chrRacesId) },
     };
 }

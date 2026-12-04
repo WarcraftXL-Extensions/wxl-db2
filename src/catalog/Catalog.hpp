@@ -44,8 +44,9 @@ namespace wxl_db2::catalog
     /// Prefetch decoded; a call while a handle is held, from any thread, gets the same instance; a call after every
     /// handle is gone decodes it again. An empty handle when the table cannot be read or decoded, `error` the reason: a
     /// refusal is kept for the process, so a table that failed once is not read again at each call. An entry outside the
-    /// catalogue (a test's) must have an id of its own: the id keys the shared state.
-    Held Hold(const Entry& entry, std::string* error = nullptr);
+    /// catalogue (a test's) must have an id of its own: the id keys the shared state. `absent`, when given, is true when the
+    /// table is empty because its file could not be read, false when it was read and refused (or is held).
+    Held Hold(const Entry& entry, std::string* error = nullptr, bool* absent = nullptr);
 
     /// Reads `entry`'s file on the calling thread (the client's files: the main thread only) and decodes it on a worker;
     /// the next Hold waits for it. False when the file cannot be read or the table failed before; true also when the

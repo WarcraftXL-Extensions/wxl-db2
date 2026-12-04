@@ -3,8 +3,8 @@
 // ChrCustomizationReq: DBFilesClient\chrcustomizationreq.db2, layout CA154412, table id 18, optional.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_CHR_CUSTOMIZATION_REQ_API_H
-#define WXL_CHR_CUSTOMIZATION_REQ_API_H
+#ifndef WXL_DB2_CHR_CUSTOMIZATION_REQ_API_H
+#define WXL_DB2_CHR_CUSTOMIZATION_REQ_API_H
 
 #include <stdint.h>
 
@@ -12,15 +12,15 @@
 extern "C" {
 #endif
 
-#define WXL_CHR_CUSTOMIZATION_REQ_API_VERSION 1
+#define WXL_DB2_CHR_CUSTOMIZATION_REQ_API_VERSION 1
 #define WXL_DB2_TABLE_CHR_CUSTOMIZATION_REQ 18 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_ChrCustomizationReqRow
+typedef struct WXL_Db2ChrCustomizationReqRow
 {
-    uint32_t structSize;                  ///< set by the caller: sizeof(WXL_ChrCustomizationReqRow)
+    uint32_t structSize;                  ///< set by the caller: sizeof(WXL_Db2ChrCustomizationReqRow)
     uint32_t id;                          ///< ID, the row id
     uint32_t reqType;                     ///< ReqType
     uint32_t classMask;                   ///< ClassMask
@@ -28,9 +28,9 @@ typedef struct WXL_ChrCustomizationReqRow
     uint32_t reqQuestId;                  ///< ReqQuestID
     uint32_t reqItemModifiedAppearanceId; ///< ReqItemModifiedAppearanceID
     uint32_t raceMasks[2];                ///< RaceMasks
-} WXL_ChrCustomizationReqRow;
+} WXL_Db2ChrCustomizationReqRow;
 
-typedef struct WXL_ChrCustomizationReqApi
+typedef struct WXL_Db2ChrCustomizationReqApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -41,12 +41,12 @@ typedef struct WXL_ChrCustomizationReqApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_ChrCustomizationReqRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2ChrCustomizationReqRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_ChrCustomizationReqRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2ChrCustomizationReqRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_ChrCustomizationReqApi;
+} WXL_Db2ChrCustomizationReqApi;
 
 #ifdef __cplusplus
 }
@@ -59,14 +59,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_ChrCustomizationReqApi>
+struct wxl_db2::TableTraits<WXL_Db2ChrCustomizationReqApi>
 {
-    using Table                           = WXL_ChrCustomizationReqApi;
-    using Row                             = WXL_ChrCustomizationReqRow;
+    using Table                           = WXL_Db2ChrCustomizationReqApi;
+    using Row                             = WXL_Db2ChrCustomizationReqRow;
     static constexpr const char* kName    = "ChrCustomizationReq";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_CHR_CUSTOMIZATION_REQ;
-    static constexpr uint32_t    kVersion = WXL_CHR_CUSTOMIZATION_REQ_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_CHR_CUSTOMIZATION_REQ_API_VERSION;
 };
 #endif
 
-#endif // WXL_CHR_CUSTOMIZATION_REQ_API_H
+#endif // WXL_DB2_CHR_CUSTOMIZATION_REQ_API_H

@@ -186,7 +186,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 | | |
 |---|---|
 | Services | the six below, each declared in its header under [src/api/](src/api) (a consumer keeps a copy) |
-| Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (declared tables, sparse ones included: records reached through an offset map, strings inline, read with their string fields declared; their sections under an encryption key are left out) |
+| Formats | WDC1, WDC2 and WDC3 (fixed-record tables) and WDC5 (the catalogue's tables, sparse ones included: records reached through an offset map, strings inline, read with the string fields the catalogue names; their sections under an encryption key are left out) |
 | Events | `OnFrame` (a render script that refreshes the light at the camera) |
 | Hooks and patches | the table loads replaced (`WowClientDB_Common<T>::Load` of the liquid, ground effect, sound, display and emote tables), `SI2::GetSoundKitDef` replaced, `SI2::InitZoneIntros` followed, the spell visual table loads replaced (`SpellVisual`, `SpellVisualKit`, `SpellVisualEffectName`, `SpellVisualKitModelAttach`) and `SpellVisualsInitialize` followed, the weapon enchantment visual table loads replaced (`ItemVisualEffects`, `ItemVisuals`, `SpellItemEnchantment`), the `ParticleColor` load replaced |
 | Permissions | `low_level` (the replaced functions) |
@@ -194,7 +194,7 @@ number and its path (the layout DB2Gen writes, WDC1 with an inline id):
 
 | Service | Version | Header | What it answers |
 |---|---|---|---|
-| `wxl.db2` | 1 | [Db2Api.h](src/api/Db2Api.h) | Load a WDC5 table from a declaration (fields, relations) and read its rows by field name; `LoadWithKinds`: each field declared a value or a string, which a sparse table (`Spell.db2`, `ItemSparse.db2`: strings inline) needs to be read; `Prefetch`: the file read now and decoded on a thread of its own, for the next load of the same table |
+| `wxl.db2` | 1 | [Db2Api.h](src/api/Db2Api.h) | The catalogue's WDC5 tables ([src/catalog](src/catalog), [tools/catalog](tools/catalog)), each as a typed API or read by name; a consumer never supplies a layout. `Table(id, version)`: the table's function table (`WXL_Db2<Table>Api`, [src/api/tables](src/api/tables)): status, row count, rows by index or id, a parent's rows, `FindBy<Column>`, `Prefetch`. `Open(name)`: a table by its catalogue name (the `.dbd` name, any case) for the by-name row and field readers (`RowCount`, `RowAt`, `FindRow`, `Value`, `String`, `RelationKey`...); `Prefetch(name)`: the file read now and decoded on a thread of its own, for the next use of the table |
 | `wxl.fdid` | 1 | [FdidApi.h](src/api/FdidApi.h) | FileDataID to the path the client opens (the TextureFilePath / ModelFilePath tables), with a fallback name; MaterialResourcesID to a texture path (TextureFileData) |
 | `wxl.light` | 1 | [LightApi.h](src/api/LightApi.h) | The light at a map position and time of day (Light, LightData, LightParams, LightSkybox), and at the camera each frame; one set at a time of day; the ZoneLight polygons of a place; the rows of Light, LightParams and LightSkybox as the tables hold them, for the extension that gives them to the client's own tables |
 | `wxl.modeldata` | 1 | [ModelDataApi.h](src/api/ModelDataApi.h) | ModelFileData rows (LOD count, bounds, resources) by FileDataID or model path |
@@ -226,6 +226,43 @@ namespace
     }
 }
 ```
+
+`wxl.db2` hands out each catalogue table's own function table. `api/Db2Tables.hpp` asks for it by type: the table's id and
+version come from its header (`api/tables/<Table>Api.h`), so a consumer names a table and supplies no layout. A row
+struct starts with its `structSize`, which the caller sets: a call fills that many bytes at most, so a consumer built
+against an older row keeps working. A string in a row stays valid for the process.
+
+```cpp
+#include "api/Db2Tables.hpp"
+#include "api/Services.hpp"
+#include "api/tables/ChrRacesApi.h"
+
+#include <wxl/wxl.hpp>
+
+using namespace wxl;
+
+namespace
+{
+    const Service<wxl_db2::Db2Tables> g_db2;
+
+    // The race's name, or nullptr when wxl-db2 is absent, the table's file is not in the data, or no row has the id.
+    const char* RaceName(uint32_t raceId)
+    {
+        const WXL_Db2ChrRacesApi* races = g_db2 ? g_db2->Get<WXL_Db2ChrRacesApi>() : nullptr;
+        if (!races || races->Status() != 1)
+            return nullptr;
+
+        WXL_Db2ChrRacesRow row{};
+        row.structSize = sizeof(row);
+        return races->Find(raceId, &row) ? row.name : nullptr;
+    }
+}
+```
+
+A table by its name, for a tool that reads any table of the catalogue: `Open("ChrRaces", errorBuf, sizeof(errorBuf))`
+gives a handle, `RowCount`, `RowAt` and `Value(handle, row, "Flags", 0)` read it by the `.dbd`'s field names,
+`Release(handle)` lets it go. A table not in the catalogue is not served: it takes a map under `tools/catalog/maps` and a
+line in `tools/catalog/tables.lua`.
 
 Tables load on first use. A missing or refused table is logged, and the calls that need it answer
 "not found". A declared table is read from a loose file first (`DBFilesClient\<name>.db2`, then
@@ -272,7 +309,7 @@ A decoded table is one contiguous block, not one allocation per row:
   value the API returns, so no value changes.
 - **Strings**: one blob per table, shared by every row (and every copy).
 - **Rows**: 12-byte handles (`id`, `parentId`, `record`) in one vector. The `void*` row handles of `wxl.db2`
-  point into it and stay valid until the table is released; the C API and its ABI are unchanged.
+  point into it and stay valid until the handle `Open` gave is released.
 - **Copy table**: a copy is a handle of its own that points at its source's record: no values are duplicated.
   Copies resolve in destination-id order.
 - **id to row**: a dense array when the ids span at most twice the row count (`wdc5::kDenseRatio`, at most
@@ -335,6 +372,9 @@ The tests, declared in the root `CMakeLists.txt`:
   undeclared, a record outside its section or shorter than its fields, a string without its NUL, every shorter file);
 - `wxl-db2-sparse-corpus <file.db2> <shapes> [<rows.tsv>] [<loads>]` decodes one real sparse table, writes its rows for
   another reader and prints its decode time and memory (skipped without arguments);
+- `wxl-db2-table-api` runs the wxl.db2 entry point on made-up files of real catalogue tables: `Table()` for every table,
+  the typed calls (status, rows, a parent from the relationship block or a field, arrays, strings, a sparse table, a
+  `structSize` shorter or longer than the row, a refused file, `FindBy`), `Open` and `Prefetch` by name in any case;
 - `wxl-db2-footprint` is the parity check and the byte count on real tables (above);
 - `wxl-db2-liquid-stock` runs the liquid tables' loads beside the stock `Wow.exe`'s own (`WXL_WOW_EXE`):
   the client's `.dbc` files give the same tables byte for byte, made-up `.db2` files fill every field,
@@ -385,93 +425,7 @@ wxl-db2's lines are in `Logs\wxl-core.log`, tagged `wxl-db2`.
 | Lighting, model or appearance answers are empty | the `lightdb:`, `db2-modeldata:` or `appearance:` line names the table that failed |
 | The game takes long to start, or stops once when a table first loads | the `time:` lines: `time: <file>: read in A ms, decoded in B ms (N rows, M bytes)` for each table the services decode; `time: WowClientDB_Common<XRec>::Load took A ms ...; B ms in the N replaced loads so far` for each client table loaded with its retail rows (the last one gives the total); a replaced load's own line ends with `read in A ms, decoded and joined in B ms`; `lightdb:`, `appearance:`, `db2-fdid:`, `db2-modeldata:` and `sound:` end with their whole time, `names: <file>: ... read in A ms, indexed in B ms`. Developer: `wxl-db2-load-times` times the same loads on the stock image with real files |
 
-### Sounds: what a retail kit becomes
-
-The client keeps a kit as a `VSOUNDKITDEF` (`SI2::InitSoundKitLookup`, Wow.exe `0x004CD4A0`, fills one from each
-`SoundEntries` row, at most ten files). A retail kit fills it this way:
-
-| Client field | From | Note |
-|---|---|---|
-| `m_id` | `SoundKit.ID` | the id as Blizzard numbers it |
-| `m_files[0..9]` | `SoundKitEntry.FileDataID` of the kit's entries, by entry id | the path from the name tables (`SoundFilePath.db2`); the first ten kept |
-| `m_frequencies[]` | `SoundKitEntry.Frequency` (a `u8`) | 0 made 1: a weight of 0 is never picked |
-| `m_numFiles` | the entries kept | entries under a `PlayerConditionID` are left out unless all are |
-| `m_volume` | `SoundKit.VolumeFloat` x the mean of the kept entries' `Volume` | the client has one volume a kit |
-| `m_minDistance`, `m_distanceCutoff` | `SoundKit.MinDistance`, `DistanceCutoff` | |
-| `m_flags` | `SoundKit.Flags & 0xE20` | the bits `PlaySoundKit` (`0x004C6A40`) reads: 0x20, 0x200 looping, 0x400, 0x800 |
-| `m_advancedId`, `m_advanced` | 0 | `SoundKitAdvancedID` names a retail table, not the client's `SoundEntriesAdvanced` |
-| `m_name` | `SoundKit <id>` | names the kit's two FMOD sound groups, as the client's rows' names do |
-
-The client's own kits stay as `InitSoundKitLookup` built them; a retail kit goes into the same array (widened once
-to the largest retail id), so the engine's shutdown and restart treat it as its own. Each footstep cache has one slot
-per `TerrainTypeSounds` id: a `TerrainType` or `FootstepTerrainLookup` row whose terrain sound lies past them is left
-out (the client would read or write past the cache). A pallet column narrower than 32 bits (`u8`, `u16`) is read to
-its width: the 32 bits a pallet stores can carry other bits above it.
-
-### Spell visuals: what a retail visual becomes
-
-A visual is made from every `SpellVisual` row the data holds and what it reaches; a kit, attach or name no visual
-reaches is not made. Each line of the client's `SpellVisualRec` / `SpellVisualKitRec` and the source:
-
-| Client field | From | Note |
-|---|---|---|
-| `SpellVisual.m_precastKit` | the visual's `SpellVisualEvent` of `StartEvent` 1 | The moments are proven on the 9 392 visuals both clients hold: events 1 -> precast (2 631 of 2 784), 3 -> cast (4 928 of 5 171), 6 on caster or target (target type 1, 2) -> impact (8 140 of 8 466; retail plays the client's impact kit on both), 6 on type 4 -> target impact, 6 on type 3 -> instant area, 5 -> impact area, 9 -> persistent area, 7 and the visual's `StateKit` -> state (3 738 of 3 859), 8 -> state done, 11 -> channel, 4 -> missile targeting. The client has one kit a moment: the first event (by id) fills it; with `RetailSpellMoments`, the effects of the moment's other kits join it, and a visual without a channel kit gets its precast kit as one (`UpdateChannelEffects` 0x0072BC70 plays the channel kit of a spell the client channels) |
-| `m_hasMissile`, `m_missileModel` | the first row (by id) of the visual's `SpellVisualMissile` set (`SpellVisualMissileSetID`): 1 and its `SpellVisualEffectNameID` (that name's row is made, the model's path from the name tables); a name of `Type` 3..7 is a weapon, -1..-5; `SpellVisualEffectNameID` 0 stays 0 (the cast's ammo) | 0 without a set. The client has one projectile a visual: the set's other rows are not carried. A name drawing neither a model nor a weapon gives no projectile (the client would draw its error cube) |
-| `m_missileSound` | the missile row's `SoundEntriesID` | a `SoundKit` id, played through `GetSoundKitDef` |
-| `m_missileFollowGroundHeight`, `DropSpeed`, `Approach`, `Flags` | the missile row's `FollowGroundHeight`, `FollowGroundDropSpeed`, `FollowGroundApproach`, `Flags & 0xF` | retail sets 0x200 on every row; the client reads 0x1, 0x4 and 0x8, and the rest only with 0x1 |
-| `m_missileMotion` | the missile row's `SpellMissileMotionID`, when the client's `SpellMissileMotion` holds it | its script is the client's; a motion it lacks is not carried |
-| `m_missileAttachment`, `m_missileDestinationAttachment` | the visual's `MissileAttachment`, `MissileDestinationAttachment` as an index of the client's table (`s_effectAttachmentIds`: 20, 34, 19, 21, 22, 17, 23, 24, 25, 15, 16, 37, 38, the ranged weapon -2, 47, 48), -1 kept | an id the table has no index for: both raw, under the visual flag 0x200 |
-| `m_missileCastOffset`, `m_missileImpactOffset`, `m_animEventSoundID` | the same columns | |
-| `m_missilePathType` | 0 | the client never reads it |
-| `m_flags` | the visual's `Flags & 0x17D` (0x1, 0x4, 0x8, 0x10, 0x20, 0x40, 0x100), plus 0x200 for raw attachments | the bits the client reads keep their meaning. Not carried (counted): positioners, missile `AnimKitID`, `DecayTimeAfterImpact`, the effect name's `BaseMissileSpeed` (the client flies at the spell's speed), `RaidSpellVisualMissileSetID` |
-| `SpellVisualKit.m_animID`, `m_startAnimID` | the kit's first `SpellVisualAnim` effect (`EffectType` 6): `LoopAnimID`, `InitialAnimID`; with `RetailSpellAnimations`, by `AnimKitID` the kit's first `AnimKitSegment.AnimID` as `m_animID` (Fireball 182402: 51 then 53, the client's own Fireball), past 505 the first retail `AnimationData.Fallback` the client has | -1 for none, past the client's `AnimationData` without a fallback, or by `AnimKitID` without `AnimKitSegment` |
-| `m_soundID` | the kit's first `SoundKit` effect (`EffectType` 5), by effect id | played through the client's `SoundEntries` or the retail kit (`wxl.sound`) |
-| effect slots, `m_worldEffect`, `m_shakeID`, `m_charProc` | 0, 0 (a persistent area kit with `RetailSpellMoments`: its first model attach's name, the model its dynamic object draws: `CGDynamicObject_C::GetVisualEffectNameRec` 0x00704B30 reads +0x38 then +0x14, `ObjectVisKitProc` 0x00704F60 plays only the Blizzard procedure and the sound), 0, -1 | a retail kit carries its models as model attaches; procedures, camera effects and effect types 4, 7..20 are not carried |
-| `SpellVisualKitModelAttach` | the kit's `EffectType` 2 effects: the `SpellVisualKitModelAttach` row of that id, its parent the kit | `SpellVisualEffectNameID`, `AttachmentID`, `Offset`, `Yaw`, `Pitch`, `Roll`; not carried: `Scale` (a name only lone kits' attaches name takes theirs, `RetailLoneKits`), `PositionerID`, `StartDelay`, animations, variations. With `RetailSpellAttachments`, an origin attach a positioner places on an attachment of the unit takes that attachment (Blizzard's cast hands: positioners 23 and 24 start on 21 and 22; Shadow Bolt's cast: 251 on 38), and the virtual attachment 56 becomes 38: an attachment the model lacks puts the effect on the unit's origin (`CM2Model::AttachToParent` 0x00831630 keeps index 0xFFFF, `AnimateAttachmentsMT` 0x0082E550 then takes the parent's base matrix), and none of the 24 player skeletons holds 23..25 or 56. Retail `AttachmentID` -1 is the model's origin, following the unit; the client's -1 is a place in the world (`PlaySpellVisualKit` makes a world effect at the unit's position, which stays there): on a state or channel kit, retail -1 becomes Base (19), attached; a one-shot or place kit keeps -1 |
-| `SpellVisualEffectName.m_fileName` | `ModelFileDataID`'s path (the name tables) | |
-| `m_name` | the client's own name for an id it holds, else the model's file name | |
-| `m_areaEffectSize`, `m_scale`, `m_minAllowedScale`, `m_maxAllowedScale` | `EffectRadius`, `Scale`, `MinAllowedScale`, `MaxAllowedScale` | |
-
-The four tables load in `StaticDBLoadAll` (`ClientDBInitialize`), before `SpellVisualsInitialize` builds the model
-attach list of each kit (`WowClientInit` 0x004042A7): the line after it says how many retail kits it listed.
-
-The projectile's columns are proven on the 1 800 visuals both clients hold with a projectile (12.1.7 tables against
-the client's `SpellVisual.dbc`, test `wxl-db2-spell-missile-retail`): 1 797 get one; the model id is the client's on
-1 748 (72 of them weapons), retail's own on 49; the sound on 1 735, the attachment on 1 788, the destination on 1 796,
-the follow-ground the client reads on 1 792, the motion on 1 777 of 1 796, the offsets on 1 796 of 1 797. The visual
-flags the client reads are the same on 9 365 of the 9 392 visuals both hold. `SpellVisualMissile` is optional: an
-export without it gives the visuals without projectiles, as before.
-
-### Weapon enchantment visuals: what a retail visual becomes
-
-The client 3.3.5 draws a weapon's enchantment as `SpellItemEnchantment.m_itemVisual` -> `ItemVisuals.m_slot[0..4]` ->
-`ItemVisualEffects.m_model`, a model path attached to the weapon's attachment 0..4
-(`CCharacterComponent::ComponentUtilAddItemVisual` 0x004EA8F0; the visual is the first non-zero of the slot's two
-enchantments, `VisibleItem_C::GetItemEnchantmentVisualID` 0x00759050). Retail names the models directly:
-
-| Client field | From | Note |
-|---|---|---|
-| `ItemVisuals.m_slot[i]` | `ItemVisuals.ModelFileID[i]` (12.1.7 layout 4D7EF22C) | the `ItemVisualEffects` row made for that model; 0 for none, for a model no name table names or whose file the archives lack |
-| `ItemVisualEffects.m_model` | the model's path (the name tables) | one row per model, ids after the client's own (its file's largest id + 1), in FileDataID order |
-| `SpellItemEnchantment.m_itemVisual` | `ItemVisual` (layout 952B72B2) | for an id the client holds, only this field changes |
-| `SpellItemEnchantment.m_name` | `Name_lang` | an id only retail holds; its other fields are 0 (effects, charges, condition, skill, level: retail values mean other things) |
-| not carried | `ItemVisualsXEffect`, `SpellVisualKitId1/2` | per-subclass rows, kits and scales the client has no field for; a visual made of kits only draws nothing and is left out |
-
-The three tables load in `StaticDBLoadAll` (`ClientDBInitialize`): `ItemVisualEffects`, then `ItemVisuals`, then
-`SpellItemEnchantment`. The models are read once, at that load, for their emitter count (M2 header, version 264 and
-later: ribbon emitters at 0x120, particle emitters at 0x128).
-
-### Particle colours
-
-The client 3.3.5 recolours a model from its display's `ParticleColorID` (`ReplaceParticleColor` 0x004EA9E0:
-`CM2Model::ReplaceParticleColor` of colour indices 11, 12 and 13 with `m_start[i]`, `m_mid[i]`, `m_end[i]`), and
-paints the three green (`0xFF00FF00`) when the id is not 0 and the table has no row for it. It does so for an item
-attached to a character (`CCharacterComponent::AddLink` 0x004EAA70, `ItemDisplayInfo.ParticleColorID`) and for a
-creature's skin (`CCharacterComponent::ReplaceMonsterSkin` 0x004F20C0, `CreatureDisplayInfo.ParticleColorID`; the
-creature displays wxl-db2 adds keep that column at 0). Retail 12.1.7 keeps the same record: three arrays of three colours, `Start`, `MID`, `End` (layout
-D58506F1), read value for value (103 of the client's 106 rows are the same ten values; 292, 309 and 585 differ). The
-table loads in `StaticDBLoadAll` (`WowClientDB_Common<ParticleColorRec>::Load` 0x0064A0E0, 10 columns, rows of 0x28
-bytes). The retail file's sections under an encryption key hold rows of id 0 (6 in 12.1.7): they are left out.
+What each retail table becomes in the client (sounds, spell visuals, weapon enchantment visuals, particle colours): [docs/retail-conversions.md](docs/retail-conversions.md).
 
 ## ðŸ“„ License
 

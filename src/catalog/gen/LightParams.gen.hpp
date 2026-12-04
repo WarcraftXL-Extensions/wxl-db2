@@ -59,28 +59,28 @@ namespace wxl_db2::catalog
         "lightparams", "lightparams.db2", 0, kLightParamsFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_LightParamsRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2LightParamsRow.
     inline constexpr Column kLightParamsColumns[] = {
-        { 0, 3, Kind::Float, offsetof(WXL_LightParamsRow, overrideCelestialSphere) }, // OverrideCelestialSphere
-        { 1, 3, Kind::Float, offsetof(WXL_LightParamsRow, overrideSunPosition) }, // OverrideSunPosition
-        { 2, 1, Kind::Value, offsetof(WXL_LightParamsRow, highlightSky) }, // HighlightSky
-        { 3, 1, Kind::Value, offsetof(WXL_LightParamsRow, lightSkyboxId) }, // LightSkyboxID
-        { 4, 1, Kind::Value, offsetof(WXL_LightParamsRow, cloudTypeId) }, // CloudTypeID
-        { 5, 1, Kind::Float, offsetof(WXL_LightParamsRow, glow) }, // Glow
-        { 6, 1, Kind::Float, offsetof(WXL_LightParamsRow, waterShallowAlpha) }, // WaterShallowAlpha
-        { 7, 1, Kind::Float, offsetof(WXL_LightParamsRow, waterDeepAlpha) }, // WaterDeepAlpha
-        { 8, 1, Kind::Float, offsetof(WXL_LightParamsRow, oceanShallowAlpha) }, // OceanShallowAlpha
-        { 9, 1, Kind::Float, offsetof(WXL_LightParamsRow, oceanDeepAlpha) }, // OceanDeepAlpha
-        { 10, 1, Kind::Value, offsetof(WXL_LightParamsRow, flags) }, // Flags
-        { 12, 1, Kind::Float, offsetof(WXL_LightParamsRow, sunPolar) }, // SunPolar
-        { 13, 1, Kind::Float, offsetof(WXL_LightParamsRow, sunAzimuth) }, // SunAzimuth
-        { 14, 1, Kind::Float, offsetof(WXL_LightParamsRow, sunAttenuationStart) }, // SunAttenuationStart
-        { 15, 1, Kind::Float, offsetof(WXL_LightParamsRow, sunAttenuationEnd) }, // SunAttenuationEnd
+        { 0, 3, Kind::Float, offsetof(WXL_Db2LightParamsRow, overrideCelestialSphere) }, // OverrideCelestialSphere
+        { 1, 3, Kind::Float, offsetof(WXL_Db2LightParamsRow, overrideSunPosition) }, // OverrideSunPosition
+        { 2, 1, Kind::Value, offsetof(WXL_Db2LightParamsRow, highlightSky) }, // HighlightSky
+        { 3, 1, Kind::Value, offsetof(WXL_Db2LightParamsRow, lightSkyboxId) }, // LightSkyboxID
+        { 4, 1, Kind::Value, offsetof(WXL_Db2LightParamsRow, cloudTypeId) }, // CloudTypeID
+        { 5, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, glow) }, // Glow
+        { 6, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, waterShallowAlpha) }, // WaterShallowAlpha
+        { 7, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, waterDeepAlpha) }, // WaterDeepAlpha
+        { 8, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, oceanShallowAlpha) }, // OceanShallowAlpha
+        { 9, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, oceanDeepAlpha) }, // OceanDeepAlpha
+        { 10, 1, Kind::Value, offsetof(WXL_Db2LightParamsRow, flags) }, // Flags
+        { 12, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, sunPolar) }, // SunPolar
+        { 13, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, sunAzimuth) }, // SunAzimuth
+        { 14, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, sunAttenuationStart) }, // SunAttenuationStart
+        { 15, 1, Kind::Float, offsetof(WXL_Db2LightParamsRow, sunAttenuationEnd) }, // SunAttenuationEnd
     };
 
     inline constexpr Entry kLightParams{
-        30, "LightParams", WXL_LIGHT_PARAMS_API_VERSION, &kLightParamsDefinition,
-        sizeof(WXL_LightParamsRow), kLightParamsColumns,
+        30, "LightParams", WXL_DB2_LIGHT_PARAMS_API_VERSION, &kLightParamsDefinition,
+        sizeof(WXL_Db2LightParamsRow), kLightParamsColumns,
         {},
     };
 }

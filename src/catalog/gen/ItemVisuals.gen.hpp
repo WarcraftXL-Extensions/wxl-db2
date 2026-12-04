@@ -23,14 +23,14 @@ namespace wxl_db2::catalog
         "itemvisuals", "itemvisuals.db2", 0, kItemVisualsFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ItemVisualsRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ItemVisualsRow.
     inline constexpr Column kItemVisualsColumns[] = {
-        { 2, 5, Kind::Value, offsetof(WXL_ItemVisualsRow, modelFileId) }, // ModelFileID
+        { 2, 5, Kind::Value, offsetof(WXL_Db2ItemVisualsRow, modelFileId) }, // ModelFileID
     };
 
     inline constexpr Entry kItemVisuals{
-        48, "ItemVisuals", WXL_ITEM_VISUALS_API_VERSION, &kItemVisualsDefinition,
-        sizeof(WXL_ItemVisualsRow), kItemVisualsColumns,
+        48, "ItemVisuals", WXL_DB2_ITEM_VISUALS_API_VERSION, &kItemVisualsDefinition,
+        sizeof(WXL_Db2ItemVisualsRow), kItemVisualsColumns,
         {},
     };
 }

@@ -31,19 +31,20 @@ namespace wxl_db2::catalog
         "charcomponenttexturesections", "DBFilesClient\\charcomponenttexturesections.db2", 0x2173BA71u, kCharComponentTextureSectionsFields, kCharComponentTextureSectionsRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CharComponentTextureSectionsRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CharComponentTextureSectionsRow.
     inline constexpr Column kCharComponentTextureSectionsColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_CharComponentTextureSectionsRow, sectionType) }, // SectionType
-        { 2, 1, Kind::Value, offsetof(WXL_CharComponentTextureSectionsRow, x) }, // X
-        { 3, 1, Kind::Value, offsetof(WXL_CharComponentTextureSectionsRow, y) }, // Y
-        { 4, 1, Kind::Value, offsetof(WXL_CharComponentTextureSectionsRow, width) }, // Width
-        { 5, 1, Kind::Value, offsetof(WXL_CharComponentTextureSectionsRow, height) }, // Height
-        { 6, 1, Kind::Value, offsetof(WXL_CharComponentTextureSectionsRow, overlapSectionMask) }, // OverlapSectionMask
+        { 1, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureSectionsRow, sectionType) }, // SectionType
+        { 2, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureSectionsRow, x) }, // X
+        { 3, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureSectionsRow, y) }, // Y
+        { 4, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureSectionsRow, width) }, // Width
+        { 5, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureSectionsRow, height) }, // Height
+        // OverlapSectionMask
+        { 6, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureSectionsRow, overlapSectionMask) },
     };
 
     inline constexpr Entry kCharComponentTextureSections{
-        14, "CharComponentTextureSections", WXL_CHAR_COMPONENT_TEXTURE_SECTIONS_API_VERSION, &kCharComponentTextureSectionsDefinition,
-        sizeof(WXL_CharComponentTextureSectionsRow), kCharComponentTextureSectionsColumns,
-        { true, RelationSource::Field, 0, offsetof(WXL_CharComponentTextureSectionsRow, charComponentTextureLayoutId) },
+        14, "CharComponentTextureSections", WXL_DB2_CHAR_COMPONENT_TEXTURE_SECTIONS_API_VERSION, &kCharComponentTextureSectionsDefinition,
+        sizeof(WXL_Db2CharComponentTextureSectionsRow), kCharComponentTextureSectionsColumns,
+        { true, RelationSource::Field, 0, offsetof(WXL_Db2CharComponentTextureSectionsRow, charComponentTextureLayoutId) },
     };
 }

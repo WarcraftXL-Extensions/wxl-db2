@@ -34,16 +34,16 @@ namespace wxl_db2::catalog
         "spellvisualevent", "spellvisualevent.db2", 0, kSpellVisualEventFields, kSpellVisualEventRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualEventRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualEventRow.
     inline constexpr Column kSpellVisualEventColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_SpellVisualEventRow, startEvent) }, // StartEvent
-        { 6, 1, Kind::Value, offsetof(WXL_SpellVisualEventRow, targetType) }, // TargetType
-        { 7, 1, Kind::Value, offsetof(WXL_SpellVisualEventRow, spellVisualKitId) }, // SpellVisualKitID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEventRow, startEvent) }, // StartEvent
+        { 6, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEventRow, targetType) }, // TargetType
+        { 7, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEventRow, spellVisualKitId) }, // SpellVisualKitID
     };
 
     inline constexpr Entry kSpellVisualEvent{
-        36, "SpellVisualEvent", WXL_SPELL_VISUAL_EVENT_API_VERSION, &kSpellVisualEventDefinition,
-        sizeof(WXL_SpellVisualEventRow), kSpellVisualEventColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_SpellVisualEventRow, spellVisualId) },
+        36, "SpellVisualEvent", WXL_DB2_SPELL_VISUAL_EVENT_API_VERSION, &kSpellVisualEventDefinition,
+        sizeof(WXL_Db2SpellVisualEventRow), kSpellVisualEventColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2SpellVisualEventRow, spellVisualId) },
     };
 }

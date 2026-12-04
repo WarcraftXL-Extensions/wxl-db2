@@ -3,8 +3,8 @@
 // PositionerStateEntry: positionerstateentry.db2, layout 855AA6BC (any layout read), table id 47.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_POSITIONER_STATE_ENTRY_API_H
-#define WXL_POSITIONER_STATE_ENTRY_API_H
+#ifndef WXL_DB2_POSITIONER_STATE_ENTRY_API_H
+#define WXL_DB2_POSITIONER_STATE_ENTRY_API_H
 
 #include <stdint.h>
 
@@ -12,22 +12,22 @@
 extern "C" {
 #endif
 
-#define WXL_POSITIONER_STATE_ENTRY_API_VERSION 1
+#define WXL_DB2_POSITIONER_STATE_ENTRY_API_VERSION 1
 #define WXL_DB2_TABLE_POSITIONER_STATE_ENTRY 47 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_PositionerStateEntryRow
+typedef struct WXL_Db2PositionerStateEntryRow
 {
-    uint32_t structSize; ///< set by the caller: sizeof(WXL_PositionerStateEntryRow)
+    uint32_t structSize; ///< set by the caller: sizeof(WXL_Db2PositionerStateEntryRow)
     uint32_t id;         ///< ID, the row id
     uint32_t srcValType; ///< SrcValType
     uint32_t srcVal;     ///< SrcVal
     uint32_t srcType;    ///< SrcType
-} WXL_PositionerStateEntryRow;
+} WXL_Db2PositionerStateEntryRow;
 
-typedef struct WXL_PositionerStateEntryApi
+typedef struct WXL_Db2PositionerStateEntryApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -38,12 +38,12 @@ typedef struct WXL_PositionerStateEntryApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_PositionerStateEntryRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2PositionerStateEntryRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_PositionerStateEntryRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2PositionerStateEntryRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_PositionerStateEntryApi;
+} WXL_Db2PositionerStateEntryApi;
 
 #ifdef __cplusplus
 }
@@ -56,14 +56,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_PositionerStateEntryApi>
+struct wxl_db2::TableTraits<WXL_Db2PositionerStateEntryApi>
 {
-    using Table                           = WXL_PositionerStateEntryApi;
-    using Row                             = WXL_PositionerStateEntryRow;
+    using Table                           = WXL_Db2PositionerStateEntryApi;
+    using Row                             = WXL_Db2PositionerStateEntryRow;
     static constexpr const char* kName    = "PositionerStateEntry";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_POSITIONER_STATE_ENTRY;
-    static constexpr uint32_t    kVersion = WXL_POSITIONER_STATE_ENTRY_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_POSITIONER_STATE_ENTRY_API_VERSION;
 };
 #endif
 
-#endif // WXL_POSITIONER_STATE_ENTRY_API_H
+#endif // WXL_DB2_POSITIONER_STATE_ENTRY_API_H

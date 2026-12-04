@@ -59,18 +59,19 @@ namespace wxl_db2
 
     void SetLoadTimeLog(LoadTimeFn log) { g_loadTimeLog = log; }
 
-    bool Table::Load(const Definition& definition, std::string* error)
+    bool Table::Load(const Definition& definition, std::string* error, bool* absent)
     {
         LoadTime time;
         time.path = definition.filename;
-        const bool loaded = ReadAndDecode(definition, error, time);
+        if (absent) *absent = false;
+        const bool loaded = ReadAndDecode(definition, error, time, absent);
         time.loaded = loaded;
         time.rows = loaded ? m_table.Rows().size() : 0;
         if (g_loadTimeLog) g_loadTimeLog(time);
         return loaded;
     }
 
-    bool Table::ReadAndDecode(const Definition& definition, std::string* error, LoadTime& time)
+    bool Table::ReadAndDecode(const Definition& definition, std::string* error, LoadTime& time, bool* absent)
     {
         // Memory running out (the file's buffer, the names bound) refuses the table: nothing is thrown at the caller.
         try
@@ -120,7 +121,11 @@ namespace wxl_db2
                 locale::Note(path, false, why);
             }
 
-            if (!read(path)) return Fail(error, "DB2: unable to read " + path);
+            if (!read(path))
+            {
+                if (absent) *absent = true;
+                return Fail(error, "DB2: unable to read " + path);
+            }
             if (decode(error)) return true;
             // A refused file is named with its reason.
             if (error) *error = path + ": " + *error;

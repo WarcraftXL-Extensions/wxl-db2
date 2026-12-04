@@ -9,6 +9,12 @@
 
 #include <cstdint>
 
+// Every table once, by id: X(Table, Api, Row) with the table's name (the entry is catalog::k<Table>), its function
+// table type and its row type, for code that must reach each table's types.
+#define WXL_DB2_CATALOG_TABLES(X) \
+    X(Widget, WXL_Db2WidgetApi, WXL_Db2WidgetRow) \
+    X(WidgetPart, WXL_Db2WidgetPartApi, WXL_Db2WidgetPartRow)
+
 namespace wxl_db2::catalog
 {
     // By id, ascending.

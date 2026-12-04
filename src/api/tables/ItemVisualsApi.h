@@ -3,8 +3,8 @@
 // ItemVisuals: itemvisuals.db2, layout 4D7EF22C (any layout read), table id 48.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_ITEM_VISUALS_API_H
-#define WXL_ITEM_VISUALS_API_H
+#ifndef WXL_DB2_ITEM_VISUALS_API_H
+#define WXL_DB2_ITEM_VISUALS_API_H
 
 #include <stdint.h>
 
@@ -12,20 +12,20 @@
 extern "C" {
 #endif
 
-#define WXL_ITEM_VISUALS_API_VERSION 1
+#define WXL_DB2_ITEM_VISUALS_API_VERSION 1
 #define WXL_DB2_TABLE_ITEM_VISUALS 48 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_ItemVisualsRow
+typedef struct WXL_Db2ItemVisualsRow
 {
-    uint32_t structSize;     ///< set by the caller: sizeof(WXL_ItemVisualsRow)
+    uint32_t structSize;     ///< set by the caller: sizeof(WXL_Db2ItemVisualsRow)
     uint32_t id;             ///< ID, the row id
     uint32_t modelFileId[5]; ///< ModelFileID
-} WXL_ItemVisualsRow;
+} WXL_Db2ItemVisualsRow;
 
-typedef struct WXL_ItemVisualsApi
+typedef struct WXL_Db2ItemVisualsApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -36,12 +36,12 @@ typedef struct WXL_ItemVisualsApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_ItemVisualsRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2ItemVisualsRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_ItemVisualsRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2ItemVisualsRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_ItemVisualsApi;
+} WXL_Db2ItemVisualsApi;
 
 #ifdef __cplusplus
 }
@@ -54,14 +54,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_ItemVisualsApi>
+struct wxl_db2::TableTraits<WXL_Db2ItemVisualsApi>
 {
-    using Table                           = WXL_ItemVisualsApi;
-    using Row                             = WXL_ItemVisualsRow;
+    using Table                           = WXL_Db2ItemVisualsApi;
+    using Row                             = WXL_Db2ItemVisualsRow;
     static constexpr const char* kName    = "ItemVisuals";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_ITEM_VISUALS;
-    static constexpr uint32_t    kVersion = WXL_ITEM_VISUALS_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_ITEM_VISUALS_API_VERSION;
 };
 #endif
 
-#endif // WXL_ITEM_VISUALS_API_H
+#endif // WXL_DB2_ITEM_VISUALS_API_H

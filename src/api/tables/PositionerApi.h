@@ -3,8 +3,8 @@
 // Positioner: positioner.db2, layout E0D4FD55 (any layout read), table id 45.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_POSITIONER_API_H
-#define WXL_POSITIONER_API_H
+#ifndef WXL_DB2_POSITIONER_API_H
+#define WXL_DB2_POSITIONER_API_H
 
 #include <stdint.h>
 
@@ -12,20 +12,20 @@
 extern "C" {
 #endif
 
-#define WXL_POSITIONER_API_VERSION 1
+#define WXL_DB2_POSITIONER_API_VERSION 1
 #define WXL_DB2_TABLE_POSITIONER 45 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_PositionerRow
+typedef struct WXL_Db2PositionerRow
 {
-    uint32_t structSize;   ///< set by the caller: sizeof(WXL_PositionerRow)
+    uint32_t structSize;   ///< set by the caller: sizeof(WXL_Db2PositionerRow)
     uint32_t id;           ///< ID, the row id
     uint32_t firstStateId; ///< FirstStateID
-} WXL_PositionerRow;
+} WXL_Db2PositionerRow;
 
-typedef struct WXL_PositionerApi
+typedef struct WXL_Db2PositionerApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -36,12 +36,12 @@ typedef struct WXL_PositionerApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_PositionerRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2PositionerRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_PositionerRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2PositionerRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_PositionerApi;
+} WXL_Db2PositionerApi;
 
 #ifdef __cplusplus
 }
@@ -54,14 +54,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_PositionerApi>
+struct wxl_db2::TableTraits<WXL_Db2PositionerApi>
 {
-    using Table                           = WXL_PositionerApi;
-    using Row                             = WXL_PositionerRow;
+    using Table                           = WXL_Db2PositionerApi;
+    using Row                             = WXL_Db2PositionerRow;
     static constexpr const char* kName    = "Positioner";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_POSITIONER;
-    static constexpr uint32_t    kVersion = WXL_POSITIONER_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_POSITIONER_API_VERSION;
 };
 #endif
 
-#endif // WXL_POSITIONER_API_H
+#endif // WXL_DB2_POSITIONER_API_H

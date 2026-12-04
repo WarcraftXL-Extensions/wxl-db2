@@ -36,29 +36,29 @@ namespace wxl_db2::catalog
         "soundkit", "soundkit.db2", 0, kSoundKitFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SoundKitRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SoundKitRow.
     inline constexpr Column kSoundKitColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_SoundKitRow, soundType) }, // SoundType
-        { 1, 1, Kind::Float, offsetof(WXL_SoundKitRow, volume) }, // VolumeFloat
-        { 2, 1, Kind::Value, offsetof(WXL_SoundKitRow, flags) }, // Flags
-        { 3, 1, Kind::Float, offsetof(WXL_SoundKitRow, minDistance) }, // MinDistance
-        { 4, 1, Kind::Float, offsetof(WXL_SoundKitRow, distanceCutoff) }, // DistanceCutoff
-        { 5, 1, Kind::Value, offsetof(WXL_SoundKitRow, eaxDef) }, // EAXDef
-        { 6, 1, Kind::Value, offsetof(WXL_SoundKitRow, soundKitAdvancedId) }, // SoundKitAdvancedID
-        { 7, 1, Kind::Float, offsetof(WXL_SoundKitRow, volumeVariationPlus) }, // VolumeVariationPlus
-        { 8, 1, Kind::Float, offsetof(WXL_SoundKitRow, volumeVariationMinus) }, // VolumeVariationMinus
-        { 9, 1, Kind::Float, offsetof(WXL_SoundKitRow, pitchVariationPlus) }, // PitchVariationPlus
-        { 10, 1, Kind::Float, offsetof(WXL_SoundKitRow, pitchVariationMinus) }, // PitchVariationMinus
-        { 11, 1, Kind::Value, offsetof(WXL_SoundKitRow, dialogType) }, // DialogType
-        { 12, 1, Kind::Float, offsetof(WXL_SoundKitRow, pitchAdjust) }, // PitchAdjust
-        { 13, 1, Kind::Value, offsetof(WXL_SoundKitRow, busOverwriteId) }, // BusOverwriteID
-        { 14, 1, Kind::Value, offsetof(WXL_SoundKitRow, maxInstances) }, // MaxInstances
-        { 15, 1, Kind::Value, offsetof(WXL_SoundKitRow, soundMixGroupId) }, // SoundMixGroupID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, soundType) }, // SoundType
+        { 1, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, volume) }, // VolumeFloat
+        { 2, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, flags) }, // Flags
+        { 3, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, minDistance) }, // MinDistance
+        { 4, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, distanceCutoff) }, // DistanceCutoff
+        { 5, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, eaxDef) }, // EAXDef
+        { 6, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, soundKitAdvancedId) }, // SoundKitAdvancedID
+        { 7, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, volumeVariationPlus) }, // VolumeVariationPlus
+        { 8, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, volumeVariationMinus) }, // VolumeVariationMinus
+        { 9, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, pitchVariationPlus) }, // PitchVariationPlus
+        { 10, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, pitchVariationMinus) }, // PitchVariationMinus
+        { 11, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, dialogType) }, // DialogType
+        { 12, 1, Kind::Float, offsetof(WXL_Db2SoundKitRow, pitchAdjust) }, // PitchAdjust
+        { 13, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, busOverwriteId) }, // BusOverwriteID
+        { 14, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, maxInstances) }, // MaxInstances
+        { 15, 1, Kind::Value, offsetof(WXL_Db2SoundKitRow, soundMixGroupId) }, // SoundMixGroupID
     };
 
     inline constexpr Entry kSoundKit{
-        3, "SoundKit", WXL_SOUND_KIT_API_VERSION, &kSoundKitDefinition,
-        sizeof(WXL_SoundKitRow), kSoundKitColumns,
+        3, "SoundKit", WXL_DB2_SOUND_KIT_API_VERSION, &kSoundKitDefinition,
+        sizeof(WXL_Db2SoundKitRow), kSoundKitColumns,
         {},
     };
 }

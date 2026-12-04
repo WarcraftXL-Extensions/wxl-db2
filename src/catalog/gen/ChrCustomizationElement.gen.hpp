@@ -33,29 +33,29 @@ namespace wxl_db2::catalog
         "chrcustomizationelement", "DBFilesClient\\chrcustomizationelement.db2", 0x6483C37Eu, kChrCustomizationElementFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationElementRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationElementRow.
     inline constexpr Column kChrCustomizationElementColumns[] = {
         // ChrCustomizationChoiceID
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustomizationChoiceId) },
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustomizationChoiceId) },
         // RelatedChrCustomizationChoiceID
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, relatedChrCustomizationChoiceId) },
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, relatedChrCustomizationChoiceId) },
         // ChrCustomizationGeosetID
-        { 2, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustomizationGeosetId) },
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustomizationGeosetId) },
         // ChrCustomizationSkinnedModelID
-        { 3, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustomizationSkinnedModelId) },
+        { 3, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustomizationSkinnedModelId) },
         // ChrCustomizationMaterialID
-        { 4, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustomizationMaterialId) },
+        { 4, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustomizationMaterialId) },
         // ChrCustomizationBoneSetID
-        { 5, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustomizationBoneSetId) },
+        { 5, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustomizationBoneSetId) },
         // ChrCustomizationCondModelID
-        { 6, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustomizationCondModelId) },
+        { 6, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustomizationCondModelId) },
         // ChrCustItemGeoModifyID
-        { 8, 1, Kind::Value, offsetof(WXL_ChrCustomizationElementRow, chrCustItemGeoModifyId) },
+        { 8, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationElementRow, chrCustItemGeoModifyId) },
     };
 
     inline constexpr Entry kChrCustomizationElement{
-        8, "ChrCustomizationElement", WXL_CHR_CUSTOMIZATION_ELEMENT_API_VERSION, &kChrCustomizationElementDefinition,
-        sizeof(WXL_ChrCustomizationElementRow), kChrCustomizationElementColumns,
+        8, "ChrCustomizationElement", WXL_DB2_CHR_CUSTOMIZATION_ELEMENT_API_VERSION, &kChrCustomizationElementDefinition,
+        sizeof(WXL_Db2ChrCustomizationElementRow), kChrCustomizationElementColumns,
         {},
     };
 }

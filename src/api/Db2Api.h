@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The "wxl.db2" service: load a declared WDC5 table and read its rows by field name.
+// The "wxl.db2" service: the catalogue's tables, each as a typed API (Table) or read by name (Open).
 
 #ifndef WXL_DB2_API_H
 #define WXL_DB2_API_H
@@ -11,61 +11,36 @@
 extern "C" {
 #endif
 
-// Tables and rows are opaque handles: only wxl-db2 dereferences them.
+// A table handle (Open) and a row handle are opaque: only wxl-db2 dereferences them. The catalogue's tables are the
+// ones of src/api/tables/<Table>Api.h; a consumer never supplies a layout.
 
 #define WXL_DB2_API_VERSION 1
-
-/// Where a relationship takes its key from.
-#define WXL_DB2_RELATION_FIELD     0
-#define WXL_DB2_RELATION_ROW_ID    1
-#define WXL_DB2_RELATION_PARENT_ID 2
-
-/// A field's kind (LoadWithKinds).
-#define WXL_DB2_FIELD_VALUE  0 ///< numbers (in a table that is not sparse, a string field reads as one too)
-#define WXL_DB2_FIELD_STRING 1 ///< strings: a sparse table's are inline in its records and read only declared
-
-/// One physical WDC field in file order. Arrays use elements > 1.
-typedef struct WXL_Db2Field
-{
-    const char* name;
-    uint16_t    elements;
-} WXL_Db2Field;
-
-/// One declared relationship to another table.
-typedef struct WXL_Db2Relation
-{
-    const char* name;
-    uint32_t    source;       ///< one of WXL_DB2_RELATION_*
-    const char* sourceField;  ///< used when source == WXL_DB2_RELATION_FIELD
-    uint16_t    sourceElement;
-    const char* targetTable;
-    const char* targetField;  ///< "@id" when the target uses its row id
-} WXL_Db2Relation;
-
-/// One table layout: every physical field in file order. Borrowed only during Load.
-typedef struct WXL_Db2Definition
-{
-    const char*            name;
-    const char*            filename;   ///< under DBFilesClient\ unless it names a folder
-    uint32_t                layoutHash; ///< 0 accepts any layout
-    const WXL_Db2Field*    fields;
-    uint32_t                fieldCount;
-    const WXL_Db2Relation* relations;
-    uint32_t                relationCount;
-    int                     required;
-} WXL_Db2Definition;
 
 typedef struct WXL_Db2Api
 {
     uint32_t structSize;
     uint32_t apiVersion;
 
-    /// Reads and decodes the table. @return a handle to Release, or NULL with the reason in errorBuf
-    /// (which may be NULL).
-    void*(__cdecl* Load)(const WXL_Db2Definition* definition, char* errorBuf, size_t errorBufSize);
+    /// The function table of a catalogue table, to cast to WXL_Db2<Table>Api (src/api/tables/<Table>Api.h; its
+    /// WXL_DB2_TABLE_<TABLE> and WXL_DB2_<TABLE>_API_VERSION are the arguments; api/Db2Tables.hpp does it by type). The
+    /// table stays valid for the process and is the same at each call; the table's file is read at the first call of
+    /// one of its entries. A `version` below the table's gets the table too (a newer one only appends).
+    /// @return NULL for an unknown `tableId` or a `version` above the table's.
+    const void*(__cdecl* Table)(uint32_t tableId, uint32_t version);
 
-    /// Frees a handle from Load.
+    /// Reads and decodes the catalogue table named `name` (the definition's name, e.g. "ChrRaces", ASCII letters in
+    /// either case). @return a handle to Release, or NULL with the reason in errorBuf (which may be NULL).
+    void*(__cdecl* Open)(const char* name, char* errorBuf, size_t errorBufSize);
+
+    /// Frees a handle from Open. The table itself stays decoded while another handle or its API holds it.
     void(__cdecl* Release)(void* table);
+
+    /// Reads the file of the table named `name` now (the locale's file first) and decodes it on a thread of its own,
+    /// then returns: the decoding of a large table no longer stops the frame that needs it. The next Open or first
+    /// call of the table's API takes that table, waiting for the thread if it has not finished. Call it from the
+    /// client's main thread. @return 1 when the reading started now or earlier or the table is loaded, 0 when the
+    /// name is unknown, the file cannot be read or the table was refused.
+    int(__cdecl* Prefetch)(const char* name);
 
     /// Row count and row handles by position or id; NULL when absent.
     uint32_t(__cdecl* RowCount)(void* table);
@@ -75,36 +50,23 @@ typedef struct WXL_Db2Api
     uint32_t(__cdecl* RowId)(const void* row);
     uint32_t(__cdecl* RowParentId)(const void* row);
 
-    /// A field's value by declared name; element 0 for scalars, 0 when unknown.
+    /// A field's value by the catalogue's name for it (the definition's field name, case as written); element 0 for
+    /// scalars, 0 when unknown. A sparse table's string field gives its place in the table's text.
     uint32_t(__cdecl* Value)(void* table, const void* row, const char* field, uint32_t element);
     size_t(__cdecl* FieldIndex)(void* table, const char* field);
     size_t(__cdecl* ElementCount)(void* table, const char* field);
 
-    /// A declared relation's key for one row: a row id for FindRow on the target table.
+    /// A relation's key for one row, by the relation's name in the definition: a row id for FindRow on the target
+    /// table. 0 for a relation the definition does not declare.
     uint32_t(__cdecl* RelationKey)(void* table, const void* row, const char* relation);
 
     uint32_t(__cdecl* LayoutHash)(void* table);
     uint32_t(__cdecl* TableHash)(void* table);
 
-    /// A string field's text by name, valid until Release: "" when the row holds no string, NULL when
-    /// the field is unknown or not an uncompressed 32-bit column, or the element or offset is out of range.
+    /// A string field's text by name, valid until Release: "" when the row holds no string, NULL when the field is
+    /// unknown or not a string column (an uncompressed 32-bit one; in a sparse table, one the catalogue declares a
+    /// string), or the element or offset is out of range.
     const char*(__cdecl* String)(void* table, const void* row, const char* field, uint32_t element);
-
-    /// Load, with each field's kind: fieldKinds[i], a WXL_DB2_FIELD_*, for definition->fields[i] (NULL:
-    /// every field a value). A sparse table (records reached through an offset map, strings inline, e.g. Spell.db2,
-    /// ItemSparse.db2) reads only with its string fields named; String then reads them, and Value gives a string
-    /// field's place in the table's text. Its sections under an encryption key are left out (no key is known). Other
-    /// tables read as Load reads them.
-    void*(__cdecl* LoadWithKinds)(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf,
-                                  size_t errorBufSize);
-
-    /// Reads the table's file now (the locale's file first, as Load does) and decodes it on a thread of its own, then returns:
-    /// the decoding of a large table (Spell.db2, SpellMisc.db2: 420 000 rows, a second or more) no longer stops the frame that needs it.
-    /// The next Load or LoadWithKinds of the same file, fields, kinds, layout and relations takes that table, waiting for the thread if it
-    /// has not finished; a decoding that failed is done again by that Load, which then says why. fieldKinds as LoadWithKinds (NULL: every
-    /// field a value). Call it from the client's main thread, as Load. @return 1 when the reading started now or earlier, 0 when the
-    /// definition is refused or the file cannot be read.
-    int(__cdecl* Prefetch)(const WXL_Db2Definition* definition, const uint8_t* fieldKinds);
 } WXL_Db2Api;
 
 #ifdef __cplusplus

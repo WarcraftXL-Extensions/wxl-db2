@@ -26,15 +26,15 @@ namespace wxl_db2::catalog
         false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationReqChoiceRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationReqChoiceRow.
     inline constexpr Column kChrCustomizationReqChoiceColumns[] = {
         // ChrCustomizationChoiceID
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationReqChoiceRow, chrCustomizationChoiceId) },
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqChoiceRow, chrCustomizationChoiceId) },
     };
 
     inline constexpr Entry kChrCustomizationReqChoice{
-        19, "ChrCustomizationReqChoice", WXL_CHR_CUSTOMIZATION_REQ_CHOICE_API_VERSION, &kChrCustomizationReqChoiceDefinition,
-        sizeof(WXL_ChrCustomizationReqChoiceRow), kChrCustomizationReqChoiceColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_ChrCustomizationReqChoiceRow, chrCustomizationReqId) },
+        19, "ChrCustomizationReqChoice", WXL_DB2_CHR_CUSTOMIZATION_REQ_CHOICE_API_VERSION, &kChrCustomizationReqChoiceDefinition,
+        sizeof(WXL_Db2ChrCustomizationReqChoiceRow), kChrCustomizationReqChoiceColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2ChrCustomizationReqChoiceRow, chrCustomizationReqId) },
     };
 }

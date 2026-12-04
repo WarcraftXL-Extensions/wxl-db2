@@ -24,14 +24,14 @@ namespace wxl_db2::catalog
         "animationdata", "animationdata.db2", 0, kAnimationDataFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_AnimationDataRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2AnimationDataRow.
     inline constexpr Column kAnimationDataColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_AnimationDataRow, fallback) }, // Fallback
+        { 0, 1, Kind::Value, offsetof(WXL_Db2AnimationDataRow, fallback) }, // Fallback
     };
 
     inline constexpr Entry kAnimationData{
-        44, "AnimationData", WXL_ANIMATION_DATA_API_VERSION, &kAnimationDataDefinition,
-        sizeof(WXL_AnimationDataRow), kAnimationDataColumns,
+        44, "AnimationData", WXL_DB2_ANIMATION_DATA_API_VERSION, &kAnimationDataDefinition,
+        sizeof(WXL_Db2AnimationDataRow), kAnimationDataColumns,
         {},
     };
 }

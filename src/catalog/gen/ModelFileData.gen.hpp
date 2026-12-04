@@ -27,16 +27,16 @@ namespace wxl_db2::catalog
         "modelfiledata", "ModelFileData.db2", 0, kModelFileDataFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ModelFileDataRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ModelFileDataRow.
     inline constexpr Column kModelFileDataColumns[] = {
-        { 0, 6, Kind::Float, offsetof(WXL_ModelFileDataRow, geoBox) }, // GeoBox
-        { 2, 1, Kind::Value, offsetof(WXL_ModelFileDataRow, flags) }, // Flags
-        { 3, 1, Kind::Value, offsetof(WXL_ModelFileDataRow, lodCount) }, // LodCount
+        { 0, 6, Kind::Float, offsetof(WXL_Db2ModelFileDataRow, geoBox) }, // GeoBox
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ModelFileDataRow, flags) }, // Flags
+        { 3, 1, Kind::Value, offsetof(WXL_Db2ModelFileDataRow, lodCount) }, // LodCount
     };
 
     inline constexpr Entry kModelFileData{
-        27, "ModelFileData", WXL_MODEL_FILE_DATA_API_VERSION, &kModelFileDataDefinition,
-        sizeof(WXL_ModelFileDataRow), kModelFileDataColumns,
-        { true, RelationSource::Field, 4, offsetof(WXL_ModelFileDataRow, modelResourcesId) },
+        27, "ModelFileData", WXL_DB2_MODEL_FILE_DATA_API_VERSION, &kModelFileDataDefinition,
+        sizeof(WXL_Db2ModelFileDataRow), kModelFileDataColumns,
+        { true, RelationSource::Field, 4, offsetof(WXL_Db2ModelFileDataRow, modelResourcesId) },
     };
 }

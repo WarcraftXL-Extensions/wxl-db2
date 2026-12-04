@@ -41,15 +41,15 @@ namespace wxl_db2::catalog
         "animkitsegment", "animkitsegment.db2", 0, kAnimKitSegmentFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_AnimKitSegmentRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2AnimKitSegmentRow.
     inline constexpr Column kAnimKitSegmentColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_AnimKitSegmentRow, orderIndex) }, // OrderIndex
-        { 2, 1, Kind::Value, offsetof(WXL_AnimKitSegmentRow, animId) }, // AnimID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, orderIndex) }, // OrderIndex
+        { 2, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, animId) }, // AnimID
     };
 
     inline constexpr Entry kAnimKitSegment{
-        43, "AnimKitSegment", WXL_ANIM_KIT_SEGMENT_API_VERSION, &kAnimKitSegmentDefinition,
-        sizeof(WXL_AnimKitSegmentRow), kAnimKitSegmentColumns,
-        { true, RelationSource::Field, 0, offsetof(WXL_AnimKitSegmentRow, parentAnimKitId) },
+        43, "AnimKitSegment", WXL_DB2_ANIM_KIT_SEGMENT_API_VERSION, &kAnimKitSegmentDefinition,
+        sizeof(WXL_Db2AnimKitSegmentRow), kAnimKitSegmentColumns,
+        { true, RelationSource::Field, 0, offsetof(WXL_Db2AnimKitSegmentRow, parentAnimKitId) },
     };
 }

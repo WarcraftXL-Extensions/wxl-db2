@@ -34,10 +34,10 @@ namespace wxl_db2::catalog
         false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_WidgetPartRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2WidgetPartRow.
     inline constexpr Column kWidgetPartColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_WidgetPartRow, slot) }, // Slot
-        { 4, 2, Kind::Float, offsetof(WXL_WidgetPartRow, tint) }, // Tint
+        { 1, 1, Kind::Value, offsetof(WXL_Db2WidgetPartRow, slot) }, // Slot
+        { 4, 2, Kind::Float, offsetof(WXL_Db2WidgetPartRow, tint) }, // Tint
     };
 
     // FindBy<Field>, in the function table's order.
@@ -47,9 +47,9 @@ namespace wxl_db2::catalog
     };
 
     inline constexpr Entry kWidgetPart{
-        7, "WidgetPart", WXL_WIDGET_PART_API_VERSION, &kWidgetPartDefinition,
-        sizeof(WXL_WidgetPartRow), kWidgetPartColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_WidgetPartRow, widgetId) },
+        7, "WidgetPart", WXL_DB2_WIDGET_PART_API_VERSION, &kWidgetPartDefinition,
+        sizeof(WXL_Db2WidgetPartRow), kWidgetPartColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2WidgetPartRow, widgetId) },
         kWidgetPartLookups,
     };
 }

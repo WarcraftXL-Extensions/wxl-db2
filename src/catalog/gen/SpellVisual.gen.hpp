@@ -37,25 +37,25 @@ namespace wxl_db2::catalog
         "spellvisual", "spellvisual.db2", 0, kSpellVisualFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualRow.
     inline constexpr Column kSpellVisualColumns[] = {
-        { 0, 3, Kind::Float, offsetof(WXL_SpellVisualRow, missileCastOffset) }, // MissileCastOffset
-        { 1, 3, Kind::Float, offsetof(WXL_SpellVisualRow, missileImpactOffset) }, // MissileImpactOffset
-        { 2, 1, Kind::Value, offsetof(WXL_SpellVisualRow, stateKit) }, // StateKit
-        { 3, 1, Kind::Value, offsetof(WXL_SpellVisualRow, animEventSoundId) }, // AnimEventSoundID
-        { 4, 1, Kind::Value, offsetof(WXL_SpellVisualRow, flags) }, // Flags
-        { 5, 1, Kind::Value, offsetof(WXL_SpellVisualRow, missileAttachment) }, // MissileAttachment
+        { 0, 3, Kind::Float, offsetof(WXL_Db2SpellVisualRow, missileCastOffset) }, // MissileCastOffset
+        { 1, 3, Kind::Float, offsetof(WXL_Db2SpellVisualRow, missileImpactOffset) }, // MissileImpactOffset
+        { 2, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, stateKit) }, // StateKit
+        { 3, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, animEventSoundId) }, // AnimEventSoundID
+        { 4, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, flags) }, // Flags
+        { 5, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, missileAttachment) }, // MissileAttachment
         // MissileDestinationAttachment
-        { 6, 1, Kind::Value, offsetof(WXL_SpellVisualRow, missileDestinationAttachment) },
-        { 7, 1, Kind::Value, offsetof(WXL_SpellVisualRow, missileCastPositionerId) }, // MissileCastPositionerID
-        { 8, 1, Kind::Value, offsetof(WXL_SpellVisualRow, missileImpactPositionerId) }, // MissileImpactPositionerID
-        { 9, 1, Kind::Value, offsetof(WXL_SpellVisualRow, missileTargetingKit) }, // MissileTargetingKit
-        { 12, 1, Kind::Value, offsetof(WXL_SpellVisualRow, spellVisualMissileSetId) }, // SpellVisualMissileSetID
+        { 6, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, missileDestinationAttachment) },
+        { 7, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, missileCastPositionerId) }, // MissileCastPositionerID
+        { 8, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, missileImpactPositionerId) }, // MissileImpactPositionerID
+        { 9, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, missileTargetingKit) }, // MissileTargetingKit
+        { 12, 1, Kind::Value, offsetof(WXL_Db2SpellVisualRow, spellVisualMissileSetId) }, // SpellVisualMissileSetID
     };
 
     inline constexpr Entry kSpellVisual{
-        35, "SpellVisual", WXL_SPELL_VISUAL_API_VERSION, &kSpellVisualDefinition,
-        sizeof(WXL_SpellVisualRow), kSpellVisualColumns,
+        35, "SpellVisual", WXL_DB2_SPELL_VISUAL_API_VERSION, &kSpellVisualDefinition,
+        sizeof(WXL_Db2SpellVisualRow), kSpellVisualColumns,
         {},
     };
 }

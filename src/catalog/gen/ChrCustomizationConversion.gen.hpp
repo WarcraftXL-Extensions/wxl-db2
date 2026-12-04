@@ -33,19 +33,19 @@ namespace wxl_db2::catalog
         false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationConversionRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationConversionRow.
     inline constexpr Column kChrCustomizationConversionColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationConversionRow, chrRacesId) }, // ChrRacesID
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationConversionRow, sex) }, // Sex
-        { 2, 1, Kind::Value, offsetof(WXL_ChrCustomizationConversionRow, optionId) }, // OptionID
-        { 3, 1, Kind::Value, offsetof(WXL_ChrCustomizationConversionRow, data) }, // Data
-        { 5, 1, Kind::Value, offsetof(WXL_ChrCustomizationConversionRow, dependentOptionId) }, // DependentOptionID
-        { 6, 1, Kind::Value, offsetof(WXL_ChrCustomizationConversionRow, dependentData) }, // DependentData
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationConversionRow, chrRacesId) }, // ChrRacesID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationConversionRow, sex) }, // Sex
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationConversionRow, optionId) }, // OptionID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationConversionRow, data) }, // Data
+        { 5, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationConversionRow, dependentOptionId) }, // DependentOptionID
+        { 6, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationConversionRow, dependentData) }, // DependentData
     };
 
     inline constexpr Entry kChrCustomizationConversion{
-        20, "ChrCustomizationConversion", WXL_CHR_CUSTOMIZATION_CONVERSION_API_VERSION, &kChrCustomizationConversionDefinition,
-        sizeof(WXL_ChrCustomizationConversionRow), kChrCustomizationConversionColumns,
-        { true, RelationSource::Field, 4, offsetof(WXL_ChrCustomizationConversionRow, chrCustomizationChoiceId) },
+        20, "ChrCustomizationConversion", WXL_DB2_CHR_CUSTOMIZATION_CONVERSION_API_VERSION, &kChrCustomizationConversionDefinition,
+        sizeof(WXL_Db2ChrCustomizationConversionRow), kChrCustomizationConversionColumns,
+        { true, RelationSource::Field, 4, offsetof(WXL_Db2ChrCustomizationConversionRow, chrCustomizationChoiceId) },
     };
 }

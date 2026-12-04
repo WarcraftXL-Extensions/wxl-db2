@@ -29,11 +29,11 @@ namespace wxl_db2::catalog
         "spellvisualkit", "spellvisualkit.db2", 0, kSpellVisualKitFields,
     };
 
-    // No kept field: WXL_SpellVisualKitRow holds the row id only.
+    // No kept field: WXL_Db2SpellVisualKitRow holds the row id only.
 
     inline constexpr Entry kSpellVisualKit{
-        37, "SpellVisualKit", WXL_SPELL_VISUAL_KIT_API_VERSION, &kSpellVisualKitDefinition,
-        sizeof(WXL_SpellVisualKitRow), {},
+        37, "SpellVisualKit", WXL_DB2_SPELL_VISUAL_KIT_API_VERSION, &kSpellVisualKitDefinition,
+        sizeof(WXL_Db2SpellVisualKitRow), {},
         {},
     };
 }

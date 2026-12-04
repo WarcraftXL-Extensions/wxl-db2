@@ -22,15 +22,15 @@ namespace wxl_db2::catalog
         "charcomponenttexturelayouts", "DBFilesClient\\charcomponenttexturelayouts.db2", 0x0B9AF134u, kCharComponentTextureLayoutsFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CharComponentTextureLayoutsRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CharComponentTextureLayoutsRow.
     inline constexpr Column kCharComponentTextureLayoutsColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_CharComponentTextureLayoutsRow, width) }, // Width
-        { 1, 1, Kind::Value, offsetof(WXL_CharComponentTextureLayoutsRow, height) }, // Height
+        { 0, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureLayoutsRow, width) }, // Width
+        { 1, 1, Kind::Value, offsetof(WXL_Db2CharComponentTextureLayoutsRow, height) }, // Height
     };
 
     inline constexpr Entry kCharComponentTextureLayouts{
-        12, "CharComponentTextureLayouts", WXL_CHAR_COMPONENT_TEXTURE_LAYOUTS_API_VERSION, &kCharComponentTextureLayoutsDefinition,
-        sizeof(WXL_CharComponentTextureLayoutsRow), kCharComponentTextureLayoutsColumns,
+        12, "CharComponentTextureLayouts", WXL_DB2_CHAR_COMPONENT_TEXTURE_LAYOUTS_API_VERSION, &kCharComponentTextureLayoutsDefinition,
+        sizeof(WXL_Db2CharComponentTextureLayoutsRow), kCharComponentTextureLayoutsColumns,
         {},
     };
 }

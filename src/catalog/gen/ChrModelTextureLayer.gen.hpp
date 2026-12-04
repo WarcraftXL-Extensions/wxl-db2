@@ -32,20 +32,20 @@ namespace wxl_db2::catalog
         "chrmodeltexturelayer", "DBFilesClient\\chrmodeltexturelayer.db2", 0xD0583FB4u, kChrModelTextureLayerFields, kChrModelTextureLayerRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrModelTextureLayerRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrModelTextureLayerRow.
     inline constexpr Column kChrModelTextureLayerColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_ChrModelTextureLayerRow, textureType) }, // TextureType
-        { 1, 1, Kind::Value, offsetof(WXL_ChrModelTextureLayerRow, layer) }, // Layer
-        { 3, 1, Kind::Value, offsetof(WXL_ChrModelTextureLayerRow, blendMode) }, // BlendMode
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrModelTextureLayerRow, textureType) }, // TextureType
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrModelTextureLayerRow, layer) }, // Layer
+        { 3, 1, Kind::Value, offsetof(WXL_Db2ChrModelTextureLayerRow, blendMode) }, // BlendMode
         // TextureSectionTypeBitMask
-        { 4, 1, Kind::Value, offsetof(WXL_ChrModelTextureLayerRow, textureSectionTypeBitMask) },
+        { 4, 1, Kind::Value, offsetof(WXL_Db2ChrModelTextureLayerRow, textureSectionTypeBitMask) },
         // ChrModelTextureTargetID
-        { 7, 2, Kind::Value, offsetof(WXL_ChrModelTextureLayerRow, chrModelTextureTargetId) },
+        { 7, 2, Kind::Value, offsetof(WXL_Db2ChrModelTextureLayerRow, chrModelTextureTargetId) },
     };
 
     inline constexpr Entry kChrModelTextureLayer{
-        13, "ChrModelTextureLayer", WXL_CHR_MODEL_TEXTURE_LAYER_API_VERSION, &kChrModelTextureLayerDefinition,
-        sizeof(WXL_ChrModelTextureLayerRow), kChrModelTextureLayerColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_ChrModelTextureLayerRow, charComponentTextureLayoutsId) },
+        13, "ChrModelTextureLayer", WXL_DB2_CHR_MODEL_TEXTURE_LAYER_API_VERSION, &kChrModelTextureLayerDefinition,
+        sizeof(WXL_Db2ChrModelTextureLayerRow), kChrModelTextureLayerColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2ChrModelTextureLayerRow, charComponentTextureLayoutsId) },
     };
 }

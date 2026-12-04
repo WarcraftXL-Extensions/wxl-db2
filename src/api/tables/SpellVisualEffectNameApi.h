@@ -3,8 +3,8 @@
 // SpellVisualEffectName: spellvisualeffectname.db2, layout 2245CEE6 (any layout read), table id 40.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_SPELL_VISUAL_EFFECT_NAME_API_H
-#define WXL_SPELL_VISUAL_EFFECT_NAME_API_H
+#ifndef WXL_DB2_SPELL_VISUAL_EFFECT_NAME_API_H
+#define WXL_DB2_SPELL_VISUAL_EFFECT_NAME_API_H
 
 #include <stdint.h>
 
@@ -12,15 +12,15 @@
 extern "C" {
 #endif
 
-#define WXL_SPELL_VISUAL_EFFECT_NAME_API_VERSION 1
+#define WXL_DB2_SPELL_VISUAL_EFFECT_NAME_API_VERSION 1
 #define WXL_DB2_TABLE_SPELL_VISUAL_EFFECT_NAME 40 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_SpellVisualEffectNameRow
+typedef struct WXL_Db2SpellVisualEffectNameRow
 {
-    uint32_t structSize;      ///< set by the caller: sizeof(WXL_SpellVisualEffectNameRow)
+    uint32_t structSize;      ///< set by the caller: sizeof(WXL_Db2SpellVisualEffectNameRow)
     uint32_t id;              ///< ID, the row id
     uint32_t modelFileDataId; ///< ModelFileDataID
     float    scale;           ///< Scale
@@ -28,9 +28,9 @@ typedef struct WXL_SpellVisualEffectNameRow
     float    maxAllowedScale; ///< MaxAllowedScale
     float    effectRadius;    ///< EffectRadius
     uint32_t type;            ///< Type
-} WXL_SpellVisualEffectNameRow;
+} WXL_Db2SpellVisualEffectNameRow;
 
-typedef struct WXL_SpellVisualEffectNameApi
+typedef struct WXL_Db2SpellVisualEffectNameApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -41,12 +41,12 @@ typedef struct WXL_SpellVisualEffectNameApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_SpellVisualEffectNameRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2SpellVisualEffectNameRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_SpellVisualEffectNameRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2SpellVisualEffectNameRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
-} WXL_SpellVisualEffectNameApi;
+} WXL_Db2SpellVisualEffectNameApi;
 
 #ifdef __cplusplus
 }
@@ -59,14 +59,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_SpellVisualEffectNameApi>
+struct wxl_db2::TableTraits<WXL_Db2SpellVisualEffectNameApi>
 {
-    using Table                           = WXL_SpellVisualEffectNameApi;
-    using Row                             = WXL_SpellVisualEffectNameRow;
+    using Table                           = WXL_Db2SpellVisualEffectNameApi;
+    using Row                             = WXL_Db2SpellVisualEffectNameRow;
     static constexpr const char* kName    = "SpellVisualEffectName";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_SPELL_VISUAL_EFFECT_NAME;
-    static constexpr uint32_t    kVersion = WXL_SPELL_VISUAL_EFFECT_NAME_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_SPELL_VISUAL_EFFECT_NAME_API_VERSION;
 };
 #endif
 
-#endif // WXL_SPELL_VISUAL_EFFECT_NAME_API_H
+#endif // WXL_DB2_SPELL_VISUAL_EFFECT_NAME_API_H

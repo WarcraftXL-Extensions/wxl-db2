@@ -26,15 +26,15 @@ namespace wxl_db2::catalog
         "spellvisualkiteffect", "spellvisualkiteffect.db2", 0, kSpellVisualKitEffectFields, kSpellVisualKitEffectRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualKitEffectRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualKitEffectRow.
     inline constexpr Column kSpellVisualKitEffectColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_SpellVisualKitEffectRow, effectType) }, // EffectType
-        { 1, 1, Kind::Value, offsetof(WXL_SpellVisualKitEffectRow, effect) }, // Effect
+        { 0, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitEffectRow, effectType) }, // EffectType
+        { 1, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitEffectRow, effect) }, // Effect
     };
 
     inline constexpr Entry kSpellVisualKitEffect{
-        38, "SpellVisualKitEffect", WXL_SPELL_VISUAL_KIT_EFFECT_API_VERSION, &kSpellVisualKitEffectDefinition,
-        sizeof(WXL_SpellVisualKitEffectRow), kSpellVisualKitEffectColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_SpellVisualKitEffectRow, parentSpellVisualKitId) },
+        38, "SpellVisualKitEffect", WXL_DB2_SPELL_VISUAL_KIT_EFFECT_API_VERSION, &kSpellVisualKitEffectDefinition,
+        sizeof(WXL_Db2SpellVisualKitEffectRow), kSpellVisualKitEffectColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2SpellVisualKitEffectRow, parentSpellVisualKitId) },
     };
 }

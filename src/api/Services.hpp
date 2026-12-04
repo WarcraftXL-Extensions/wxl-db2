@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The traits of wxl-db2's tables, so `Service<WXL_LightApi> light;` finds them; Fdid has its wrapper.
+// The traits of wxl-db2's tables, so `Service<WXL_LightApi> light;` finds them; Fdid and Db2Tables have their wrappers.
 
 #pragma once
 
 #include "AppearanceApi.h"
 #include "Db2Api.h"
+#include "Db2Tables.hpp"
 #include "Fdid.hpp"
 #include "LightApi.h"
 #include "ModelDataApi.h"
@@ -14,6 +15,14 @@
 
 template <>
 struct wxl::ServiceTraits<WXL_Db2Api>
+{
+    using Table                           = WXL_Db2Api;
+    static constexpr const char* kName    = "wxl.db2";
+    static constexpr uint32_t    kVersion = WXL_DB2_API_VERSION;
+};
+
+template <>
+struct wxl::ServiceTraits<wxl_db2::Db2Tables>
 {
     using Table                           = WXL_Db2Api;
     static constexpr const char* kName    = "wxl.db2";

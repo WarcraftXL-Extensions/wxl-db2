@@ -83,8 +83,9 @@ namespace wxl_db2
     class Table
     {
     public:
-        /// Reads the definition's file from the client and decodes it.
-        bool Load(const Definition& definition, std::string* error = nullptr);
+        /// Reads the definition's file from the client and decodes it. `absent`, when given, tells a file that could not be
+        /// read (true) from one that was read and refused (false) when the load fails.
+        bool Load(const Definition& definition, std::string* error = nullptr, bool* absent = nullptr);
         /// Decodes a file already in memory.
         bool LoadBytes(const Definition& definition, const void* bytes, size_t size, std::string* error = nullptr);
 
@@ -98,6 +99,11 @@ namespace wxl_db2
         size_t ElementCount(std::string_view field) const noexcept;
         /// A string field's text: "" when it holds none, null when the field cannot hold strings.
         const char* String(const wdc5::Row& row, std::string_view field, size_t element = 0) const noexcept;
+        /// The same by the field's position (as Value's).
+        const char* String(const wdc5::Row& row, size_t field, size_t element = 0) const noexcept
+        {
+            return m_table.String(row, field, element);
+        }
         uint32_t RelationKey(const wdc5::Row& row, std::string_view relation) const noexcept;
 
         uint32_t LayoutHash() const noexcept { return m_table.LayoutHash(); }
@@ -114,7 +120,7 @@ namespace wxl_db2
         };
 
         bool Bind(const Definition& definition, std::vector<wdc5::FieldShape>& shapes, std::string* error);
-        bool ReadAndDecode(const Definition& definition, std::string* error, LoadTime& time);
+        bool ReadAndDecode(const Definition& definition, std::string* error, LoadTime& time, bool* absent);
 
         wdc5::Table m_table;
         std::unordered_map<std::string, size_t, TransparentStringHash, std::equal_to<>> m_fields;

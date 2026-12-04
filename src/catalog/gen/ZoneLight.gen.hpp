@@ -29,17 +29,17 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ZoneLightRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ZoneLightRow.
     inline constexpr Column kZoneLightColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_ZoneLightRow, mapId) }, // MapID
-        { 2, 1, Kind::Value, offsetof(WXL_ZoneLightRow, lightId) }, // LightID
-        { 4, 1, Kind::Float, offsetof(WXL_ZoneLightRow, zmin) }, // Zmin
-        { 5, 1, Kind::Float, offsetof(WXL_ZoneLightRow, zmax) }, // Zmax
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ZoneLightRow, mapId) }, // MapID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ZoneLightRow, lightId) }, // LightID
+        { 4, 1, Kind::Float, offsetof(WXL_Db2ZoneLightRow, zmin) }, // Zmin
+        { 5, 1, Kind::Float, offsetof(WXL_Db2ZoneLightRow, zmax) }, // Zmax
     };
 
     inline constexpr Entry kZoneLight{
-        32, "ZoneLight", WXL_ZONE_LIGHT_API_VERSION, &kZoneLightDefinition,
-        sizeof(WXL_ZoneLightRow), kZoneLightColumns,
+        32, "ZoneLight", WXL_DB2_ZONE_LIGHT_API_VERSION, &kZoneLightDefinition,
+        sizeof(WXL_Db2ZoneLightRow), kZoneLightColumns,
         {},
     };
 }

@@ -23,15 +23,15 @@ namespace wxl_db2::catalog
         "chrcustomizationgeoset", "DBFilesClient\\chrcustomizationgeoset.db2", 0xBF55F2FBu, kChrCustomizationGeosetFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationGeosetRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationGeosetRow.
     inline constexpr Column kChrCustomizationGeosetColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationGeosetRow, geosetType) }, // GeosetType
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationGeosetRow, geosetId) }, // GeosetID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationGeosetRow, geosetType) }, // GeosetType
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationGeosetRow, geosetId) }, // GeosetID
     };
 
     inline constexpr Entry kChrCustomizationGeoset{
-        9, "ChrCustomizationGeoset", WXL_CHR_CUSTOMIZATION_GEOSET_API_VERSION, &kChrCustomizationGeosetDefinition,
-        sizeof(WXL_ChrCustomizationGeosetRow), kChrCustomizationGeosetColumns,
+        9, "ChrCustomizationGeoset", WXL_DB2_CHR_CUSTOMIZATION_GEOSET_API_VERSION, &kChrCustomizationGeosetDefinition,
+        sizeof(WXL_Db2ChrCustomizationGeosetRow), kChrCustomizationGeosetColumns,
         {},
     };
 }

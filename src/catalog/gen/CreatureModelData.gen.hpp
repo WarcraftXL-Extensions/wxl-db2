@@ -54,15 +54,15 @@ namespace wxl_db2::catalog
         "creaturemodeldata", "DBFilesClient\\creaturemodeldata.db2", 0x0F5449F8u, kCreatureModelDataFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CreatureModelDataRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CreatureModelDataRow.
     inline constexpr Column kCreatureModelDataColumns[] = {
-        { 2, 1, Kind::Value, offsetof(WXL_CreatureModelDataRow, fileDataId) }, // FileDataID
-        { 18, 1, Kind::Value, offsetof(WXL_CreatureModelDataRow, creatureGeosetDataId) }, // CreatureGeosetDataID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2CreatureModelDataRow, fileDataId) }, // FileDataID
+        { 18, 1, Kind::Value, offsetof(WXL_Db2CreatureModelDataRow, creatureGeosetDataId) }, // CreatureGeosetDataID
     };
 
     inline constexpr Entry kCreatureModelData{
-        16, "CreatureModelData", WXL_CREATURE_MODEL_DATA_API_VERSION, &kCreatureModelDataDefinition,
-        sizeof(WXL_CreatureModelDataRow), kCreatureModelDataColumns,
+        16, "CreatureModelData", WXL_DB2_CREATURE_MODEL_DATA_API_VERSION, &kCreatureModelDataDefinition,
+        sizeof(WXL_Db2CreatureModelDataRow), kCreatureModelDataColumns,
         {},
     };
 }

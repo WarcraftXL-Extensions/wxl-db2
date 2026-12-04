@@ -42,10 +42,10 @@ end
 --- src/api/tables/<Table>Api.h.
 function M.Api(m)
     local out, w = lines()
-    local row, api = "WXL_" .. m.table .. "Row", "WXL_" .. m.table .. "Api"
+    local row, api = "WXL_Db2" .. m.table .. "Row", "WXL_Db2" .. m.table .. "Api"
     header(w, describe(m), "The table's row and function table, as the wxl.db2 entry point hands them out.")
-    w("#ifndef WXL_%s_API_H", m.macro)
-    w("#define WXL_%s_API_H", m.macro)
+    w("#ifndef WXL_DB2_%s_API_H", m.macro)
+    w("#define WXL_DB2_%s_API_H", m.macro)
     w("")
     w("#include <stdint.h>")
     w("")
@@ -53,7 +53,7 @@ function M.Api(m)
     w('extern "C" {')
     w("#endif")
     w("")
-    w("#define WXL_%s_API_VERSION %d", m.macro, m.version)
+    w("#define WXL_DB2_%s_API_VERSION %d", m.macro, m.version)
     w("#define WXL_DB2_TABLE_%s %d ///< the table's id at the wxl.db2 entry point", m.macro, m.id)
     w("")
 
@@ -140,11 +140,11 @@ function M.Api(m)
     w("    using Row                             = %s;", row)
     w('    static constexpr const char* kName    = "%s";', m.table)
     w("    static constexpr uint32_t    kId      = WXL_DB2_TABLE_%s;", m.macro)
-    w("    static constexpr uint32_t    kVersion = WXL_%s_API_VERSION;", m.macro)
+    w("    static constexpr uint32_t    kVersion = WXL_DB2_%s_API_VERSION;", m.macro)
     w("};")
     w("#endif")
     w("")
-    w("#endif // WXL_%s_API_H", m.macro)
+    w("#endif // WXL_DB2_%s_API_H", m.macro)
     return table.concat(out, "\n") .. "\n"
 end
 
@@ -152,7 +152,7 @@ end
 --- to the decoder only when that table is in the catalogue).
 function M.Gen(m, known)
     local out, w = lines()
-    local N, row = m.table, "WXL_" .. m.table .. "Row"
+    local N, row = m.table, "WXL_Db2" .. m.table .. "Row"
     header(w, describe(m), "The decoder's declaration and the row's columns.")
     w("#pragma once")
     w("")
@@ -267,7 +267,7 @@ function M.Gen(m, known)
     end
     w("")
     w("    inline constexpr Entry k%s{", N)
-    w('        %d, "%s", WXL_%s_API_VERSION, &k%sDefinition,', m.id, N, m.macro, N)
+    w('        %d, "%s", WXL_DB2_%s_API_VERSION, &k%sDefinition,', m.id, N, m.macro, N)
     w("        sizeof(%s), %s,", row, #m.columns > 0 and ("k" .. N .. "Columns") or "{}")
     if m.parent then
         w(
@@ -299,6 +299,14 @@ function M.Catalog(models)
     end
     w("")
     w("#include <cstdint>")
+    w("")
+    w("// Every table once, by id: X(Table, Api, Row) with the table's name (the entry is catalog::k<Table>), its function")
+    w("// table type and its row type, for code that must reach each table's types.")
+    local items = { "#define WXL_DB2_CATALOG_TABLES(X)" }
+    for _, m in ipairs(models) do
+        items[#items + 1] = string.format("    X(%s, WXL_Db2%sApi, WXL_Db2%sRow)", m.table, m.table, m.table)
+    end
+    w(table.concat(items, " \\\n"))
     w("")
     w("namespace wxl_db2::catalog")
     w("{")

@@ -22,16 +22,16 @@ namespace wxl_db2::catalog
         "chrcustomizationmaterial", "DBFilesClient\\chrcustomizationmaterial.db2", 0xBE9767E9u, kChrCustomizationMaterialFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationMaterialRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationMaterialRow.
     inline constexpr Column kChrCustomizationMaterialColumns[] = {
         // ChrModelTextureTargetID
-        { 0, 1, Kind::Value, offsetof(WXL_ChrCustomizationMaterialRow, chrModelTextureTargetId) },
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationMaterialRow, materialResourcesId) }, // MaterialResourcesID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationMaterialRow, chrModelTextureTargetId) },
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationMaterialRow, materialResourcesId) }, // MaterialResourcesID
     };
 
     inline constexpr Entry kChrCustomizationMaterial{
-        11, "ChrCustomizationMaterial", WXL_CHR_CUSTOMIZATION_MATERIAL_API_VERSION, &kChrCustomizationMaterialDefinition,
-        sizeof(WXL_ChrCustomizationMaterialRow), kChrCustomizationMaterialColumns,
+        11, "ChrCustomizationMaterial", WXL_DB2_CHR_CUSTOMIZATION_MATERIAL_API_VERSION, &kChrCustomizationMaterialDefinition,
+        sizeof(WXL_Db2ChrCustomizationMaterialRow), kChrCustomizationMaterialColumns,
         {},
     };
 }

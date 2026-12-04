@@ -26,15 +26,15 @@ namespace wxl_db2::catalog
         "creaturedisplayinfogeosetdata", "DBFilesClient\\creaturedisplayinfogeosetdata.db2", 0x5E539080u, kCreatureDisplayInfoGeosetDataFields, kCreatureDisplayInfoGeosetDataRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CreatureDisplayInfoGeosetDataRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CreatureDisplayInfoGeosetDataRow.
     inline constexpr Column kCreatureDisplayInfoGeosetDataColumns[] = {
-        { 0, 1, Kind::Value, offsetof(WXL_CreatureDisplayInfoGeosetDataRow, geosetIndex) }, // GeosetIndex
-        { 1, 1, Kind::Value, offsetof(WXL_CreatureDisplayInfoGeosetDataRow, geosetValue) }, // GeosetValue
+        { 0, 1, Kind::Value, offsetof(WXL_Db2CreatureDisplayInfoGeosetDataRow, geosetIndex) }, // GeosetIndex
+        { 1, 1, Kind::Value, offsetof(WXL_Db2CreatureDisplayInfoGeosetDataRow, geosetValue) }, // GeosetValue
     };
 
     inline constexpr Entry kCreatureDisplayInfoGeosetData{
-        17, "CreatureDisplayInfoGeosetData", WXL_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_VERSION, &kCreatureDisplayInfoGeosetDataDefinition,
-        sizeof(WXL_CreatureDisplayInfoGeosetDataRow), kCreatureDisplayInfoGeosetDataColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_CreatureDisplayInfoGeosetDataRow, creatureDisplayInfoId) },
+        17, "CreatureDisplayInfoGeosetData", WXL_DB2_CREATURE_DISPLAY_INFO_GEOSET_DATA_API_VERSION, &kCreatureDisplayInfoGeosetDataDefinition,
+        sizeof(WXL_Db2CreatureDisplayInfoGeosetDataRow), kCreatureDisplayInfoGeosetDataColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2CreatureDisplayInfoGeosetDataRow, creatureDisplayInfoId) },
     };
 }

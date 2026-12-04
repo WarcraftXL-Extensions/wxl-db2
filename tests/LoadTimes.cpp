@@ -258,7 +258,7 @@ namespace
         Service("sound kits", [] { return w::sound::KitsLoaded(); });
     }
 
-    /// Every DB2 of the folder, whole (each column, as a caller of wxl.db2 that declares them all reads it).
+    /// Every DB2 of the folder, whole (each column, as a table that keeps every column reads it).
     void Db2Files(const char* dir)
     {
         namespace wdc5 = wxl_db2::wdc5;

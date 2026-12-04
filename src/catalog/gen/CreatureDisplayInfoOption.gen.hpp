@@ -25,15 +25,15 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CreatureDisplayInfoOptionRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CreatureDisplayInfoOptionRow.
     inline constexpr Column kCreatureDisplayInfoOptionColumns[] = {
         // ChrCustomizationChoiceID
-        { 1, 1, Kind::Value, offsetof(WXL_CreatureDisplayInfoOptionRow, chrCustomizationChoiceId) },
+        { 1, 1, Kind::Value, offsetof(WXL_Db2CreatureDisplayInfoOptionRow, chrCustomizationChoiceId) },
     };
 
     inline constexpr Entry kCreatureDisplayInfoOption{
-        21, "CreatureDisplayInfoOption", WXL_CREATURE_DISPLAY_INFO_OPTION_API_VERSION, &kCreatureDisplayInfoOptionDefinition,
-        sizeof(WXL_CreatureDisplayInfoOptionRow), kCreatureDisplayInfoOptionColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_CreatureDisplayInfoOptionRow, creatureDisplayInfoExtraId) },
+        21, "CreatureDisplayInfoOption", WXL_DB2_CREATURE_DISPLAY_INFO_OPTION_API_VERSION, &kCreatureDisplayInfoOptionDefinition,
+        sizeof(WXL_Db2CreatureDisplayInfoOptionRow), kCreatureDisplayInfoOptionColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2CreatureDisplayInfoOptionRow, creatureDisplayInfoExtraId) },
     };
 }

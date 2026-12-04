@@ -3,8 +3,8 @@
 // TextureFileData: DBFilesClient\texturefiledata.db2, layout BD7C74C2, table id 2.
 // The table's row and function table, as the wxl.db2 entry point hands them out.
 
-#ifndef WXL_TEXTURE_FILE_DATA_API_H
-#define WXL_TEXTURE_FILE_DATA_API_H
+#ifndef WXL_DB2_TEXTURE_FILE_DATA_API_H
+#define WXL_DB2_TEXTURE_FILE_DATA_API_H
 
 #include <stdint.h>
 
@@ -12,21 +12,21 @@
 extern "C" {
 #endif
 
-#define WXL_TEXTURE_FILE_DATA_API_VERSION 1
+#define WXL_DB2_TEXTURE_FILE_DATA_API_VERSION 1
 #define WXL_DB2_TABLE_TEXTURE_FILE_DATA 2 ///< the table's id at the wxl.db2 entry point
 
 /// One row, filled by the function table's calls. A value holds the column's 32 bits (a signed column as
 /// two's complement), a float its float, a string stays valid for the process ("" when the row holds none);
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
-typedef struct WXL_TextureFileDataRow
+typedef struct WXL_Db2TextureFileDataRow
 {
-    uint32_t structSize;          ///< set by the caller: sizeof(WXL_TextureFileDataRow)
+    uint32_t structSize;          ///< set by the caller: sizeof(WXL_Db2TextureFileDataRow)
     uint32_t id;                  ///< FileDataID, the row id
     uint32_t materialResourcesId; ///< MaterialResourcesID (a field): the parent MaterialResources
     uint32_t usageType;           ///< UsageType
-} WXL_TextureFileDataRow;
+} WXL_Db2TextureFileDataRow;
 
-typedef struct WXL_TextureFileDataApi
+typedef struct WXL_Db2TextureFileDataApi
 {
     uint32_t structSize;
     uint32_t apiVersion;
@@ -37,16 +37,16 @@ typedef struct WXL_TextureFileDataApi
     /// The rows, 0 when the table is not loaded.
     uint32_t(__cdecl* Count)(void);
     /// 1 and `out` filled with the row at `index` (file order, 0 to Count() - 1), else 0.
-    int(__cdecl* At)(uint32_t index, WXL_TextureFileDataRow* out);
+    int(__cdecl* At)(uint32_t index, WXL_Db2TextureFileDataRow* out);
     /// 1 and `out` filled with the row of `id`, else 0.
-    int(__cdecl* Find)(uint32_t id, WXL_TextureFileDataRow* out);
+    int(__cdecl* Find)(uint32_t id, WXL_Db2TextureFileDataRow* out);
     /// Starts decoding the table on a worker thread; the next call waits for it. Nothing once it is loaded.
     void(__cdecl* Prefetch)(void);
     /// The rows of the parent `parentId` (their MaterialResourcesID).
     uint32_t(__cdecl* ChildCount)(uint32_t parentId);
     /// 1 and `out` filled with row `index` of the parent `parentId` (file order), else 0.
-    int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_TextureFileDataRow* out);
-} WXL_TextureFileDataApi;
+    int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_Db2TextureFileDataRow* out);
+} WXL_Db2TextureFileDataApi;
 
 #ifdef __cplusplus
 }
@@ -59,14 +59,14 @@ namespace wxl_db2
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_TextureFileDataApi>
+struct wxl_db2::TableTraits<WXL_Db2TextureFileDataApi>
 {
-    using Table                           = WXL_TextureFileDataApi;
-    using Row                             = WXL_TextureFileDataRow;
+    using Table                           = WXL_Db2TextureFileDataApi;
+    using Row                             = WXL_Db2TextureFileDataRow;
     static constexpr const char* kName    = "TextureFileData";
     static constexpr uint32_t    kId      = WXL_DB2_TABLE_TEXTURE_FILE_DATA;
-    static constexpr uint32_t    kVersion = WXL_TEXTURE_FILE_DATA_API_VERSION;
+    static constexpr uint32_t    kVersion = WXL_DB2_TEXTURE_FILE_DATA_API_VERSION;
 };
 #endif
 
-#endif // WXL_TEXTURE_FILE_DATA_API_H
+#endif // WXL_DB2_TEXTURE_FILE_DATA_API_H

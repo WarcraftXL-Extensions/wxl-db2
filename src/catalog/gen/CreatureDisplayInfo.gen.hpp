@@ -48,14 +48,14 @@ namespace wxl_db2::catalog
         "creaturedisplayinfo", "DBFilesClient\\creaturedisplayinfo.db2", 0x7275F5F6u, kCreatureDisplayInfoFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_CreatureDisplayInfoRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2CreatureDisplayInfoRow.
     inline constexpr Column kCreatureDisplayInfoColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_CreatureDisplayInfoRow, modelId) }, // ModelID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2CreatureDisplayInfoRow, modelId) }, // ModelID
     };
 
     inline constexpr Entry kCreatureDisplayInfo{
-        15, "CreatureDisplayInfo", WXL_CREATURE_DISPLAY_INFO_API_VERSION, &kCreatureDisplayInfoDefinition,
-        sizeof(WXL_CreatureDisplayInfoRow), kCreatureDisplayInfoColumns,
+        15, "CreatureDisplayInfo", WXL_DB2_CREATURE_DISPLAY_INFO_API_VERSION, &kCreatureDisplayInfoDefinition,
+        sizeof(WXL_Db2CreatureDisplayInfoRow), kCreatureDisplayInfoColumns,
         {},
     };
 }

@@ -87,58 +87,58 @@ namespace wxl_db2::catalog
         "lightdata", "lightdata.db2", 0, kLightDataFields, kLightDataRelations,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_LightDataRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2LightDataRow.
     inline constexpr Column kLightDataColumns[] = {
-        { 2, 1, Kind::Value, offsetof(WXL_LightDataRow, time) }, // Time
-        { 3, 1, Kind::Value, offsetof(WXL_LightDataRow, directColor) }, // DirectColor
-        { 4, 1, Kind::Value, offsetof(WXL_LightDataRow, ambientColor) }, // AmbientColor
-        { 5, 1, Kind::Value, offsetof(WXL_LightDataRow, skyTopColor) }, // SkyTopColor
-        { 6, 1, Kind::Value, offsetof(WXL_LightDataRow, skyMiddleColor) }, // SkyMiddleColor
-        { 7, 1, Kind::Value, offsetof(WXL_LightDataRow, skyBand1Color) }, // SkyBand1Color
-        { 8, 1, Kind::Value, offsetof(WXL_LightDataRow, skyBand2Color) }, // SkyBand2Color
-        { 9, 1, Kind::Value, offsetof(WXL_LightDataRow, skySmogColor) }, // SkySmogColor
-        { 10, 1, Kind::Value, offsetof(WXL_LightDataRow, skyFogColor) }, // SkyFogColor
-        { 11, 1, Kind::Value, offsetof(WXL_LightDataRow, sunColor) }, // SunColor
-        { 12, 1, Kind::Value, offsetof(WXL_LightDataRow, cloudSunColor) }, // CloudSunColor
-        { 13, 1, Kind::Value, offsetof(WXL_LightDataRow, cloudEmissiveColor) }, // CloudEmissiveColor
-        { 14, 1, Kind::Value, offsetof(WXL_LightDataRow, cloudLayer1AmbientColor) }, // CloudLayer1AmbientColor
-        { 15, 1, Kind::Value, offsetof(WXL_LightDataRow, cloudLayer2AmbientColor) }, // CloudLayer2AmbientColor
-        { 16, 1, Kind::Value, offsetof(WXL_LightDataRow, oceanCloseColor) }, // OceanCloseColor
-        { 17, 1, Kind::Value, offsetof(WXL_LightDataRow, oceanFarColor) }, // OceanFarColor
-        { 18, 1, Kind::Value, offsetof(WXL_LightDataRow, riverCloseColor) }, // RiverCloseColor
-        { 19, 1, Kind::Value, offsetof(WXL_LightDataRow, riverFarColor) }, // RiverFarColor
-        { 20, 1, Kind::Value, offsetof(WXL_LightDataRow, shadowOpacity) }, // ShadowOpacity
-        { 21, 1, Kind::Float, offsetof(WXL_LightDataRow, fogEnd) }, // FogEnd
-        { 22, 1, Kind::Float, offsetof(WXL_LightDataRow, fogScaler) }, // FogScaler
-        { 23, 1, Kind::Float, offsetof(WXL_LightDataRow, fogDensity) }, // FogDensity
-        { 24, 1, Kind::Float, offsetof(WXL_LightDataRow, fogHeight) }, // FogHeight
-        { 25, 1, Kind::Float, offsetof(WXL_LightDataRow, fogHeightScaler) }, // FogHeightScaler
-        { 26, 1, Kind::Float, offsetof(WXL_LightDataRow, fogHeightDensity) }, // FogHeightDensity
-        { 27, 1, Kind::Float, offsetof(WXL_LightDataRow, fogZScalar) }, // FogZScalar
-        { 28, 1, Kind::Float, offsetof(WXL_LightDataRow, mainFogStartDist) }, // MainFogStartDist
-        { 29, 1, Kind::Float, offsetof(WXL_LightDataRow, mainFogEndDist) }, // MainFogEndDist
-        { 30, 1, Kind::Float, offsetof(WXL_LightDataRow, sunFogAngle) }, // SunFogAngle
-        { 31, 1, Kind::Float, offsetof(WXL_LightDataRow, cloudDensity) }, // CloudDensity
-        { 32, 1, Kind::Value, offsetof(WXL_LightDataRow, colorGradingFileDataId) }, // ColorGradingFileDataID
+        { 2, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, time) }, // Time
+        { 3, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, directColor) }, // DirectColor
+        { 4, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, ambientColor) }, // AmbientColor
+        { 5, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, skyTopColor) }, // SkyTopColor
+        { 6, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, skyMiddleColor) }, // SkyMiddleColor
+        { 7, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, skyBand1Color) }, // SkyBand1Color
+        { 8, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, skyBand2Color) }, // SkyBand2Color
+        { 9, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, skySmogColor) }, // SkySmogColor
+        { 10, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, skyFogColor) }, // SkyFogColor
+        { 11, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, sunColor) }, // SunColor
+        { 12, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, cloudSunColor) }, // CloudSunColor
+        { 13, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, cloudEmissiveColor) }, // CloudEmissiveColor
+        { 14, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, cloudLayer1AmbientColor) }, // CloudLayer1AmbientColor
+        { 15, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, cloudLayer2AmbientColor) }, // CloudLayer2AmbientColor
+        { 16, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, oceanCloseColor) }, // OceanCloseColor
+        { 17, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, oceanFarColor) }, // OceanFarColor
+        { 18, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, riverCloseColor) }, // RiverCloseColor
+        { 19, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, riverFarColor) }, // RiverFarColor
+        { 20, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, shadowOpacity) }, // ShadowOpacity
+        { 21, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogEnd) }, // FogEnd
+        { 22, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogScaler) }, // FogScaler
+        { 23, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogDensity) }, // FogDensity
+        { 24, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogHeight) }, // FogHeight
+        { 25, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogHeightScaler) }, // FogHeightScaler
+        { 26, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogHeightDensity) }, // FogHeightDensity
+        { 27, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogZScalar) }, // FogZScalar
+        { 28, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, mainFogStartDist) }, // MainFogStartDist
+        { 29, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, mainFogEndDist) }, // MainFogEndDist
+        { 30, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, sunFogAngle) }, // SunFogAngle
+        { 31, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, cloudDensity) }, // CloudDensity
+        { 32, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, colorGradingFileDataId) }, // ColorGradingFileDataID
         // DarkerColorGradingFileDataID
-        { 33, 1, Kind::Value, offsetof(WXL_LightDataRow, darkerColorGradingFileDataId) },
-        { 34, 1, Kind::Value, offsetof(WXL_LightDataRow, horizonAmbientColor) }, // HorizonAmbientColor
-        { 35, 1, Kind::Value, offsetof(WXL_LightDataRow, groundAmbientColor) }, // GroundAmbientColor
-        { 36, 1, Kind::Value, offsetof(WXL_LightDataRow, endFogColor) }, // EndFogColor
-        { 37, 1, Kind::Float, offsetof(WXL_LightDataRow, endFogColorDistance) }, // EndFogColorDistance
-        { 38, 1, Kind::Float, offsetof(WXL_LightDataRow, fogStartOffset) }, // FogStartOffset
-        { 39, 1, Kind::Value, offsetof(WXL_LightDataRow, sunFogColor) }, // SunFogColor
-        { 40, 1, Kind::Float, offsetof(WXL_LightDataRow, sunFogStrength) }, // SunFogStrength
-        { 41, 1, Kind::Value, offsetof(WXL_LightDataRow, fogHeightColor) }, // FogHeightColor
-        { 42, 1, Kind::Value, offsetof(WXL_LightDataRow, endFogHeightColor) }, // EndFogHeightColor
-        { 60, 4, Kind::Float, offsetof(WXL_LightDataRow, fogHeightCoefficients) }, // FogHeightCoefficients
-        { 61, 4, Kind::Float, offsetof(WXL_LightDataRow, mainFogCoefficients) }, // MainFogCoefficients
-        { 62, 4, Kind::Float, offsetof(WXL_LightDataRow, heightDensityFogCoeff) }, // HeightDensityFogCoeff
+        { 33, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, darkerColorGradingFileDataId) },
+        { 34, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, horizonAmbientColor) }, // HorizonAmbientColor
+        { 35, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, groundAmbientColor) }, // GroundAmbientColor
+        { 36, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, endFogColor) }, // EndFogColor
+        { 37, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, endFogColorDistance) }, // EndFogColorDistance
+        { 38, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, fogStartOffset) }, // FogStartOffset
+        { 39, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, sunFogColor) }, // SunFogColor
+        { 40, 1, Kind::Float, offsetof(WXL_Db2LightDataRow, sunFogStrength) }, // SunFogStrength
+        { 41, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, fogHeightColor) }, // FogHeightColor
+        { 42, 1, Kind::Value, offsetof(WXL_Db2LightDataRow, endFogHeightColor) }, // EndFogHeightColor
+        { 60, 4, Kind::Float, offsetof(WXL_Db2LightDataRow, fogHeightCoefficients) }, // FogHeightCoefficients
+        { 61, 4, Kind::Float, offsetof(WXL_Db2LightDataRow, mainFogCoefficients) }, // MainFogCoefficients
+        { 62, 4, Kind::Float, offsetof(WXL_Db2LightDataRow, heightDensityFogCoeff) }, // HeightDensityFogCoeff
     };
 
     inline constexpr Entry kLightData{
-        29, "LightData", WXL_LIGHT_DATA_API_VERSION, &kLightDataDefinition,
-        sizeof(WXL_LightDataRow), kLightDataColumns,
-        { true, RelationSource::Field, 1, offsetof(WXL_LightDataRow, lightParamId) },
+        29, "LightData", WXL_DB2_LIGHT_DATA_API_VERSION, &kLightDataDefinition,
+        sizeof(WXL_Db2LightDataRow), kLightDataColumns,
+        { true, RelationSource::Field, 1, offsetof(WXL_Db2LightDataRow, lightParamId) },
     };
 }

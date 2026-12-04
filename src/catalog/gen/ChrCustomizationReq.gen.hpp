@@ -30,20 +30,20 @@ namespace wxl_db2::catalog
         {}, false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ChrCustomizationReqRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ChrCustomizationReqRow.
     inline constexpr Column kChrCustomizationReqColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_ChrCustomizationReqRow, reqType) }, // ReqType
-        { 2, 1, Kind::Value, offsetof(WXL_ChrCustomizationReqRow, classMask) }, // ClassMask
-        { 4, 1, Kind::Value, offsetof(WXL_ChrCustomizationReqRow, reqAchievementId) }, // ReqAchievementID
-        { 5, 1, Kind::Value, offsetof(WXL_ChrCustomizationReqRow, reqQuestId) }, // ReqQuestID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqRow, reqType) }, // ReqType
+        { 2, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqRow, classMask) }, // ClassMask
+        { 4, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqRow, reqAchievementId) }, // ReqAchievementID
+        { 5, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqRow, reqQuestId) }, // ReqQuestID
         // ReqItemModifiedAppearanceID
-        { 7, 1, Kind::Value, offsetof(WXL_ChrCustomizationReqRow, reqItemModifiedAppearanceId) },
-        { 8, 2, Kind::Value, offsetof(WXL_ChrCustomizationReqRow, raceMasks) }, // RaceMasks
+        { 7, 1, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqRow, reqItemModifiedAppearanceId) },
+        { 8, 2, Kind::Value, offsetof(WXL_Db2ChrCustomizationReqRow, raceMasks) }, // RaceMasks
     };
 
     inline constexpr Entry kChrCustomizationReq{
-        18, "ChrCustomizationReq", WXL_CHR_CUSTOMIZATION_REQ_API_VERSION, &kChrCustomizationReqDefinition,
-        sizeof(WXL_ChrCustomizationReqRow), kChrCustomizationReqColumns,
+        18, "ChrCustomizationReq", WXL_DB2_CHR_CUSTOMIZATION_REQ_API_VERSION, &kChrCustomizationReqDefinition,
+        sizeof(WXL_Db2ChrCustomizationReqRow), kChrCustomizationReqColumns,
         {},
     };
 }

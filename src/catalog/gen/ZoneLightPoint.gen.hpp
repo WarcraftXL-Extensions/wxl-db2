@@ -27,15 +27,15 @@ namespace wxl_db2::catalog
         false, // not required: the file may be absent
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_ZoneLightPointRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2ZoneLightPointRow.
     inline constexpr Column kZoneLightPointColumns[] = {
-        { 0, 2, Kind::Float, offsetof(WXL_ZoneLightPointRow, pos) }, // Pos
-        { 1, 1, Kind::Value, offsetof(WXL_ZoneLightPointRow, pointOrder) }, // PointOrder
+        { 0, 2, Kind::Float, offsetof(WXL_Db2ZoneLightPointRow, pos) }, // Pos
+        { 1, 1, Kind::Value, offsetof(WXL_Db2ZoneLightPointRow, pointOrder) }, // PointOrder
     };
 
     inline constexpr Entry kZoneLightPoint{
-        33, "ZoneLightPoint", WXL_ZONE_LIGHT_POINT_API_VERSION, &kZoneLightPointDefinition,
-        sizeof(WXL_ZoneLightPointRow), kZoneLightPointColumns,
-        { true, RelationSource::ParentId, 0, offsetof(WXL_ZoneLightPointRow, zoneLightId) },
+        33, "ZoneLightPoint", WXL_DB2_ZONE_LIGHT_POINT_API_VERSION, &kZoneLightPointDefinition,
+        sizeof(WXL_Db2ZoneLightPointRow), kZoneLightPointColumns,
+        { true, RelationSource::ParentId, 0, offsetof(WXL_Db2ZoneLightPointRow, zoneLightId) },
     };
 }

@@ -25,14 +25,14 @@ namespace wxl_db2::catalog
         "texturefiledata", "DBFilesClient\\texturefiledata.db2", 0xBD7C74C2u, kTextureFileDataFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_TextureFileDataRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2TextureFileDataRow.
     inline constexpr Column kTextureFileDataColumns[] = {
-        { 1, 1, Kind::Value, offsetof(WXL_TextureFileDataRow, usageType) }, // UsageType
+        { 1, 1, Kind::Value, offsetof(WXL_Db2TextureFileDataRow, usageType) }, // UsageType
     };
 
     inline constexpr Entry kTextureFileData{
-        2, "TextureFileData", WXL_TEXTURE_FILE_DATA_API_VERSION, &kTextureFileDataDefinition,
-        sizeof(WXL_TextureFileDataRow), kTextureFileDataColumns,
-        { true, RelationSource::Field, 2, offsetof(WXL_TextureFileDataRow, materialResourcesId) },
+        2, "TextureFileData", WXL_DB2_TEXTURE_FILE_DATA_API_VERSION, &kTextureFileDataDefinition,
+        sizeof(WXL_Db2TextureFileDataRow), kTextureFileDataColumns,
+        { true, RelationSource::Field, 2, offsetof(WXL_Db2TextureFileDataRow, materialResourcesId) },
     };
 }

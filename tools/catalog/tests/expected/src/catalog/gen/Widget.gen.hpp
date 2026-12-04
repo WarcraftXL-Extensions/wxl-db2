@@ -27,17 +27,17 @@ namespace wxl_db2::catalog
         "widget", "DBFilesClient\\widget.db2", 0x0000AA01u, kWidgetFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_WidgetRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2WidgetRow.
     inline constexpr Column kWidgetColumns[] = {
-        { 1, 1, Kind::SparseString, offsetof(WXL_WidgetRow, name) }, // Name_lang
-        { 2, 3, Kind::Float, offsetof(WXL_WidgetRow, scale) }, // Scale
-        { 3, 1, Kind::Value, offsetof(WXL_WidgetRow, flags) }, // Flags
-        { 4, 1, Kind::Value, offsetof(WXL_WidgetRow, iconFileDataId) }, // IconFileDataID
+        { 1, 1, Kind::SparseString, offsetof(WXL_Db2WidgetRow, name) }, // Name_lang
+        { 2, 3, Kind::Float, offsetof(WXL_Db2WidgetRow, scale) }, // Scale
+        { 3, 1, Kind::Value, offsetof(WXL_Db2WidgetRow, flags) }, // Flags
+        { 4, 1, Kind::Value, offsetof(WXL_Db2WidgetRow, iconFileDataId) }, // IconFileDataID
     };
 
     inline constexpr Entry kWidget{
-        2, "Widget", WXL_WIDGET_API_VERSION, &kWidgetDefinition,
-        sizeof(WXL_WidgetRow), kWidgetColumns,
+        2, "Widget", WXL_DB2_WIDGET_API_VERSION, &kWidgetDefinition,
+        sizeof(WXL_Db2WidgetRow), kWidgetColumns,
         {},
     };
 }

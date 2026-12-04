@@ -30,11 +30,14 @@ set_target_properties(wxl-db2-tables PROPERTIES
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # Names by FileDataID for the process: the content packs' listfile indexes, published as wxl.fdid (the package lets
-# a stock-image harness hand the same table to its code), and the catalogue's shared tables, which every store holds.
+# a stock-image harness hand the same table to its code), and the catalogue's shared tables, which every store holds,
+# with the wxl.db2 function table over them (published by src/services/Db2Service.cpp).
 file(GLOB WXL_DB2_NAMES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/names/*.cpp")
 list(APPEND WXL_DB2_NAMES_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/schemas/fdid/FdidResolver.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/Catalog.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/Prefetched.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/services/Db2Entry.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/services/TableApis.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/TableLocale.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/io/ClientFile.cpp")
@@ -100,10 +103,14 @@ set_tests_properties(wxl-db2-sparse-corpus PROPERTIES SKIP_RETURN_CODE 77 LABELS
 # Real tables, old layout against flat: parity row for row and the bytes each holds (skipped without the files).
 wxl_add_unit_test(wxl-db2-footprint SOURCES tests/Db2Footprint.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 set_tests_properties(wxl-db2-footprint PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
+# The locked headers: the services' and every catalogue table's (src/api/tables/<Table>Api.h, generated), by path under src.
+file(GLOB WXL_DB2_TABLE_APIS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src" CONFIGURE_DEPENDS
+     "${CMAKE_CURRENT_SOURCE_DIR}/src/api/tables/*Api.h")
 wxl_add_abi_lock(wxl-db2-abi
     LOCK abi.lock
     INCLUDE src
-    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h api/SoundApi.h)
+    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h api/SoundApi.h
+            ${WXL_DB2_TABLE_APIS})
 # The lighting tables as 12.1.7 holds them (a folder with DBFilesClient\ of the full files, or of a map's export), evaluated
 # for map 2706 against an independent reader's values; skipped without WXL_DB2_LIGHT_ROOT.
 wxl_add_unit_test(wxl-db2-light-test SOURCES tests/LightTest.cpp

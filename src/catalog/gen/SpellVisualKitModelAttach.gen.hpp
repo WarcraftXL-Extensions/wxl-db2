@@ -42,23 +42,23 @@ namespace wxl_db2::catalog
         "spellvisualkitmodelattach", "spellvisualkitmodelattach.db2", 0, kSpellVisualKitModelAttachFields,
     };
 
-    // Kept fields: physical field, elements, kind, place in WXL_SpellVisualKitModelAttachRow.
+    // Kept fields: physical field, elements, kind, place in WXL_Db2SpellVisualKitModelAttachRow.
     inline constexpr Column kSpellVisualKitModelAttachColumns[] = {
-        { 0, 3, Kind::Float, offsetof(WXL_SpellVisualKitModelAttachRow, offset) }, // Offset
+        { 0, 3, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, offset) }, // Offset
         // SpellVisualEffectNameID
-        { 2, 1, Kind::Value, offsetof(WXL_SpellVisualKitModelAttachRow, spellVisualEffectNameId) },
-        { 3, 1, Kind::Value, offsetof(WXL_SpellVisualKitModelAttachRow, attachmentId) }, // AttachmentID
-        { 4, 1, Kind::Value, offsetof(WXL_SpellVisualKitModelAttachRow, positionerId) }, // PositionerID
-        { 5, 1, Kind::Float, offsetof(WXL_SpellVisualKitModelAttachRow, yaw) }, // Yaw
-        { 6, 1, Kind::Float, offsetof(WXL_SpellVisualKitModelAttachRow, pitch) }, // Pitch
-        { 7, 1, Kind::Float, offsetof(WXL_SpellVisualKitModelAttachRow, roll) }, // Roll
-        { 11, 1, Kind::Float, offsetof(WXL_SpellVisualKitModelAttachRow, scale) }, // Scale
-        { 19, 1, Kind::Float, offsetof(WXL_SpellVisualKitModelAttachRow, startDelay) }, // StartDelay
+        { 2, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, spellVisualEffectNameId) },
+        { 3, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, attachmentId) }, // AttachmentID
+        { 4, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, positionerId) }, // PositionerID
+        { 5, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, yaw) }, // Yaw
+        { 6, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, pitch) }, // Pitch
+        { 7, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, roll) }, // Roll
+        { 11, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, scale) }, // Scale
+        { 19, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, startDelay) }, // StartDelay
     };
 
     inline constexpr Entry kSpellVisualKitModelAttach{
-        39, "SpellVisualKitModelAttach", WXL_SPELL_VISUAL_KIT_MODEL_ATTACH_API_VERSION, &kSpellVisualKitModelAttachDefinition,
-        sizeof(WXL_SpellVisualKitModelAttachRow), kSpellVisualKitModelAttachColumns,
+        39, "SpellVisualKitModelAttach", WXL_DB2_SPELL_VISUAL_KIT_MODEL_ATTACH_API_VERSION, &kSpellVisualKitModelAttachDefinition,
+        sizeof(WXL_Db2SpellVisualKitModelAttachRow), kSpellVisualKitModelAttachColumns,
         {},
     };
 }
