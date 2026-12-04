@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- ChrRaces: the retail races (tables/RaceTables.cpp joins them to the client's own; the appearance store reads the race
--- bits the customization requirements name).
+-- bits the customization requirements name; character creation reads the allied flag, the background file and the
+-- race bit; the item models read the model and texture fallback races).
 return {
     table = "ChrRaces",
     layout = 0x4F44C796, -- 12.1.7
@@ -32,5 +33,9 @@ return {
         { "UnalteredVisualRaceID", "unalteredVisualRaceId", "value" },
         { "DefaultClassID", "defaultClassId", "value" },
         { "NeutralRaceID", "neutralRaceId", "value" },
+        { "MaleModelFallbackRaceID", "maleModelFallbackRaceId", "value" },
+        { "FemaleModelFallbackRaceID", "femaleModelFallbackRaceId", "value" },
+        { "MaleTextureFallbackRaceID", "maleTextureFallbackRaceId", "value" },
+        { "FemaleTextureFallbackRaceID", "femaleTextureFallbackRaceId", "value" },
     },
 }

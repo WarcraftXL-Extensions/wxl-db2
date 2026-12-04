@@ -36,6 +36,13 @@ namespace wxl_db2::catalog
         { 3, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, srcValType) }, // SrcValType
         { 4, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, srcVal) }, // SrcVal
         { 9, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, srcType) }, // SrcType
+        { 0, 1, Kind::Float, offsetof(WXL_Db2PositionerStateEntryRow, paramA) }, // ParamA
+        { 1, 1, Kind::Float, offsetof(WXL_Db2PositionerStateEntryRow, paramB) }, // ParamB
+        { 5, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, dstValType) }, // DstValType
+        { 6, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, dstVal) }, // DstVal
+        { 7, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, entryType) }, // EntryType
+        { 8, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, style) }, // Style
+        { 10, 1, Kind::Value, offsetof(WXL_Db2PositionerStateEntryRow, dstType) }, // DstType
     };
 
     inline constexpr Entry kPositionerStateEntry{

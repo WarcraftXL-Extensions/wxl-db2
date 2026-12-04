@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- PositionerState: a positioner state (schemas/spellvisual/SpellVisualLookups.cpp).
+-- PositionerState: a positioner state (schemas/spellvisual/SpellVisualLookups.cpp, the character creation scene).
 return {
     table = "PositionerState",
     layout = 0x9CDFBF30, -- 12.1.7
@@ -9,5 +9,10 @@ return {
     fields = {
         { "TransformMatrixID", "transformMatrixId", "value" },
         { "PosEntryID", "posEntryId", "value" },
+        { "NextStateID", "nextStateId", "value" },
+        { "RotEntryID", "rotEntryId", "value" },
+        { "ScaleEntryID", "scaleEntryId", "value" },
+        { "Flags", "flags", "value" },
+        { "EndLife", "endLife", "float" },
     },
 }

@@ -27,6 +27,7 @@ namespace wxl_db2::catalog
     // Kept fields: physical field, elements, kind, place in WXL_Db2PositionerRow.
     inline constexpr Column kPositionerColumns[] = {
         { 0, 1, Kind::Value, offsetof(WXL_Db2PositionerRow, firstStateId) }, // FirstStateID
+        { 1, 1, Kind::Value, offsetof(WXL_Db2PositionerRow, flags) }, // Flags
     };
 
     inline constexpr Entry kPositioner{

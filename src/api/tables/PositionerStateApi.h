@@ -24,6 +24,11 @@ typedef struct WXL_Db2PositionerStateRow
     uint32_t id;                ///< ID, the row id
     uint32_t transformMatrixId; ///< TransformMatrixID
     uint32_t posEntryId;        ///< PosEntryID
+    uint32_t nextStateId;       ///< NextStateID
+    uint32_t rotEntryId;        ///< RotEntryID
+    uint32_t scaleEntryId;      ///< ScaleEntryID
+    uint32_t flags;             ///< Flags
+    float    endLife;           ///< EndLife
 } WXL_Db2PositionerStateRow;
 
 typedef struct WXL_Db2PositionerStateApi

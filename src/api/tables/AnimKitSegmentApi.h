@@ -20,11 +20,22 @@ extern "C" {
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
 typedef struct WXL_Db2AnimKitSegmentRow
 {
-    uint32_t structSize;      ///< set by the caller: sizeof(WXL_Db2AnimKitSegmentRow)
-    uint32_t id;              ///< ID, the row id
-    uint32_t parentAnimKitId; ///< ParentAnimKitID (a field): the parent AnimKit
-    uint32_t orderIndex;      ///< OrderIndex
-    uint32_t animId;          ///< AnimID
+    uint32_t structSize;          ///< set by the caller: sizeof(WXL_Db2AnimKitSegmentRow)
+    uint32_t id;                  ///< ID, the row id
+    uint32_t parentAnimKitId;     ///< ParentAnimKitID (a field): the parent AnimKit
+    uint32_t orderIndex;          ///< OrderIndex
+    uint32_t animId;              ///< AnimID
+    uint32_t animStartTime;       ///< AnimStartTime
+    uint32_t animKitConfigId;     ///< AnimKitConfigID
+    uint32_t startCondition;      ///< StartCondition
+    uint32_t startConditionParam; ///< StartConditionParam
+    uint32_t startConditionDelay; ///< StartConditionDelay
+    uint32_t endCondition;        ///< EndCondition
+    uint32_t endConditionParam;   ///< EndConditionParam
+    uint32_t endConditionDelay;   ///< EndConditionDelay
+    float    speed;               ///< Speed
+    uint32_t loopToSegmentIndex;  ///< LoopToSegmentIndex
+    uint32_t blendInTimeMs;       ///< BlendInTimeMs
 } WXL_Db2AnimKitSegmentRow;
 
 typedef struct WXL_Db2AnimKitSegmentApi

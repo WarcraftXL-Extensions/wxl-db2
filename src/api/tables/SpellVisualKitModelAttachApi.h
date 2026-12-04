@@ -31,6 +31,10 @@ typedef struct WXL_Db2SpellVisualKitModelAttachRow
     float    roll;                    ///< Roll
     float    scale;                   ///< Scale
     float    startDelay;              ///< StartDelay
+    uint32_t startAnimId;             ///< StartAnimID
+    uint32_t animId;                  ///< AnimID
+    uint32_t endAnimId;               ///< EndAnimID
+    uint32_t animKitId;               ///< AnimKitID
 } WXL_Db2SpellVisualKitModelAttachRow;
 
 typedef struct WXL_Db2SpellVisualKitModelAttachApi

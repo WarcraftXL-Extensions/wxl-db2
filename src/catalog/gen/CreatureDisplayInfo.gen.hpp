@@ -51,6 +51,9 @@ namespace wxl_db2::catalog
     // Kept fields: physical field, elements, kind, place in WXL_Db2CreatureDisplayInfoRow.
     inline constexpr Column kCreatureDisplayInfoColumns[] = {
         { 1, 1, Kind::Value, offsetof(WXL_Db2CreatureDisplayInfoRow, modelId) }, // ModelID
+        { 4, 1, Kind::Float, offsetof(WXL_Db2CreatureDisplayInfoRow, creatureModelScale) }, // CreatureModelScale
+        // TextureVariationFileDataID
+        { 27, 4, Kind::Value, offsetof(WXL_Db2CreatureDisplayInfoRow, textureVariationFileDataId) },
     };
 
     inline constexpr Entry kCreatureDisplayInfo{

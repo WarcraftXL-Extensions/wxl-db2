@@ -77,8 +77,9 @@ return {
 - Kinds: `value` (an `int` column), `float`, `string` (`string` or `locstring`), `sparse_string` (a string of a
   `sparse` table). The generator refuses a kind the `.dbd` contradicts, and an element count that is not the
   block's (an array's count must be given).
-- Exposed names are lowerCamelCase C identifiers, each once; a column is named once across fields, parent and
-  relations.
+- Exposed names are lowerCamelCase C identifiers, each once; a column is named once across fields and parent. A
+  relation's column may also be a kept field: `FindBy<Column>` reads the physical field, and the row holds the value
+  only when the field is kept.
 - `parent.column` is the file's relationship block (`$noninline,relation$`, `RelationSource::ParentId`) or a single
   value field (`RelationSource::Field`).
 - A parent or a relation whose table is in the catalogue is declared to the decoder (`Relation[]`); one whose table

@@ -24,6 +24,7 @@ typedef struct WXL_Db2CreatureModelDataRow
     uint32_t id;                   ///< ID, the row id
     uint32_t fileDataId;           ///< FileDataID
     uint32_t creatureGeosetDataId; ///< CreatureGeosetDataID
+    float    modelScale;           ///< ModelScale
 } WXL_Db2CreatureModelDataRow;
 
 typedef struct WXL_Db2CreatureModelDataApi

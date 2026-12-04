@@ -45,6 +45,17 @@ namespace wxl_db2::catalog
     inline constexpr Column kAnimKitSegmentColumns[] = {
         { 1, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, orderIndex) }, // OrderIndex
         { 2, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, animId) }, // AnimID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, animStartTime) }, // AnimStartTime
+        { 4, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, animKitConfigId) }, // AnimKitConfigID
+        { 5, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, startCondition) }, // StartCondition
+        { 6, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, startConditionParam) }, // StartConditionParam
+        { 7, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, startConditionDelay) }, // StartConditionDelay
+        { 8, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, endCondition) }, // EndCondition
+        { 9, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, endConditionParam) }, // EndConditionParam
+        { 10, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, endConditionDelay) }, // EndConditionDelay
+        { 11, 1, Kind::Float, offsetof(WXL_Db2AnimKitSegmentRow, speed) }, // Speed
+        { 15, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, loopToSegmentIndex) }, // LoopToSegmentIndex
+        { 16, 1, Kind::Value, offsetof(WXL_Db2AnimKitSegmentRow, blendInTimeMs) }, // BlendInTimeMs
     };
 
     inline constexpr Entry kAnimKitSegment{

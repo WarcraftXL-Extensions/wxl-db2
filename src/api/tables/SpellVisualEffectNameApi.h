@@ -20,14 +20,16 @@ extern "C" {
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
 typedef struct WXL_Db2SpellVisualEffectNameRow
 {
-    uint32_t structSize;      ///< set by the caller: sizeof(WXL_Db2SpellVisualEffectNameRow)
-    uint32_t id;              ///< ID, the row id
-    uint32_t modelFileDataId; ///< ModelFileDataID
-    float    scale;           ///< Scale
-    float    minAllowedScale; ///< MinAllowedScale
-    float    maxAllowedScale; ///< MaxAllowedScale
-    float    effectRadius;    ///< EffectRadius
-    uint32_t type;            ///< Type
+    uint32_t structSize;        ///< set by the caller: sizeof(WXL_Db2SpellVisualEffectNameRow)
+    uint32_t id;                ///< ID, the row id
+    uint32_t modelFileDataId;   ///< ModelFileDataID
+    float    scale;             ///< Scale
+    float    minAllowedScale;   ///< MinAllowedScale
+    float    maxAllowedScale;   ///< MaxAllowedScale
+    float    effectRadius;      ///< EffectRadius
+    uint32_t type;              ///< Type
+    uint32_t textureFileDataId; ///< TextureFileDataID
+    uint32_t genericId;         ///< GenericID
 } WXL_Db2SpellVisualEffectNameRow;
 
 typedef struct WXL_Db2SpellVisualEffectNameApi

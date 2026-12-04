@@ -54,6 +54,10 @@ namespace wxl_db2::catalog
         { 7, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, roll) }, // Roll
         { 11, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, scale) }, // Scale
         { 19, 1, Kind::Float, offsetof(WXL_Db2SpellVisualKitModelAttachRow, startDelay) }, // StartDelay
+        { 13, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, startAnimId) }, // StartAnimID
+        { 14, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, animId) }, // AnimID
+        { 15, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, endAnimId) }, // EndAnimID
+        { 16, 1, Kind::Value, offsetof(WXL_Db2SpellVisualKitModelAttachRow, animKitId) }, // AnimKitID
     };
 
     inline constexpr Entry kSpellVisualKitModelAttach{

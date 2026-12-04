@@ -25,6 +25,11 @@ typedef struct WXL_Db2ChrModelRow
     uint32_t displayId;                    ///< DisplayID (a field): the parent CreatureDisplayInfo
     uint32_t charComponentTextureLayoutId; ///< CharComponentTextureLayoutID
     uint32_t skeletonFileDataId;           ///< SkeletonFileDataID
+    float    customizeScale;               ///< CustomizeScale
+    float    customizeFacing;              ///< CustomizeFacing
+    float    cameraDistanceOffset;         ///< CameraDistanceOffset
+    float    faceCustomizationOffset[3];   ///< FaceCustomizationOffset
+    float    customizeOffset[3];           ///< CustomizeOffset
 } WXL_Db2ChrModelRow;
 
 typedef struct WXL_Db2ChrModelApi

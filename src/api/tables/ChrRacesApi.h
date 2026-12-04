@@ -48,6 +48,10 @@ typedef struct WXL_Db2ChrRacesRow
     uint32_t    unalteredVisualRaceId;                 ///< UnalteredVisualRaceID
     uint32_t    defaultClassId;                        ///< DefaultClassID
     uint32_t    neutralRaceId;                         ///< NeutralRaceID
+    uint32_t    maleModelFallbackRaceId;               ///< MaleModelFallbackRaceID
+    uint32_t    femaleModelFallbackRaceId;             ///< FemaleModelFallbackRaceID
+    uint32_t    maleTextureFallbackRaceId;             ///< MaleTextureFallbackRaceID
+    uint32_t    femaleTextureFallbackRaceId;           ///< FemaleTextureFallbackRaceID
 } WXL_Db2ChrRacesRow;
 
 typedef struct WXL_Db2ChrRacesApi

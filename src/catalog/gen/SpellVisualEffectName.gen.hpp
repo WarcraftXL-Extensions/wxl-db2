@@ -44,6 +44,8 @@ namespace wxl_db2::catalog
         { 4, 1, Kind::Float, offsetof(WXL_Db2SpellVisualEffectNameRow, maxAllowedScale) }, // MaxAllowedScale
         { 8, 1, Kind::Float, offsetof(WXL_Db2SpellVisualEffectNameRow, effectRadius) }, // EffectRadius
         { 9, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEffectNameRow, type) }, // Type
+        { 7, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEffectNameRow, textureFileDataId) }, // TextureFileDataID
+        { 10, 1, Kind::Value, offsetof(WXL_Db2SpellVisualEffectNameRow, genericId) }, // GenericID
     };
 
     inline constexpr Entry kSpellVisualEffectName{

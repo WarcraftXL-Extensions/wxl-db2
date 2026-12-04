@@ -186,9 +186,9 @@ target_include_directories(wxl-db2-table-digest PRIVATE "${PROJECT_SOURCE_DIR}/s
 set_tests_properties(wxl-db2-table-digest PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_DIGEST_DBC=$ENV{WXL_DB2_DIGEST_DBC};WXL_DB2_DIGEST_DIR=$ENV{WXL_DB2_DIGEST_DIR};WXL_DB2_DIGEST_OUT=$ENV{WXL_DB2_DIGEST_OUT}")
 
-# The retail wind's tables (WindSettings, Weather, AreaTable, BoneWindModifiers, BoneWindModifierModel) as wxl-modern-m2
-# declared them (definitions copied into the test, not yet catalogue tables), on real files (WXL_DB2_WIND_DIR: a folder holding them, flat or under DBFilesClient\;
-# skipped without): each decodes under its layout and holds the rows the wind looks up.
+# The retail wind's tables (WindSettings, Weather, AreaTable, BoneWindModifiers, BoneWindModifierModel) as the catalogue
+# declares them, on real files (WXL_DB2_WIND_DIR: a folder holding them, flat or under DBFilesClient\; skipped without):
+# each decodes under its layout and holds the rows the wind looks up.
 wxl_add_unit_test(wxl-db2-wind-tables SOURCES WindTablesTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}"
     LINK wxl-db2-decode)
 set_tests_properties(wxl-db2-wind-tables PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus

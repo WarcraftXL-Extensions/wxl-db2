@@ -173,6 +173,23 @@ do
     )
 end
 
+-- A relation's column may also be a kept field: FindBy reads the physical field, the row holds it as kept.
+do
+    local files, err = generate(function(m)
+        table.insert(m.WidgetPart.fields, { "LinkedWidgetID", "linkedWidgetId", "value" })
+    end)
+    local gen = files and files[3].text or ""
+    local api = files and files[4].text or ""
+    check(
+        "relation also kept",
+        api:find("uint32_t linkedWidgetId;", 1, true) ~= nil
+            and api:find("FindByLinkedWidgetID)", 1, true) ~= nil
+            and gen:find('{ "LinkedWidgetID", 3 },', 1, true) ~= nil
+            and gen:find("offsetof(WXL_Db2WidgetPartRow, linkedWidgetId)", 1, true) ~= nil,
+        err or gen
+    )
+end
+
 check(
     "upper snake",
     catalog.UpperSnake("TraitNodeXTraitCond") == "TRAIT_NODE_X_TRAIT_COND"

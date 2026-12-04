@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- SpellVisualKitModelAttach: a model a kit attaches (schemas/spellvisual/SpellVisualKits.cpp).
+-- SpellVisualKitModelAttach: a model a kit attaches and the animations it plays
+-- (schemas/spellvisual/SpellVisualKits.cpp, the character creation scene).
 return {
     table = "SpellVisualKitModelAttach",
     layout = 0x02CF8554, -- 12.1.7
@@ -16,5 +17,9 @@ return {
         { "Roll", "roll", "float" },
         { "Scale", "scale", "float" },
         { "StartDelay", "startDelay", "float" },
+        { "StartAnimID", "startAnimId", "value" },
+        { "AnimID", "animId", "value" },
+        { "EndAnimID", "endAnimId", "value" },
+        { "AnimKitID", "animKitId", "value" },
     },
 }

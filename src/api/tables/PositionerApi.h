@@ -23,6 +23,7 @@ typedef struct WXL_Db2PositionerRow
     uint32_t structSize;   ///< set by the caller: sizeof(WXL_Db2PositionerRow)
     uint32_t id;           ///< ID, the row id
     uint32_t firstStateId; ///< FirstStateID
+    uint32_t flags;        ///< Flags
 } WXL_Db2PositionerRow;
 
 typedef struct WXL_Db2PositionerApi

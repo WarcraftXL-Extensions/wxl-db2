@@ -46,6 +46,11 @@ namespace wxl_db2::catalog
         // CharComponentTextureLayoutID
         { 5, 1, Kind::Value, offsetof(WXL_Db2ChrModelRow, charComponentTextureLayoutId) },
         { 7, 1, Kind::Value, offsetof(WXL_Db2ChrModelRow, skeletonFileDataId) }, // SkeletonFileDataID
+        { 11, 1, Kind::Float, offsetof(WXL_Db2ChrModelRow, customizeScale) }, // CustomizeScale
+        { 12, 1, Kind::Float, offsetof(WXL_Db2ChrModelRow, customizeFacing) }, // CustomizeFacing
+        { 13, 1, Kind::Float, offsetof(WXL_Db2ChrModelRow, cameraDistanceOffset) }, // CameraDistanceOffset
+        { 0, 3, Kind::Float, offsetof(WXL_Db2ChrModelRow, faceCustomizationOffset) }, // FaceCustomizationOffset
+        { 1, 3, Kind::Float, offsetof(WXL_Db2ChrModelRow, customizeOffset) }, // CustomizeOffset
     };
 
     inline constexpr Entry kChrModel{

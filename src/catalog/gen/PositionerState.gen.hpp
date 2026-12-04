@@ -32,6 +32,11 @@ namespace wxl_db2::catalog
     inline constexpr Column kPositionerStateColumns[] = {
         { 1, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, transformMatrixId) }, // TransformMatrixID
         { 2, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, posEntryId) }, // PosEntryID
+        { 0, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, nextStateId) }, // NextStateID
+        { 3, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, rotEntryId) }, // RotEntryID
+        { 4, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, scaleEntryId) }, // ScaleEntryID
+        { 5, 1, Kind::Value, offsetof(WXL_Db2PositionerStateRow, flags) }, // Flags
+        { 6, 1, Kind::Float, offsetof(WXL_Db2PositionerStateRow, endLife) }, // EndLife
     };
 
     inline constexpr Entry kPositionerState{

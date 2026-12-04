@@ -20,9 +20,11 @@ extern "C" {
 /// an array holds the field's elements in file order. A call fills structSize bytes at most.
 typedef struct WXL_Db2CreatureDisplayInfoRow
 {
-    uint32_t structSize; ///< set by the caller: sizeof(WXL_Db2CreatureDisplayInfoRow)
-    uint32_t id;         ///< ID, the row id
-    uint32_t modelId;    ///< ModelID
+    uint32_t structSize;                    ///< set by the caller: sizeof(WXL_Db2CreatureDisplayInfoRow)
+    uint32_t id;                            ///< ID, the row id
+    uint32_t modelId;                       ///< ModelID
+    float    creatureModelScale;            ///< CreatureModelScale
+    uint32_t textureVariationFileDataId[4]; ///< TextureVariationFileDataID
 } WXL_Db2CreatureDisplayInfoRow;
 
 typedef struct WXL_Db2CreatureDisplayInfoApi

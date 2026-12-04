@@ -3,7 +3,7 @@
 // temporary folder (the working directory the loose files are read from; the client's locale is off, as in every test):
 // Table() hands out each table's typed API (a plain table, a parent from the relationship block, a parent field, arrays
 // and strings, a sparse table), whose calls fill at most structSize bytes; Open() reads a table by its catalogue name in
-// any case. No catalogue table has a FindBy yet: a table of the test's own, outside the catalogue, covers those entries.
+// any case. A table of the test's own, outside the catalogue, covers the FindBy entries on rows it controls.
 
 #include "api/Db2Tables.hpp"
 #include "api/tables/AnimKitSegmentApi.h"

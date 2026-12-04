@@ -53,6 +53,86 @@
 #include "catalog/gen/PositionerStateEntry.gen.hpp"
 #include "catalog/gen/ItemVisuals.gen.hpp"
 #include "catalog/gen/SpellItemEnchantment.gen.hpp"
+#include "catalog/gen/UiTextureAtlas.gen.hpp"
+#include "catalog/gen/UiTextureAtlasMember.gen.hpp"
+#include "catalog/gen/UiTextureAtlasElement.gen.hpp"
+#include "catalog/gen/UiTextureAtlasElementSliceData.gen.hpp"
+#include "catalog/gen/UiTextureKit.gen.hpp"
+#include "catalog/gen/UiCanvas.gen.hpp"
+#include "catalog/gen/ManifestInterfaceData.gen.hpp"
+#include "catalog/gen/UiModelScene.gen.hpp"
+#include "catalog/gen/UiModelSceneActor.gen.hpp"
+#include "catalog/gen/UiModelSceneActorDisplay.gen.hpp"
+#include "catalog/gen/UiModelSceneCamera.gen.hpp"
+#include "catalog/gen/ChrCustomizationCategory.gen.hpp"
+#include "catalog/gen/ChrClasses.gen.hpp"
+#include "catalog/gen/ChrRacesCreateScreenIcon.gen.hpp"
+#include "catalog/gen/OverrideSpellData.gen.hpp"
+#include "catalog/gen/UnitPowerBar.gen.hpp"
+#include "catalog/gen/CharStartKit.gen.hpp"
+#include "catalog/gen/TraitTree.gen.hpp"
+#include "catalog/gen/TraitNode.gen.hpp"
+#include "catalog/gen/TraitNodeEntry.gen.hpp"
+#include "catalog/gen/TraitDefinition.gen.hpp"
+#include "catalog/gen/TraitEdge.gen.hpp"
+#include "catalog/gen/TraitCond.gen.hpp"
+#include "catalog/gen/TraitCost.gen.hpp"
+#include "catalog/gen/TraitCurrency.gen.hpp"
+#include "catalog/gen/TraitCurrencySource.gen.hpp"
+#include "catalog/gen/TraitNodeGroup.gen.hpp"
+#include "catalog/gen/TraitNodeGroupXTraitCond.gen.hpp"
+#include "catalog/gen/TraitNodeGroupXTraitCost.gen.hpp"
+#include "catalog/gen/TraitNodeGroupXTraitNode.gen.hpp"
+#include "catalog/gen/TraitNodeXTraitCond.gen.hpp"
+#include "catalog/gen/TraitNodeXTraitCost.gen.hpp"
+#include "catalog/gen/TraitNodeXTraitNodeEntry.gen.hpp"
+#include "catalog/gen/TraitNodeEntryXTraitCond.gen.hpp"
+#include "catalog/gen/TraitNodeEntryXTraitCost.gen.hpp"
+#include "catalog/gen/TraitSubTree.gen.hpp"
+#include "catalog/gen/TraitSystem.gen.hpp"
+#include "catalog/gen/TraitTreeLoadout.gen.hpp"
+#include "catalog/gen/TraitTreeLoadoutEntry.gen.hpp"
+#include "catalog/gen/TraitTreeXTraitCost.gen.hpp"
+#include "catalog/gen/TraitTreeXTraitCurrency.gen.hpp"
+#include "catalog/gen/TraitDefinitionEffectPoints.gen.hpp"
+#include "catalog/gen/SkillLineXTraitTree.gen.hpp"
+#include "catalog/gen/SpecSetMember.gen.hpp"
+#include "catalog/gen/ChrSpecialization.gen.hpp"
+#include "catalog/gen/SpellName.gen.hpp"
+#include "catalog/gen/SpellMisc.gen.hpp"
+#include "catalog/gen/Spell.gen.hpp"
+#include "catalog/gen/SpellProceduralEffect.gen.hpp"
+#include "catalog/gen/CharacterLoadout.gen.hpp"
+#include "catalog/gen/CharacterLoadoutItem.gen.hpp"
+#include "catalog/gen/Item.gen.hpp"
+#include "catalog/gen/SoundKitAdvanced.gen.hpp"
+#include "catalog/gen/AnimKitConfigBoneSet.gen.hpp"
+#include "catalog/gen/AnimKitBoneSet.gen.hpp"
+#include "catalog/gen/AnimKitPriority.gen.hpp"
+#include "catalog/gen/TransformMatrix.gen.hpp"
+#include "catalog/gen/ChrCreateClassAnimTarget.gen.hpp"
+#include "catalog/gen/ChrCreateClassAnimTargetInfo.gen.hpp"
+#include "catalog/gen/WindSettings.gen.hpp"
+#include "catalog/gen/Weather.gen.hpp"
+#include "catalog/gen/AreaTable.gen.hpp"
+#include "catalog/gen/BoneWindModifiers.gen.hpp"
+#include "catalog/gen/BoneWindModifierModel.gen.hpp"
+#include "catalog/gen/ItemModifiedAppearance.gen.hpp"
+#include "catalog/gen/ItemAppearance.gen.hpp"
+#include "catalog/gen/ItemDisplayInfo.gen.hpp"
+#include "catalog/gen/ItemDisplayInfoMaterialRes.gen.hpp"
+#include "catalog/gen/ItemDisplayInfoModelMatRes.gen.hpp"
+#include "catalog/gen/ComponentTextureFileData.gen.hpp"
+#include "catalog/gen/ComponentModelFileData.gen.hpp"
+#include "catalog/gen/HelmetGeosetData.gen.hpp"
+#include "catalog/gen/Emotes.gen.hpp"
+#include "catalog/gen/SoundEmitters.gen.hpp"
+#include "catalog/gen/SoundEmitterPillPoints.gen.hpp"
+#include "catalog/gen/LiquidObject.gen.hpp"
+#include "catalog/gen/LoadingScreens.gen.hpp"
+#include "catalog/gen/LoadingScreenSkin.gen.hpp"
+#include "catalog/gen/TerrainType.gen.hpp"
+#include "catalog/gen/LiquidType.gen.hpp"
 
 #include <cstdint>
 
@@ -107,7 +187,87 @@
     X(PositionerState, WXL_Db2PositionerStateApi, WXL_Db2PositionerStateRow) \
     X(PositionerStateEntry, WXL_Db2PositionerStateEntryApi, WXL_Db2PositionerStateEntryRow) \
     X(ItemVisuals, WXL_Db2ItemVisualsApi, WXL_Db2ItemVisualsRow) \
-    X(SpellItemEnchantment, WXL_Db2SpellItemEnchantmentApi, WXL_Db2SpellItemEnchantmentRow)
+    X(SpellItemEnchantment, WXL_Db2SpellItemEnchantmentApi, WXL_Db2SpellItemEnchantmentRow) \
+    X(UiTextureAtlas, WXL_Db2UiTextureAtlasApi, WXL_Db2UiTextureAtlasRow) \
+    X(UiTextureAtlasMember, WXL_Db2UiTextureAtlasMemberApi, WXL_Db2UiTextureAtlasMemberRow) \
+    X(UiTextureAtlasElement, WXL_Db2UiTextureAtlasElementApi, WXL_Db2UiTextureAtlasElementRow) \
+    X(UiTextureAtlasElementSliceData, WXL_Db2UiTextureAtlasElementSliceDataApi, WXL_Db2UiTextureAtlasElementSliceDataRow) \
+    X(UiTextureKit, WXL_Db2UiTextureKitApi, WXL_Db2UiTextureKitRow) \
+    X(UiCanvas, WXL_Db2UiCanvasApi, WXL_Db2UiCanvasRow) \
+    X(ManifestInterfaceData, WXL_Db2ManifestInterfaceDataApi, WXL_Db2ManifestInterfaceDataRow) \
+    X(UiModelScene, WXL_Db2UiModelSceneApi, WXL_Db2UiModelSceneRow) \
+    X(UiModelSceneActor, WXL_Db2UiModelSceneActorApi, WXL_Db2UiModelSceneActorRow) \
+    X(UiModelSceneActorDisplay, WXL_Db2UiModelSceneActorDisplayApi, WXL_Db2UiModelSceneActorDisplayRow) \
+    X(UiModelSceneCamera, WXL_Db2UiModelSceneCameraApi, WXL_Db2UiModelSceneCameraRow) \
+    X(ChrCustomizationCategory, WXL_Db2ChrCustomizationCategoryApi, WXL_Db2ChrCustomizationCategoryRow) \
+    X(ChrClasses, WXL_Db2ChrClassesApi, WXL_Db2ChrClassesRow) \
+    X(ChrRacesCreateScreenIcon, WXL_Db2ChrRacesCreateScreenIconApi, WXL_Db2ChrRacesCreateScreenIconRow) \
+    X(OverrideSpellData, WXL_Db2OverrideSpellDataApi, WXL_Db2OverrideSpellDataRow) \
+    X(UnitPowerBar, WXL_Db2UnitPowerBarApi, WXL_Db2UnitPowerBarRow) \
+    X(CharStartKit, WXL_Db2CharStartKitApi, WXL_Db2CharStartKitRow) \
+    X(TraitTree, WXL_Db2TraitTreeApi, WXL_Db2TraitTreeRow) \
+    X(TraitNode, WXL_Db2TraitNodeApi, WXL_Db2TraitNodeRow) \
+    X(TraitNodeEntry, WXL_Db2TraitNodeEntryApi, WXL_Db2TraitNodeEntryRow) \
+    X(TraitDefinition, WXL_Db2TraitDefinitionApi, WXL_Db2TraitDefinitionRow) \
+    X(TraitEdge, WXL_Db2TraitEdgeApi, WXL_Db2TraitEdgeRow) \
+    X(TraitCond, WXL_Db2TraitCondApi, WXL_Db2TraitCondRow) \
+    X(TraitCost, WXL_Db2TraitCostApi, WXL_Db2TraitCostRow) \
+    X(TraitCurrency, WXL_Db2TraitCurrencyApi, WXL_Db2TraitCurrencyRow) \
+    X(TraitCurrencySource, WXL_Db2TraitCurrencySourceApi, WXL_Db2TraitCurrencySourceRow) \
+    X(TraitNodeGroup, WXL_Db2TraitNodeGroupApi, WXL_Db2TraitNodeGroupRow) \
+    X(TraitNodeGroupXTraitCond, WXL_Db2TraitNodeGroupXTraitCondApi, WXL_Db2TraitNodeGroupXTraitCondRow) \
+    X(TraitNodeGroupXTraitCost, WXL_Db2TraitNodeGroupXTraitCostApi, WXL_Db2TraitNodeGroupXTraitCostRow) \
+    X(TraitNodeGroupXTraitNode, WXL_Db2TraitNodeGroupXTraitNodeApi, WXL_Db2TraitNodeGroupXTraitNodeRow) \
+    X(TraitNodeXTraitCond, WXL_Db2TraitNodeXTraitCondApi, WXL_Db2TraitNodeXTraitCondRow) \
+    X(TraitNodeXTraitCost, WXL_Db2TraitNodeXTraitCostApi, WXL_Db2TraitNodeXTraitCostRow) \
+    X(TraitNodeXTraitNodeEntry, WXL_Db2TraitNodeXTraitNodeEntryApi, WXL_Db2TraitNodeXTraitNodeEntryRow) \
+    X(TraitNodeEntryXTraitCond, WXL_Db2TraitNodeEntryXTraitCondApi, WXL_Db2TraitNodeEntryXTraitCondRow) \
+    X(TraitNodeEntryXTraitCost, WXL_Db2TraitNodeEntryXTraitCostApi, WXL_Db2TraitNodeEntryXTraitCostRow) \
+    X(TraitSubTree, WXL_Db2TraitSubTreeApi, WXL_Db2TraitSubTreeRow) \
+    X(TraitSystem, WXL_Db2TraitSystemApi, WXL_Db2TraitSystemRow) \
+    X(TraitTreeLoadout, WXL_Db2TraitTreeLoadoutApi, WXL_Db2TraitTreeLoadoutRow) \
+    X(TraitTreeLoadoutEntry, WXL_Db2TraitTreeLoadoutEntryApi, WXL_Db2TraitTreeLoadoutEntryRow) \
+    X(TraitTreeXTraitCost, WXL_Db2TraitTreeXTraitCostApi, WXL_Db2TraitTreeXTraitCostRow) \
+    X(TraitTreeXTraitCurrency, WXL_Db2TraitTreeXTraitCurrencyApi, WXL_Db2TraitTreeXTraitCurrencyRow) \
+    X(TraitDefinitionEffectPoints, WXL_Db2TraitDefinitionEffectPointsApi, WXL_Db2TraitDefinitionEffectPointsRow) \
+    X(SkillLineXTraitTree, WXL_Db2SkillLineXTraitTreeApi, WXL_Db2SkillLineXTraitTreeRow) \
+    X(SpecSetMember, WXL_Db2SpecSetMemberApi, WXL_Db2SpecSetMemberRow) \
+    X(ChrSpecialization, WXL_Db2ChrSpecializationApi, WXL_Db2ChrSpecializationRow) \
+    X(SpellName, WXL_Db2SpellNameApi, WXL_Db2SpellNameRow) \
+    X(SpellMisc, WXL_Db2SpellMiscApi, WXL_Db2SpellMiscRow) \
+    X(Spell, WXL_Db2SpellApi, WXL_Db2SpellRow) \
+    X(SpellProceduralEffect, WXL_Db2SpellProceduralEffectApi, WXL_Db2SpellProceduralEffectRow) \
+    X(CharacterLoadout, WXL_Db2CharacterLoadoutApi, WXL_Db2CharacterLoadoutRow) \
+    X(CharacterLoadoutItem, WXL_Db2CharacterLoadoutItemApi, WXL_Db2CharacterLoadoutItemRow) \
+    X(Item, WXL_Db2ItemApi, WXL_Db2ItemRow) \
+    X(SoundKitAdvanced, WXL_Db2SoundKitAdvancedApi, WXL_Db2SoundKitAdvancedRow) \
+    X(AnimKitConfigBoneSet, WXL_Db2AnimKitConfigBoneSetApi, WXL_Db2AnimKitConfigBoneSetRow) \
+    X(AnimKitBoneSet, WXL_Db2AnimKitBoneSetApi, WXL_Db2AnimKitBoneSetRow) \
+    X(AnimKitPriority, WXL_Db2AnimKitPriorityApi, WXL_Db2AnimKitPriorityRow) \
+    X(TransformMatrix, WXL_Db2TransformMatrixApi, WXL_Db2TransformMatrixRow) \
+    X(ChrCreateClassAnimTarget, WXL_Db2ChrCreateClassAnimTargetApi, WXL_Db2ChrCreateClassAnimTargetRow) \
+    X(ChrCreateClassAnimTargetInfo, WXL_Db2ChrCreateClassAnimTargetInfoApi, WXL_Db2ChrCreateClassAnimTargetInfoRow) \
+    X(WindSettings, WXL_Db2WindSettingsApi, WXL_Db2WindSettingsRow) \
+    X(Weather, WXL_Db2WeatherApi, WXL_Db2WeatherRow) \
+    X(AreaTable, WXL_Db2AreaTableApi, WXL_Db2AreaTableRow) \
+    X(BoneWindModifiers, WXL_Db2BoneWindModifiersApi, WXL_Db2BoneWindModifiersRow) \
+    X(BoneWindModifierModel, WXL_Db2BoneWindModifierModelApi, WXL_Db2BoneWindModifierModelRow) \
+    X(ItemModifiedAppearance, WXL_Db2ItemModifiedAppearanceApi, WXL_Db2ItemModifiedAppearanceRow) \
+    X(ItemAppearance, WXL_Db2ItemAppearanceApi, WXL_Db2ItemAppearanceRow) \
+    X(ItemDisplayInfo, WXL_Db2ItemDisplayInfoApi, WXL_Db2ItemDisplayInfoRow) \
+    X(ItemDisplayInfoMaterialRes, WXL_Db2ItemDisplayInfoMaterialResApi, WXL_Db2ItemDisplayInfoMaterialResRow) \
+    X(ItemDisplayInfoModelMatRes, WXL_Db2ItemDisplayInfoModelMatResApi, WXL_Db2ItemDisplayInfoModelMatResRow) \
+    X(ComponentTextureFileData, WXL_Db2ComponentTextureFileDataApi, WXL_Db2ComponentTextureFileDataRow) \
+    X(ComponentModelFileData, WXL_Db2ComponentModelFileDataApi, WXL_Db2ComponentModelFileDataRow) \
+    X(HelmetGeosetData, WXL_Db2HelmetGeosetDataApi, WXL_Db2HelmetGeosetDataRow) \
+    X(Emotes, WXL_Db2EmotesApi, WXL_Db2EmotesRow) \
+    X(SoundEmitters, WXL_Db2SoundEmittersApi, WXL_Db2SoundEmittersRow) \
+    X(SoundEmitterPillPoints, WXL_Db2SoundEmitterPillPointsApi, WXL_Db2SoundEmitterPillPointsRow) \
+    X(LiquidObject, WXL_Db2LiquidObjectApi, WXL_Db2LiquidObjectRow) \
+    X(LoadingScreens, WXL_Db2LoadingScreensApi, WXL_Db2LoadingScreensRow) \
+    X(LoadingScreenSkin, WXL_Db2LoadingScreenSkinApi, WXL_Db2LoadingScreenSkinRow) \
+    X(TerrainType, WXL_Db2TerrainTypeApi, WXL_Db2TerrainTypeRow) \
+    X(LiquidType, WXL_Db2LiquidTypeApi, WXL_Db2LiquidTypeRow)
 
 namespace wxl_db2::catalog
 {
@@ -162,6 +322,86 @@ namespace wxl_db2::catalog
         &kPositionerStateEntry, // 47
         &kItemVisuals, // 48
         &kSpellItemEnchantment, // 49
+        &kUiTextureAtlas, // 50
+        &kUiTextureAtlasMember, // 51
+        &kUiTextureAtlasElement, // 52
+        &kUiTextureAtlasElementSliceData, // 53
+        &kUiTextureKit, // 54
+        &kUiCanvas, // 55
+        &kManifestInterfaceData, // 56
+        &kUiModelScene, // 57
+        &kUiModelSceneActor, // 58
+        &kUiModelSceneActorDisplay, // 59
+        &kUiModelSceneCamera, // 60
+        &kChrCustomizationCategory, // 61
+        &kChrClasses, // 62
+        &kChrRacesCreateScreenIcon, // 63
+        &kOverrideSpellData, // 64
+        &kUnitPowerBar, // 65
+        &kCharStartKit, // 66
+        &kTraitTree, // 67
+        &kTraitNode, // 68
+        &kTraitNodeEntry, // 69
+        &kTraitDefinition, // 70
+        &kTraitEdge, // 71
+        &kTraitCond, // 72
+        &kTraitCost, // 73
+        &kTraitCurrency, // 74
+        &kTraitCurrencySource, // 75
+        &kTraitNodeGroup, // 76
+        &kTraitNodeGroupXTraitCond, // 77
+        &kTraitNodeGroupXTraitCost, // 78
+        &kTraitNodeGroupXTraitNode, // 79
+        &kTraitNodeXTraitCond, // 80
+        &kTraitNodeXTraitCost, // 81
+        &kTraitNodeXTraitNodeEntry, // 82
+        &kTraitNodeEntryXTraitCond, // 83
+        &kTraitNodeEntryXTraitCost, // 84
+        &kTraitSubTree, // 85
+        &kTraitSystem, // 86
+        &kTraitTreeLoadout, // 87
+        &kTraitTreeLoadoutEntry, // 88
+        &kTraitTreeXTraitCost, // 89
+        &kTraitTreeXTraitCurrency, // 90
+        &kTraitDefinitionEffectPoints, // 91
+        &kSkillLineXTraitTree, // 92
+        &kSpecSetMember, // 93
+        &kChrSpecialization, // 94
+        &kSpellName, // 95
+        &kSpellMisc, // 96
+        &kSpell, // 97
+        &kSpellProceduralEffect, // 98
+        &kCharacterLoadout, // 99
+        &kCharacterLoadoutItem, // 100
+        &kItem, // 101
+        &kSoundKitAdvanced, // 102
+        &kAnimKitConfigBoneSet, // 103
+        &kAnimKitBoneSet, // 104
+        &kAnimKitPriority, // 105
+        &kTransformMatrix, // 106
+        &kChrCreateClassAnimTarget, // 107
+        &kChrCreateClassAnimTargetInfo, // 108
+        &kWindSettings, // 109
+        &kWeather, // 110
+        &kAreaTable, // 111
+        &kBoneWindModifiers, // 112
+        &kBoneWindModifierModel, // 113
+        &kItemModifiedAppearance, // 114
+        &kItemAppearance, // 115
+        &kItemDisplayInfo, // 116
+        &kItemDisplayInfoMaterialRes, // 117
+        &kItemDisplayInfoModelMatRes, // 118
+        &kComponentTextureFileData, // 119
+        &kComponentModelFileData, // 120
+        &kHelmetGeosetData, // 121
+        &kEmotes, // 122
+        &kSoundEmitters, // 123
+        &kSoundEmitterPillPoints, // 124
+        &kLiquidObject, // 125
+        &kLoadingScreens, // 126
+        &kLoadingScreenSkin, // 127
+        &kTerrainType, // 128
+        &kLiquidType, // 129
     };
 
     /// The table of `id`, or null.

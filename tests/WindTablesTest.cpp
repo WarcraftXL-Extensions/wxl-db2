@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The retail wind's tables as another extension declared them (wxl-modern-m2, src/wind/Tables.cpp: the same names, files,
-// layout hashes and fields, copied here: wxl.db2 reads catalogue tables only, these are for the catalogue to take in), read from real 12.1.7 files: WindSettings.db2, Weather.db2,
-// AreaTable.db2, BoneWindModifiers.db2, BoneWindModifierModel.db2. Each decodes under its layout, and holds the rows the
-// wind looks up: the weather's row, the area's and its parents', the default row 1.
+// The retail wind's tables as the catalogue declares them (src/catalog/gen: WindSettings, Weather, AreaTable,
+// BoneWindModifiers, BoneWindModifierModel), read from real 12.1.7 files. Each decodes under its layout, and holds the
+// rows the wind looks up: the weather's row, the area's and its parents', the default row 1.
 //
 // WXL_DB2_WIND_DIR: a folder holding the files, flat (the 12.1.7 reference folder) or under DBFilesClient\ (a deployment's
-// db patch); skipped without it. No .dbc is involved: the client's own AreaTable.dbc and Weather.dbc are other files.
+// db patch), their names in any case; skipped without it. No .dbc is involved: the client's own AreaTable.dbc and
+// Weather.dbc are other files.
 
+#include "catalog/gen/AreaTable.gen.hpp"
+#include "catalog/gen/BoneWindModifierModel.gen.hpp"
+#include "catalog/gen/BoneWindModifiers.gen.hpp"
+#include "catalog/gen/Weather.gen.hpp"
+#include "catalog/gen/WindSettings.gen.hpp"
 #include "table/Db2Table.hpp"
 
 #include "Check.hpp"
 
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -26,31 +32,6 @@ namespace
     using test::Check;
     namespace fs = std::filesystem;
 
-    // The physical fields in file order, as wxl-modern-m2 declares them (12.1.7; db2.py info).
-    constexpr Field kWindSettings[] = { { "BaseDir", 3 }, { "VarianceDir", 3 }, { "MaxStepDir", 3 }, { "BaseMag" },
-                                        { "VarianceMagOver" }, { "VarianceMagUnder" }, { "MaxStepMag" }, { "Frequency" },
-                                        { "Duration" }, { "Flags" } };
-    constexpr Field kWeather[] = { { "Type" }, { "Field_9_0_1_33978_001" }, { "TransitionSkyBox" }, { "AmbienceID" },
-                                   { "SoundAmbienceID" }, { "EffectType" }, { "EffectTextureFileDataID" }, { "WindSettingsID" },
-                                   { "Scale" }, { "Volatility" }, { "TwinkleIntensity" }, { "FallModifier" },
-                                   { "RotationalSpeed" }, { "ParticulateFileDataID" }, { "VolumeEdgeFadeStart" },
-                                   { "OverrideColor" }, { "OverrideColorIntensity" }, { "OverrideCount" }, { "OverrideOpacity" },
-                                   { "VolumeFlags" }, { "LightningID" }, { "Intensity", 2 }, { "EffectColor", 3 } };
-    constexpr Field kArea[] = { { "ZoneName" }, { "AreaName_lang" }, { "ContinentID" }, { "ParentAreaID" }, { "AreaBit" },
-                                { "SoundProviderPref" }, { "SoundProviderPrefUnderwater" }, { "AmbienceID" }, { "UwAmbience" },
-                                { "ZoneMusic" }, { "UwZoneMusic" }, { "ExplorationLevel" }, { "IntroSound" }, { "UwIntroSound" },
-                                { "FactionGroupMask" }, { "Ambient_multiplier" }, { "MountFlags" }, { "PvpCombatWorldStateID" },
-                                { "WildBattlePetLevelMin" }, { "WildBattlePetLevelMax" }, { "WindSettingsID" }, { "ContentTuningID" },
-                                { "Flags", 2 }, { "LiquidTypeID", 4 } };
-    constexpr Field kModifiers[] = { { "Multiplier", 3 }, { "PhaseMultiplier" } };
-    constexpr Field kModifierModels[] = { { "FileDataID" }, { "BoneWindModifierID" } };
-
-    constexpr Definition kWindSettingsDef{ "WindSettings", "WindSettings.db2", 0xCF880AC0u, kWindSettings };
-    constexpr Definition kWeatherDef{ "Weather", "Weather.db2", 0x1628B83Cu, kWeather };
-    constexpr Definition kAreaDef{ "AreaTable", "AreaTable.db2", 0x9995B797u, kArea };
-    constexpr Definition kModifiersDef{ "BoneWindModifiers", "BoneWindModifiers.db2", 0x2CD1770Eu, kModifiers };
-    constexpr Definition kModifierModelsDef{ "BoneWindModifierModel", "BoneWindModifierModel.db2", 0xF84A16EFu, kModifierModels };
-
     float F(uint32_t bits)
     {
         float f;
@@ -58,10 +39,33 @@ namespace
         return f;
     }
 
-    bool ReadFile(const fs::path& folder, std::string_view name, std::vector<uint8_t>& bytes)
+    std::string Lower(std::string_view s)
     {
-        for (const fs::path& p : { folder / name, folder / "DBFilesClient" / name, folder / "dbfilesclient" / name })
+        std::string out(s);
+        for (char& c : out)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return out;
+    }
+
+    /// The entry of `dir` named `name` in any case (empty when absent).
+    fs::path EntryIn(const fs::path& dir, const std::string& name)
+    {
+        std::error_code ec;
+        for (const auto& e : fs::directory_iterator(dir, ec))
+            if (Lower(e.path().filename().string()) == name)
+                return e.path();
+        return {};
+    }
+
+    /// The definition's file (its name after the last backslash) in `folder` or in its DBFilesClient folder.
+    bool ReadFile(const fs::path& folder, std::string_view filename, std::vector<uint8_t>& bytes)
+    {
+        const size_t slash = filename.rfind('\\');
+        const std::string name = Lower(slash == std::string_view::npos ? filename : filename.substr(slash + 1));
+        const fs::path sub = EntryIn(folder, "dbfilesclient");
+        for (const fs::path& p : { EntryIn(folder, name), sub.empty() ? fs::path() : EntryIn(sub, name) })
         {
+            if (p.empty()) continue;
             std::ifstream in(p, std::ios::binary);
             if (!in) continue;
             bytes.assign(std::istreambuf_iterator<char>(in), {});
@@ -79,7 +83,7 @@ namespace
         std::printf("     %.*s: %s, %zu rows%s%s\n", int(d.filename.size()), d.filename.data(),
                     !read ? "not found" : ok ? "decoded" : "refused", ok ? t.Rows().size() : size_t(0), error.empty() ? "" : ": ",
                     error.c_str());
-        Check(ok, (std::string(d.filename) + " decodes under the wind's declaration (layout and fields)").c_str());
+        Check(ok, (std::string(d.filename) + " decodes under the catalogue's declaration (layout and fields)").c_str());
         return ok;
     }
 }
@@ -95,7 +99,7 @@ int main()
     const fs::path folder(dir);
 
     Table settings, weather, area, modifiers, models;
-    if (Load(folder, kWindSettingsDef, settings))
+    if (Load(folder, catalog::kWindSettingsDefinition, settings))
     {
         Check(settings.Rows().size() == 16, "WindSettings: 16 rows (12.1.7)");
         const wdc5::Row* one = settings.Find(1);
@@ -109,7 +113,7 @@ int main()
               "WindSettings 136: BaseDir 10 10 0, VarianceDir z 0.5, BaseMag 2");
         Check(settings.Find(13) && settings.Find(11) && settings.Find(12), "WindSettings 11, 12 and 13 (the areas' and weathers' rows) exist");
     }
-    if (Load(folder, kWeatherDef, weather))
+    if (Load(folder, catalog::kWeatherDefinition, weather))
     {
         uint32_t named = 0;
         for (const wdc5::Row& r : weather.Rows()) named += weather.Value(r, "WindSettingsID") ? 1 : 0;
@@ -121,7 +125,7 @@ int main()
         const wdc5::Row* w5 = weather.Find(5);
         Check(w5 && weather.Value(*w5, "WindSettingsID") == 0, "Weather 5 (heavy rain, the server's) names none: the area's row, blown harder");
     }
-    if (Load(folder, kAreaDef, area))
+    if (Load(folder, catalog::kAreaTableDefinition, area))
     {
         const wdc5::Row* a9621 = area.Find(9621);
         Check(a9621 && area.Value(*a9621, "WindSettingsID") == 13 && area.Value(*a9621, "ParentAreaID") == 9042,
@@ -145,7 +149,8 @@ int main()
         Check(named > 0 && terremine > 0 && floodgate > 0 && windy == 0,
               "AreaTable: the maps 2706 and 2773 have areas, none naming a row (the default row there)");
     }
-    if (Load(folder, kModifiersDef, modifiers) && Load(folder, kModifierModelsDef, models))
+    if (Load(folder, catalog::kBoneWindModifiersDefinition, modifiers) &&
+        Load(folder, catalog::kBoneWindModifierModelDefinition, models))
     {
         uint32_t found = 0;
         for (const wdc5::Row& r : models.Rows()) found += modifiers.Find(models.Value(r, "BoneWindModifierID")) ? 1 : 0;

@@ -58,6 +58,7 @@ namespace wxl_db2::catalog
     inline constexpr Column kCreatureModelDataColumns[] = {
         { 2, 1, Kind::Value, offsetof(WXL_Db2CreatureModelDataRow, fileDataId) }, // FileDataID
         { 18, 1, Kind::Value, offsetof(WXL_Db2CreatureModelDataRow, creatureGeosetDataId) }, // CreatureGeosetDataID
+        { 21, 1, Kind::Float, offsetof(WXL_Db2CreatureModelDataRow, modelScale) }, // ModelScale
     };
 
     inline constexpr Entry kCreatureModelData{

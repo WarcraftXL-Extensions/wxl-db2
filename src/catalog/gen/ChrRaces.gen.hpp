@@ -104,6 +104,11 @@ namespace wxl_db2::catalog
         { 38, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, unalteredVisualRaceId) }, // UnalteredVisualRaceID
         { 39, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, defaultClassId) }, // DefaultClassID
         { 40, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, neutralRaceId) }, // NeutralRaceID
+        { 41, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, maleModelFallbackRaceId) }, // MaleModelFallbackRaceID
+        { 43, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, femaleModelFallbackRaceId) }, // FemaleModelFallbackRaceID
+        { 45, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, maleTextureFallbackRaceId) }, // MaleTextureFallbackRaceID
+        // FemaleTextureFallbackRaceID
+        { 47, 1, Kind::Value, offsetof(WXL_Db2ChrRacesRow, femaleTextureFallbackRaceId) },
     };
 
     inline constexpr Entry kChrRaces{

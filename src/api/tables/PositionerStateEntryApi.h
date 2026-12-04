@@ -25,6 +25,13 @@ typedef struct WXL_Db2PositionerStateEntryRow
     uint32_t srcValType; ///< SrcValType
     uint32_t srcVal;     ///< SrcVal
     uint32_t srcType;    ///< SrcType
+    float    paramA;     ///< ParamA
+    float    paramB;     ///< ParamB
+    uint32_t dstValType; ///< DstValType
+    uint32_t dstVal;     ///< DstVal
+    uint32_t entryType;  ///< EntryType
+    uint32_t style;      ///< Style
+    uint32_t dstType;    ///< DstType
 } WXL_Db2PositionerStateEntryRow;
 
 typedef struct WXL_Db2PositionerStateEntryApi
