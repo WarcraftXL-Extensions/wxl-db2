@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/AreaTableApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/AreaTable.h>
 
 #include <cstddef>
 

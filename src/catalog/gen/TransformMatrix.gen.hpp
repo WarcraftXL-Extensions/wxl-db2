@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/TransformMatrixApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/TransformMatrix.h>
 
 #include <cstddef>
 

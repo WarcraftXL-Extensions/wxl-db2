@@ -1,14 +1,15 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- The catalogue generator on the fixture (tests/dbd, tests/maps, tests/tables.lua): its outputs are the files under
--- tests/expected, and a map that disagrees with its definition is refused. `luajit tools/catalog/tests/test.lua`;
--- exit 0 when every case passes, 1 otherwise. Writes
--- only a temporary file (os.tmpname).
+-- tests/expected (the repository's under src, the SDK's under include), and a map that disagrees with its definition is
+-- refused. `luajit tools/catalog/tests/test.lua`; exit 0 when every case passes, 1 otherwise. Writes only a temporary
+-- file (os.tmpname).
 
 local here = (arg[0]:match("^(.*)[/\\]") or ".")
 package.path = here .. "/../?.lua;" .. here .. "/../../bindings/?.lua;" .. package.path
 local catalog = require("catalog")
 
 local dbdDir, expected = here .. "/dbd", here .. "/expected"
+local roots = { repo = expected, sdk = expected .. "/include" }
 local failed, passed = 0, 0
 
 local function check(name, ok, why)
@@ -63,16 +64,16 @@ do
     if files then
         local paths = {}
         for _, f in ipairs(files) do
-            paths[#paths + 1] = f.path
+            paths[#paths + 1] = f.base .. ":" .. f.path
         end
         check(
             "outputs in id order",
             table.concat(paths, " ")
-                == "src/catalog/gen/Widget.gen.hpp src/api/tables/WidgetApi.h src/catalog/gen/WidgetPart.gen.hpp "
-                    .. "src/api/tables/WidgetPartApi.h src/catalog/gen/Catalog.gen.hpp",
+                == "repo:src/catalog/gen/Widget.gen.hpp sdk:wxl/db2/Widget.h repo:src/catalog/gen/WidgetPart.gen.hpp "
+                    .. "sdk:wxl/db2/WidgetPart.h repo:src/catalog/gen/Catalog.gen.hpp",
             table.concat(paths, " ")
         )
-        local stale = catalog.Stale(expected, files)
+        local stale = catalog.Stale(roots, files)
         check("outputs match tests/expected", #stale == 0, table.concat(stale, ", "))
         local again = generate()
         local same = again and #again == #files
@@ -91,11 +92,25 @@ do
                 not f.text:find("\226\128\147", 1, true) and not f.text:find("\226\128\148", 1, true)
             )
         end
-        -- Check mode: a changed file is stale.
+        -- Check mode: a changed file is stale, in either folder.
         local changed = copy(files)
         changed[2].text = changed[2].text .. "\n"
-        local stale2 = catalog.Stale(expected, changed)
-        check("a changed output is stale", #stale2 == 1 and stale2[1] == "src/api/tables/WidgetApi.h")
+        changed[3].text = changed[3].text .. "\n"
+        local stale2 = catalog.Stale(roots, changed)
+        check(
+            "a changed output is stale",
+            table.concat(stale2, " ") == "sdk:wxl/db2/Widget.h repo:src/catalog/gen/WidgetPart.gen.hpp",
+            table.concat(stale2, " ")
+        )
+        -- The SDK's outputs are looked for in the SDK's folder only.
+        local elsewhere = catalog.Stale({ repo = expected, sdk = expected .. "/src" }, files)
+        check(
+            "an SDK folder without them is stale",
+            table.concat(elsewhere, " ") == "sdk:wxl/db2/Widget.h sdk:wxl/db2/WidgetPart.h",
+            table.concat(elsewhere, " ")
+        )
+        local ok, why = pcall(catalog.Stale, { repo = expected }, files)
+        check("no SDK folder is refused", not ok and tostring(why):find("no folder for the sdk outputs", 1, true), why)
     end
 end
 
@@ -106,8 +121,18 @@ do
     for _, f in ipairs(files) do
         byPath[f.path] = f.text
     end
-    local gen, api = byPath["src/catalog/gen/WidgetPart.gen.hpp"] or "", byPath["src/api/tables/WidgetPartApi.h"] or ""
+    local gen, api = byPath["src/catalog/gen/WidgetPart.gen.hpp"] or "", byPath["wxl/db2/WidgetPart.h"] or ""
     local widget = byPath["src/catalog/gen/Widget.gen.hpp"] or ""
+    check("declaration includes the SDK header", gen:find("#include <wxl/db2/WidgetPart.h>\n", 1, true) ~= nil)
+    check(
+        "no header of the repository's api folder",
+        not gen:find("api/", 1, true) and not widget:find("api/", 1, true)
+    )
+    check(
+        "traits in namespace wxl",
+        api:find("template <>\nstruct wxl::Db2TableTraits<WXL_Db2WidgetPartApi>\n", 1, true) ~= nil
+            and not api:find("wxl_db2", 1, true)
+    )
     check("sparse strings declared", widget:find('{ "InternalName", 1, true }', 1, true) ~= nil)
     check("float array kept", widget:find("{ 2, 3, Kind::Float, offsetof(WXL_Db2WidgetRow, scale) }", 1, true) ~= nil)
     check("layout hash kept", widget:find("0x0000AA01u", 1, true) ~= nil)
@@ -144,10 +169,7 @@ do
             and api:find(allLinked, 1, true) ~= nil
             and api:find(allMaterial, 1, true) ~= nil
     )
-    check(
-        "no child calls without a parent",
-        not (byPath["src/api/tables/WidgetApi.h"] or ""):find("ChildCount", 1, true)
-    )
+    check("no child calls without a parent", not (byPath["wxl/db2/Widget.h"] or ""):find("ChildCount", 1, true))
     check(
         "table list macro",
         (byPath["src/catalog/gen/Catalog.gen.hpp"] or ""):find(
@@ -161,7 +183,7 @@ do
     check("id from the list", api:find("#define WXL_DB2_TABLE_WIDGET_PART 7 ", 1, true) ~= nil)
     check(
         "version 1 by default",
-        (byPath["src/api/tables/WidgetApi.h"] or ""):find("#define WXL_DB2_WIDGET_API_VERSION 1\n", 1, true) ~= nil
+        (byPath["wxl/db2/Widget.h"] or ""):find("#define WXL_DB2_WIDGET_API_VERSION 1\n", 1, true) ~= nil
     )
 end
 
@@ -423,6 +445,32 @@ local refusals = {
 for _, r in ipairs(refusals) do
     local files, err = generate(r[2])
     check("refuses: " .. r[1], files == nil and tostring(err):find(r[3], 1, true) ~= nil, tostring(err))
+end
+
+-- gen.lua: --sdk names the SDK's include folder and is required; --check reads both folders and writes nothing.
+do
+    local null = package.config:sub(1, 1) == "\\" and "NUL" or "/dev/null"
+    local function run(extra)
+        local cmd = string.format(
+            '"%s" "%s/../gen.lua" --dbd "%s" --root "%s" --list "%s/tables.lua" --maps "%s/maps" %s >%s 2>&1',
+            arg[-1] or "luajit",
+            here,
+            dbdDir,
+            expected,
+            here,
+            here,
+            extra,
+            null
+        )
+        local status, _, code = os.execute(cmd)
+        if type(status) == "number" then
+            return status >= 256 and status / 256 or status
+        end
+        return code
+    end
+    check("gen.lua --check on both folders", run('--sdk "' .. roots.sdk .. '" --check') == 0)
+    check("gen.lua --check on an SDK folder without them", run('--sdk "' .. expected .. '/src" --check') == 1)
+    check("gen.lua without --sdk", run("--check") == 2)
 end
 
 -- A map file runs without access to anything and must be text.

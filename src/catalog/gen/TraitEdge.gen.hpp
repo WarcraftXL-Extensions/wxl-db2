@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/TraitEdgeApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/TraitEdge.h>
 
 #include <cstddef>
 

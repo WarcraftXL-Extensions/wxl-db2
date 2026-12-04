@@ -39,11 +39,15 @@ local function describe(m)
     )
 end
 
---- src/api/tables/<Table>Api.h.
+--- wxl/db2/<Table>.h, under the SDK's include folder.
 function M.Api(m)
     local out, w = lines()
     local row, api = "WXL_Db2" .. m.table .. "Row", "WXL_Db2" .. m.table .. "Api"
-    header(w, describe(m), "The table's row and function table, as the wxl.db2 entry point hands them out.")
+    header(
+        w,
+        describe(m),
+        "The table's row and function table, as the wxl.db2 service of the wxl-db2 extension hands them out."
+    )
     w("#ifndef WXL_DB2_%s_API_H", m.macro)
     w("#define WXL_DB2_%s_API_H", m.macro)
     w("")
@@ -131,15 +135,15 @@ function M.Api(m)
     w("#ifdef __cplusplus")
     w("}")
     w("")
-    w("namespace wxl_db2")
+    w("namespace wxl")
     w("{")
-    w("    /// The table id and version a table's API is asked for at the wxl.db2 entry point.")
+    w("    /// The table id and version a table's API is asked for at the wxl.db2 entry point (wxl/Db2.hpp).")
     w("    template <class Api>")
-    w("    struct TableTraits;")
+    w("    struct Db2TableTraits;")
     w("}")
     w("")
     w("template <>")
-    w("struct wxl_db2::TableTraits<%s>", api)
+    w("struct wxl::Db2TableTraits<%s>", api)
     w("{")
     w("    using Table                           = %s;", api)
     w("    using Row                             = %s;", row)
@@ -161,8 +165,9 @@ function M.Gen(m, known)
     header(w, describe(m), "The decoder's declaration and the row's columns.")
     w("#pragma once")
     w("")
-    w('#include "api/tables/%sApi.h"', N)
     w('#include "catalog/CatalogEntry.hpp"')
+    w("")
+    w("#include <wxl/db2/%s.h>", N)
     w("")
     w("#include <cstddef>")
     w("")

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "api/Db2Api.h"
+#include <wxl/abi/Db2.h>
 
 namespace wxl_db2
 {

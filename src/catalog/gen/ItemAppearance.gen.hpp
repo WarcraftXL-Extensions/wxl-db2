@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ItemAppearanceApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ItemAppearance.h>
 
 #include <cstddef>
 

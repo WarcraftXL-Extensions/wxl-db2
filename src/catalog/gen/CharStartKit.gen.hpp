@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/CharStartKitApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/CharStartKit.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/UnitPowerBarApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/UnitPowerBar.h>
 
 #include <cstddef>
 

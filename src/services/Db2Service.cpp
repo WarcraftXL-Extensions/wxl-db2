@@ -5,11 +5,11 @@
 
 #include "Db2Entry.hpp"
 
-#include "api/Services.hpp"
+#include <wxl/Db2.hpp>
 
 using namespace wxl;
 
 namespace wxl_db2
 {
-    void PublishDb2() { Publish<WXL_Db2Api>(&Db2Entry()); }
+    void PublishDb2() { Publish<wxl::Db2>(&Db2Entry()); }
 }

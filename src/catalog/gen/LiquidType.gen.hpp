@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/LiquidTypeApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/LiquidType.h>
 
 #include <cstddef>
 

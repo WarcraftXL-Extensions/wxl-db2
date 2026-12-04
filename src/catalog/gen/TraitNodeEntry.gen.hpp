@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/TraitNodeEntryApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/TraitNodeEntry.h>
 
 #include <cstddef>
 

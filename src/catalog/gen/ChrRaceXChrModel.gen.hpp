@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrRaceXChrModelApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrRaceXChrModel.h>
 
 #include <cstddef>
 

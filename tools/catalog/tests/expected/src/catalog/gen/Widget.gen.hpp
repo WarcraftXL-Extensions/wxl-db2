@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/WidgetApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/Widget.h>
 
 #include <cstddef>
 

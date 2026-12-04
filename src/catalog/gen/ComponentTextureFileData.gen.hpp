@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ComponentTextureFileDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ComponentTextureFileData.h>
 
 #include <cstddef>
 

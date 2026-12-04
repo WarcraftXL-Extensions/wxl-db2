@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrCustomizationCategoryApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrCustomizationCategory.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrCustItemGeoModifyApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrCustItemGeoModify.h>
 
 #include <cstddef>
 

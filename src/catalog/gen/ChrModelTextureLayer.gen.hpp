@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrModelTextureLayerApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrModelTextureLayer.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ModelFileDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ModelFileData.h>
 
 #include <cstddef>
 

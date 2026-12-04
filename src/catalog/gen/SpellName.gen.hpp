@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpellNameApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpellName.h>
 
 #include <cstddef>
 

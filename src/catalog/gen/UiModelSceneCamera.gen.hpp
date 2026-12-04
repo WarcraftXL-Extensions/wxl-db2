@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/UiModelSceneCameraApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/UiModelSceneCamera.h>
 
 #include <cstddef>
 

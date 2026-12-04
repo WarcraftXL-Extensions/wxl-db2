@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/UiCanvasApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/UiCanvas.h>
 
 #include <cstddef>
 

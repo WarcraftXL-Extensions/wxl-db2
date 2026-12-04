@@ -4,10 +4,9 @@
 #include "Services.hpp"
 
 #include "Guard.hpp"
-#include "api/AppearanceApi.h"
 #include "schemas/appearance/AppearanceStore.hpp"
 
-#include "api/Services.hpp"
+#include <wxl/Appearance.hpp>
 
 #include <cstring>
 
@@ -221,5 +220,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishAppearance() { Publish<WXL_AppearanceApi>(&g_api); }
+    void PublishAppearance() { Publish<wxl::Appearance>(&g_api); }
 }

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrCustomizationCondModelApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrCustomizationCondModel.h>
 
 #include <cstddef>
 

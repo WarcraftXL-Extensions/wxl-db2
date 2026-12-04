@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ManifestInterfaceDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ManifestInterfaceData.h>
 
 #include <cstddef>
 

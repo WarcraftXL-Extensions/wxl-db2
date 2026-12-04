@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrCustomizationGeosetApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrCustomizationGeoset.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/TerrainTypeApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/TerrainType.h>
 
 #include <cstddef>
 

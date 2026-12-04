@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ZoneLightApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ZoneLight.h>
 
 #include <cstddef>
 

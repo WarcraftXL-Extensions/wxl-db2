@@ -66,7 +66,6 @@ set_target_properties(wxl-db2-tables PROPERTIES EXPORT_NAME tables)
 set_target_properties(wxl-db2-names PROPERTIES EXPORT_NAME names)
 install(TARGETS wxl-db2-decode wxl-db2-tables wxl-db2-names EXPORT wxl-db2-tables ARCHIVE DESTINATION lib)
 install(FILES src/names/FdidTable.hpp DESTINATION include/wxl-db2/names)
-install(FILES src/api/FdidApi.h src/api/Fdid.hpp DESTINATION include/wxl-db2/api)
 install(FILES src/tables/Binding.hpp src/tables/NativeTable.hpp src/tables/LiquidTables.hpp src/tables/GroundEffectTables.hpp
               src/tables/StockFiles.hpp
         DESTINATION include/wxl-db2/tables)
@@ -103,14 +102,6 @@ set_tests_properties(wxl-db2-sparse-corpus PROPERTIES SKIP_RETURN_CODE 77 LABELS
 # Real tables, old layout against flat: parity row for row and the bytes each holds (skipped without the files).
 wxl_add_unit_test(wxl-db2-footprint SOURCES tests/Db2Footprint.cpp INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-decode)
 set_tests_properties(wxl-db2-footprint PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
-# The locked headers: the services' and every catalogue table's (src/api/tables/<Table>Api.h, generated), by path under src.
-file(GLOB WXL_DB2_TABLE_APIS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src" CONFIGURE_DEPENDS
-     "${CMAKE_CURRENT_SOURCE_DIR}/src/api/tables/*Api.h")
-wxl_add_abi_lock(wxl-db2-abi
-    LOCK abi.lock
-    INCLUDE src
-    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/ModelDataApi.h api/SoundApi.h
-            ${WXL_DB2_TABLE_APIS})
 # The lighting tables as 12.1.7 holds them (a folder with DBFilesClient\ of the full files, or of a map's export), evaluated
 # for map 2706 against an independent reader's values; skipped without WXL_DB2_LIGHT_ROOT.
 wxl_add_unit_test(wxl-db2-light-test SOURCES tests/LightTest.cpp

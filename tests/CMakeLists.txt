@@ -38,10 +38,12 @@ if(WXL_LUAJIT)
         ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_DB2_DIR=${WXL_DB2_DIR};WXL_SDK_INCLUDE=${WXL_SDK_INCLUDE_ENV}")
     # The binding writer on its fixture: the SDK header reader and a column filling a list of fields.
     add_test(NAME wxl-db2-bindings-tool COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/bindings/tests/test.lua")
-    # The catalogue generator on its fixture, and the committed catalogue against the definitions (skipped without them).
+    # The catalogue generator on its fixture, and the committed catalogue (src/catalog/gen here, wxl/db2 in the SDK's
+    # include folder) against the definitions (skipped without them).
     add_test(NAME wxl-db2-catalog COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/tests/test.lua")
     add_test(NAME wxl-db2-catalog-check COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/check.lua" "${PROJECT_SOURCE_DIR}")
-    set_tests_properties(wxl-db2-catalog-check PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR}")
+    set_tests_properties(wxl-db2-catalog-check PROPERTIES SKIP_RETURN_CODE 77
+        ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_SDK_INCLUDE=${WXL_SDK_INCLUDE_ENV}")
 endif()
 
 # The FileDataID packs on made-up listfiles: built, cached, reused by hash, rebuilt, ordered.

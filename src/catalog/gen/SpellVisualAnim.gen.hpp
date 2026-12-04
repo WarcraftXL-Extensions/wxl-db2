@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpellVisualAnimApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpellVisualAnim.h>
 
 #include <cstddef>
 

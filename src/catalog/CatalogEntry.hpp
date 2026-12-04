@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the generated catalogue (src/catalog/gen, tools/catalog) says of one table: the declaration the decoder reads,
-// and where each kept field goes in the table's row struct (src/api/tables/<Table>Api.h).
+// and where each kept field goes in the table's row struct (wxl/db2/<Table>.h in the SDK).
 
 #pragma once
 

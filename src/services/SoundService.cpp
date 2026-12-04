@@ -4,12 +4,11 @@
 #include "Services.hpp"
 
 #include "Guard.hpp"
-#include "api/SoundApi.h"
 #include "schemas/sound/KitServer.hpp"
 #include "schemas/sound/SoundKits.hpp"
 #include "tables/TableTexts.hpp"
 
-#include "api/Services.hpp"
+#include <wxl/Sound.hpp>
 
 #include "wxl/wxl.hpp"
 #include "wxl/offsets/SoundEntriesRec.hpp"
@@ -126,6 +125,6 @@ namespace wxl_db2
 
     void PublishSound()
     {
-        Publish<WXL_SoundApi>(&kApi);
+        Publish<wxl::Sound>(&kApi);
     }
 }

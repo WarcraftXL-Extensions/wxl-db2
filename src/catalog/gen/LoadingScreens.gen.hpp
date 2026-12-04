@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/LoadingScreensApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/LoadingScreens.h>
 
 #include <cstddef>
 

@@ -4,11 +4,10 @@
 #include "Services.hpp"
 
 #include "Guard.hpp"
-#include "api/ModelDataApi.h"
 #include "schemas/fdid/FdidResolver.hpp"
 #include "schemas/model/ModelStore.hpp"
 
-#include "api/Services.hpp"
+#include <wxl/ModelData.hpp>
 
 #include <algorithm>
 
@@ -50,5 +49,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishModelData() { Publish<WXL_ModelDataApi>(&g_api); }
+    void PublishModelData() { Publish<wxl::ModelData>(&g_api); }
 }

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpellProceduralEffectApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpellProceduralEffect.h>
 
 #include <cstddef>
 

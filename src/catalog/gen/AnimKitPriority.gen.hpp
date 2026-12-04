@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/AnimKitPriorityApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/AnimKitPriority.h>
 
 #include <cstddef>
 

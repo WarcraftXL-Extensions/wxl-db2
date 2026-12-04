@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrRacesCreateScreenIconApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrRacesCreateScreenIcon.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SoundEmittersApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SoundEmitters.h>
 
 #include <cstddef>
 

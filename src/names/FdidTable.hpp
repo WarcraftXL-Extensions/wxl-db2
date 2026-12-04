@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "api/FdidApi.h"
+#include <wxl/abi/Fdid.h>
 
 namespace wxl_db2::names
 {

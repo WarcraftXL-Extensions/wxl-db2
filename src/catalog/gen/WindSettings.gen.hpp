@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/WindSettingsApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/WindSettings.h>
 
 #include <cstddef>
 

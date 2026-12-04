@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/LightDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/LightData.h>
 
 #include <cstddef>
 

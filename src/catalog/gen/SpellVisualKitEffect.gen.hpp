@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpellVisualKitEffectApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpellVisualKitEffect.h>
 
 #include <cstddef>
 

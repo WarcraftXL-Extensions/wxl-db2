@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpellItemEnchantmentApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpellItemEnchantment.h>
 
 #include <cstddef>
 

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The function table of one catalogue table (src/api/tables/<Table>Api.h), made from the table's catalogue entry alone:
-// the calls read the row struct's columns, parent and lookups from catalog::Entry, so a table needs no code of its own.
+// The function table of one catalogue table (wxl/db2/<Table>.h in the SDK), made from the table's catalogue entry
+// alone: the calls read the row struct's columns, parent and lookups from catalog::Entry, so a table needs no code of
+// its own.
 
 #pragma once
 
 #include "Guard.hpp"
 #include "KeyIndex.hpp"
-#include "api/Db2Tables.hpp"
 #include "catalog/Catalog.hpp"
 #include "catalog/CatalogEntry.hpp"
 #include "table/Db2Table.hpp"
 
+#include <wxl/Db2.hpp>
 #include <wxl/Log.hpp>
 
 #include <algorithm>
@@ -53,7 +54,7 @@ namespace wxl_db2
     class TableApi
     {
     public:
-        using Traits = TableTraits<Api>;
+        using Traits = wxl::Db2TableTraits<Api>;
         using Row = typename Traits::Row;
 
         /// The table's function table: one instance for the process.

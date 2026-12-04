@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- The catalogue: from a table's .dbd block and its map, the declaration the decoder reads
--- (src/catalog/gen/<Table>.gen.hpp) and the table's C API (src/api/tables/<Table>Api.h); from the list of tables,
--- src/catalog/gen/Catalog.gen.hpp. The map format is in wxl_docs/extensions/wxl-db2/catalog-generator.md.
--- The caller puts tools/bindings on package.path (dbd.lua) and this folder (render.lua). Errors are raised as "catalog: <table>: <why>".
+-- (src/catalog/gen/<Table>.gen.hpp in the repository) and the table's C API (wxl/db2/<Table>.h in the SDK's include
+-- folder); from the list of tables, src/catalog/gen/Catalog.gen.hpp. The map format is in
+-- wxl_docs/extensions/wxl-db2/catalog-generator.md. The caller puts tools/bindings on package.path (dbd.lua) and this
+-- folder (render.lua). Errors are raised as "catalog: <table>: <why>".
 
 local dbd = require("dbd")
 local render = require("render")
@@ -325,7 +326,8 @@ function M.Build(map, dbdDir, id)
     }
 end
 
---- Every output: { { path = "src/...", text = "..." }, ... }. `opts.list`: the list (tables.lua); `opts.map(name)`:
+--- Every output: { { base = "repo" or "sdk", path = "...", text = "..." }, ... }, the path relative to the folder its
+--- base names (the repository, or the SDK's include folder). `opts.list`: the list (tables.lua); `opts.map(name)`:
 --- the map of a table; `opts.dbd`: the definitions folder.
 function M.Generate(opts)
     local list = M.CheckList(opts.list)
@@ -342,10 +344,11 @@ function M.Generate(opts)
     end
     local files = {}
     for _, m in ipairs(models) do
-        files[#files + 1] = { path = "src/catalog/gen/" .. m.table .. ".gen.hpp", text = render.Gen(m, known) }
-        files[#files + 1] = { path = "src/api/tables/" .. m.table .. "Api.h", text = render.Api(m) }
+        files[#files + 1] =
+            { base = "repo", path = "src/catalog/gen/" .. m.table .. ".gen.hpp", text = render.Gen(m, known) }
+        files[#files + 1] = { base = "sdk", path = "wxl/db2/" .. m.table .. ".h", text = render.Api(m) }
     end
-    files[#files + 1] = { path = "src/catalog/gen/Catalog.gen.hpp", text = render.Catalog(models) }
+    files[#files + 1] = { base = "repo", path = "src/catalog/gen/Catalog.gen.hpp", text = render.Catalog(models) }
     return files
 end
 
@@ -359,21 +362,31 @@ local function read(path)
     return text
 end
 
---- The outputs whose file under `root` differs (or is absent).
-function M.Stale(root, files)
+-- Where an output goes: `roots[file.base]` .. "/" .. file.path.
+local function place(roots, file)
+    local root = roots[file.base]
+    if type(root) ~= "string" or root == "" then
+        error("catalog: no folder for the " .. tostring(file.base) .. " outputs", 0)
+    end
+    return root .. "/" .. file.path
+end
+
+--- The outputs whose file differs (or is absent), as "<base>:<path>". `roots`: { repo = <repository>, sdk = <the SDK's
+--- include folder> }.
+function M.Stale(roots, files)
     local stale = {}
     for _, file in ipairs(files) do
-        if read(root .. "/" .. file.path) ~= file.text then
-            stale[#stale + 1] = file.path
+        if read(place(roots, file)) ~= file.text then
+            stale[#stale + 1] = file.base .. ":" .. file.path
         end
     end
     return stale
 end
 
---- Writes the outputs under `root` (the folders must exist).
-function M.Write(root, files)
+--- Writes the outputs under `roots` (as M.Stale; the folders must exist).
+function M.Write(roots, files)
     for _, file in ipairs(files) do
-        local f, err = io.open(root .. "/" .. file.path, "wb")
+        local f, err = io.open(place(roots, file), "wb")
         if not f then
             error("catalog: " .. tostring(err), 0)
         end

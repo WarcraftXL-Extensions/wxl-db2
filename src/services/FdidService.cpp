@@ -5,11 +5,11 @@
 
 #include "names/FdidTable.hpp"
 
-#include "api/Services.hpp"
+#include <wxl/Fdid.hpp>
 
 using namespace wxl;
 
 namespace wxl_db2
 {
-    void PublishFdid() { Publish<Fdid>(names::FdidTable()); }
+    void PublishFdid() { Publish<wxl::Fdid>(names::FdidTable()); }
 }

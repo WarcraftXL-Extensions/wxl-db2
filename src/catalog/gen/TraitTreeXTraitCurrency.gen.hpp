@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/TraitTreeXTraitCurrencyApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/TraitTreeXTraitCurrency.h>
 
 #include <cstddef>
 

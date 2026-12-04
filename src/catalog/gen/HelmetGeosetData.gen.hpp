@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/HelmetGeosetDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/HelmetGeosetData.h>
 
 #include <cstddef>
 

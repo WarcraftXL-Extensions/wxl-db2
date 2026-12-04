@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/CreatureDisplayInfoApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/CreatureDisplayInfo.h>
 
 #include <cstddef>
 

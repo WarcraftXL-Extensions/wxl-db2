@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/CharacterLoadoutItemApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/CharacterLoadoutItem.h>
 
 #include <cstddef>
 

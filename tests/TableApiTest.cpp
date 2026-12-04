@@ -5,15 +5,6 @@
 // and strings, a sparse table), whose calls fill at most structSize bytes; Open() reads a table by its catalogue name in
 // any case. A table of the test's own, outside the catalogue, covers the FindBy and FindAllBy entries on rows it controls.
 
-#include "api/Db2Tables.hpp"
-#include "api/tables/AnimKitSegmentApi.h"
-#include "api/tables/AnimationDataApi.h"
-#include "api/tables/ChrRacesApi.h"
-#include "api/tables/PositionerApi.h"
-#include "api/tables/PositionerStateApi.h"
-#include "api/tables/SpellItemEnchantmentApi.h"
-#include "api/tables/SpellVisualAnimApi.h"
-#include "api/tables/SpellVisualEventApi.h"
 #include "catalog/gen/Catalog.gen.hpp"
 #include "services/Db2Entry.hpp"
 #include "services/TableApi.hpp"
@@ -21,6 +12,16 @@
 #include "Check.hpp"
 #include "Wdc5SparseWriter.hpp"
 #include "Wdc5Writer.hpp"
+
+#include <wxl/Db2.hpp>
+#include <wxl/db2/AnimKitSegment.h>
+#include <wxl/db2/AnimationData.h>
+#include <wxl/db2/ChrRaces.h>
+#include <wxl/db2/Positioner.h>
+#include <wxl/db2/PositionerState.h>
+#include <wxl/db2/SpellItemEnchantment.h>
+#include <wxl/db2/SpellVisualAnim.h>
+#include <wxl/db2/SpellVisualEvent.h>
 
 #include <windows.h>
 
@@ -65,7 +66,7 @@ extern "C"
 }
 
 template <>
-struct wxl_db2::TableTraits<WXL_TestFindApi>
+struct wxl::Db2TableTraits<WXL_TestFindApi>
 {
     using Table = WXL_TestFindApi;
     using Row = WXL_TestFindRow;
@@ -208,22 +209,22 @@ namespace
         Check(all, "Table() gives every catalogue table's function table at its version");
         Check(same, "it is the same table at each call, whatever lower version is asked");
 
-        using Animation = TableTraits<WXL_Db2AnimationDataApi>;
+        using Animation = wxl::Db2TableTraits<WXL_Db2AnimationDataApi>;
         Check(db2.Table(0, 1) == nullptr && db2.Table(60000, 1) == nullptr, "Table() refuses an unknown id");
         Check(db2.Table(Animation::kId, Animation::kVersion + 1) == nullptr, "Table() refuses a version above the table's");
         Check(db2.Table(Animation::kId, Animation::kVersion) != nullptr, "Table() gives the table at its own version");
 
-        const Db2Tables tables(&db2);
+        const wxl::Db2 tables(&db2);
         Check(tables && tables.Get<WXL_Db2AnimationDataApi>() == db2.Table(Animation::kId, Animation::kVersion),
-              "Db2Tables::Get gives the table of its API type");
-        Check(!Db2Tables() && Db2Tables().Get<WXL_Db2AnimationDataApi>() == nullptr, "an absent service gives no table");
+              "Db2::Get gives the table of its API type");
+        Check(!wxl::Db2() && wxl::Db2().Get<WXL_Db2AnimationDataApi>() == nullptr, "an absent service gives no table");
     }
 
     void CheckPlain(const fs::path& folder)
     {
         const catalog::Entry& entry = catalog::kAnimationData;
         WriteTable(folder, entry, { { 7 }, { 3 }, { 5 }, { 1 }, { 9 } });
-        const WXL_Db2AnimationDataApi* api = Db2Tables(&Service()).Get<WXL_Db2AnimationDataApi>();
+        const WXL_Db2AnimationDataApi* api = wxl::Db2(&Service()).Get<WXL_Db2AnimationDataApi>();
         Check(api && api->Status() == 1 && api->Count() == 5, "a plain table: loaded, 5 rows");
         WXL_Db2AnimationDataRow row = Fresh<WXL_Db2AnimationDataRow>();
         Check(api->At(0, &row) == 1 && row.id == 7 && row.fallback == 70 && row.structSize == sizeof row, "At(0): the first row in file order");
@@ -244,7 +245,7 @@ namespace
     {
         const catalog::Entry& entry = catalog::kSpellVisualEvent;
         WriteTable(folder, entry, { { 11, 100 }, { 12, 200 }, { 13, 100 }, { 14, 0 }, { 15, 300 }, { 16, 100 } });
-        const WXL_Db2SpellVisualEventApi* api = Db2Tables(&Service()).Get<WXL_Db2SpellVisualEventApi>();
+        const WXL_Db2SpellVisualEventApi* api = wxl::Db2(&Service()).Get<WXL_Db2SpellVisualEventApi>();
         WXL_Db2SpellVisualEventRow row = Fresh<WXL_Db2SpellVisualEventRow>();
         Check(api && api->Status() == 1 && api->Count() == 6, "a parent from the relationship block: loaded, 6 rows");
         Check(api->At(0, &row) == 1 && row.id == 11 && row.spellVisualId == 100 && row.startEvent == 110 && row.targetType == 6110 &&
@@ -266,7 +267,7 @@ namespace
     {
         const catalog::Entry& entry = catalog::kAnimKitSegment;
         WriteTable(folder, entry, { { 1, 50 }, { 2, 60 }, { 3, 50 }, { 4, 70 }, { 5, 50 } });
-        const WXL_Db2AnimKitSegmentApi* api = Db2Tables(&Service()).Get<WXL_Db2AnimKitSegmentApi>();
+        const WXL_Db2AnimKitSegmentApi* api = wxl::Db2(&Service()).Get<WXL_Db2AnimKitSegmentApi>();
         WXL_Db2AnimKitSegmentRow row = Fresh<WXL_Db2AnimKitSegmentRow>();
         Check(api && api->Status() == 1 && api->Count() == 5, "a parent field: loaded, 5 rows");
         Check(api->Find(4, &row) == 1 && row.parentAnimKitId == 70 && row.orderIndex == 1040 && row.animId == 2040, "the row holds its parent field and kept fields");
@@ -279,7 +280,7 @@ namespace
     {
         const catalog::Entry& entry = catalog::kChrRaces;
         WriteTable(folder, entry, { { 2 }, { 4 }, { 6 } });
-        const WXL_Db2ChrRacesApi* api = Db2Tables(&Service()).Get<WXL_Db2ChrRacesApi>();
+        const WXL_Db2ChrRacesApi* api = wxl::Db2(&Service()).Get<WXL_Db2ChrRacesApi>();
         WXL_Db2ChrRacesRow row = Fresh<WXL_Db2ChrRacesRow>();
         Check(api && api->Status() == 1 && api->Count() == 3, "arrays and strings: loaded, 3 rows");
         Check(api->Find(6, &row) == 1 && Same(row.clientPrefix, TextOf(entry, 0, 0, 6)) && Same(row.name, TextOf(entry, 2, 0, 6)) &&
@@ -299,7 +300,7 @@ namespace
 
     void CheckTruncation()
     {
-        const WXL_Db2ChrRacesApi* api = Db2Tables(&Service()).Get<WXL_Db2ChrRacesApi>();
+        const WXL_Db2ChrRacesApi* api = wxl::Db2(&Service()).Get<WXL_Db2ChrRacesApi>();
         WXL_Db2ChrRacesRow row = Fresh<WXL_Db2ChrRacesRow>();
         row.structSize = offsetof(WXL_Db2ChrRacesRow, name);
         Check(api->Find(6, &row) == 1 && row.id == 6 && row.clientPrefix && row.clientFileString &&
@@ -335,7 +336,7 @@ namespace
             const std::string garbage = "not a table";
             WriteBytes(folder, catalog::kPositioner.definition->filename, std::vector<uint8_t>(garbage.begin(), garbage.end()));
         }
-        const WXL_Db2PositionerApi* api = Db2Tables(&Service()).Get<WXL_Db2PositionerApi>();
+        const WXL_Db2PositionerApi* api = wxl::Db2(&Service()).Get<WXL_Db2PositionerApi>();
         WXL_Db2PositionerRow row = Fresh<WXL_Db2PositionerRow>();
         Check(api != nullptr, "Table() gives the function table of a table whose file is refused");
         Check(api->Status() == -1 && api->Count() == 0 && api->At(0, &row) == 0 && api->Find(1, &row) == 0 &&
@@ -455,7 +456,7 @@ namespace
         Check(anim && db2.RowCount(anim) == 3, "Open takes the table Prefetch decoded");
         db2.Release(anim);
         WriteTable(folder, catalog::kPositionerState, { { 8 }, { 9 } });
-        const WXL_Db2PositionerStateApi* state = Db2Tables(&db2).Get<WXL_Db2PositionerStateApi>();
+        const WXL_Db2PositionerStateApi* state = wxl::Db2(&db2).Get<WXL_Db2PositionerStateApi>();
         state->Prefetch();
         Check(state->Count() == 2 && state->Status() == 1, "a table's own Prefetch, then its first call");
     }
@@ -479,7 +480,7 @@ namespace
         WriteBytes(folder, entry.definition->filename, test::sparsew::Write(entry.definition->layoutHash, fields, { section }));
 
         // The strings of a sparse table are the catalogue's to name: the consumer declares nothing.
-        const WXL_Db2SpellItemEnchantmentApi* api = Db2Tables(&Service()).Get<WXL_Db2SpellItemEnchantmentApi>();
+        const WXL_Db2SpellItemEnchantmentApi* api = wxl::Db2(&Service()).Get<WXL_Db2SpellItemEnchantmentApi>();
         WXL_Db2SpellItemEnchantmentRow row = Fresh<WXL_Db2SpellItemEnchantmentRow>();
         Check(api && api->Status() == 1 && api->Count() == 3, "a sparse table: loaded, 3 rows");
         Check(api->Find(22, &row) == 1 && Same(row.name, TextOf(entry, 0, 0, 22)) && row.itemVisual == 22220,

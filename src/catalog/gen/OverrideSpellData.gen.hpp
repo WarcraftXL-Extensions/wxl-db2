@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/OverrideSpellDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/OverrideSpellData.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/PositionerStateEntryApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/PositionerStateEntry.h>
 
 #include <cstddef>
 

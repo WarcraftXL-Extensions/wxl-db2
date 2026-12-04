@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/AnimKitSegmentApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/AnimKitSegment.h>
 
 #include <cstddef>
 

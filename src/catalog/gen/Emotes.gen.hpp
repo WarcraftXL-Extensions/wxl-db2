@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/EmotesApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/Emotes.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpecSetMemberApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpecSetMember.h>
 
 #include <cstddef>
 

@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/CreatureDisplayInfoGeosetDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/CreatureDisplayInfoGeosetData.h>
 
 #include <cstddef>
 

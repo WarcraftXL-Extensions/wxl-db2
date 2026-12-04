@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SpellVisualEffectNameApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SpellVisualEffectName.h>
 
 #include <cstddef>
 

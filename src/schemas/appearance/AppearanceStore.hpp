@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "api/AppearanceApi.h"
+#include <wxl/abi/Appearance.h>
 
 #include <cstdint>
 #include <string>

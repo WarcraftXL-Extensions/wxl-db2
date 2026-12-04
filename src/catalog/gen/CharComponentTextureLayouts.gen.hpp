@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/CharComponentTextureLayoutsApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/CharComponentTextureLayouts.h>
 
 #include <cstddef>
 

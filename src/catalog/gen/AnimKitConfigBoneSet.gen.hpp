@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/AnimKitConfigBoneSetApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/AnimKitConfigBoneSet.h>
 
 #include <cstddef>
 

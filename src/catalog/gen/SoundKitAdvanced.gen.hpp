@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SoundKitAdvancedApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SoundKitAdvanced.h>
 
 #include <cstddef>
 

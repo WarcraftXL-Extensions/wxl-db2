@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/UiTextureAtlasElementSliceDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/UiTextureAtlasElementSliceData.h>
 
 #include <cstddef>
 

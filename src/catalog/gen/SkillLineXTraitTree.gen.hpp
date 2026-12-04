@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/SkillLineXTraitTreeApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/SkillLineXTraitTree.h>
 
 #include <cstddef>
 

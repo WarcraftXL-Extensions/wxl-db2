@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/ChrCreateClassAnimTargetApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/ChrCreateClassAnimTarget.h>
 
 #include <cstddef>
 

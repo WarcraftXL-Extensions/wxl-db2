@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/BoneWindModifierModelApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/BoneWindModifierModel.h>
 
 #include <cstddef>
 

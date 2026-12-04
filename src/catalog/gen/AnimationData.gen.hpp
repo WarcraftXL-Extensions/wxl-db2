@@ -5,8 +5,9 @@
 
 #pragma once
 
-#include "api/tables/AnimationDataApi.h"
 #include "catalog/CatalogEntry.hpp"
+
+#include <wxl/db2/AnimationData.h>
 
 #include <cstddef>
 
