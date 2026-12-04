@@ -49,7 +49,7 @@ if(WXL_LUAJIT AND EXISTS "${WXL_DB2GEN_DIR}/wdc1.lua")
 else()
     set_tests_properties(wxl-db2-fdid-tables PROPERTIES SKIP_RETURN_CODE 77)
 endif()
-# The wxl.fdid table on the stock image: the packs' lookup order, the fallback name, the version 2 names.
+# The wxl.fdid table on the stock image: the packs' lookup order, the fallback name.
 wxl_add_stock_test(wxl-db2-fdid-service SOURCES FdidServiceTest.cpp LINK wxl-db2-names)
 target_include_directories(wxl-db2-fdid-service PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
@@ -105,7 +105,7 @@ wxl_add_unit_test(wxl-db2-appearance-choices SOURCES AppearanceChoicesTest.cpp $
 set_tests_properties(wxl-db2-appearance-choices PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_APPEARANCE_DIR=$ENV{WXL_DB2_APPEARANCE_DIR}")
 
-# Who may take a choice (wxl.appearance version 10) on the same real tables (WXL_DB2_APPEARANCE_DIR; skipped without):
+# Who may take a choice (wxl.appearance) on the same real tables (WXL_DB2_APPEARANCE_DIR; skipped without):
 # the rule choice by choice, a list judged, filtered and completed, the five bytes read backwards, LegacyValues as
 # before. WXL_DB2_RULES_OUT: a file for the rule's verdicts, to compare with a server's validation of the same tables;
 # WXL_DB2_RULES_DOMAIN and WXL_DB2_RULES_MEASURE: appearance bytes, and a file for the count of their looks the rule refuses.
@@ -119,7 +119,7 @@ set_tests_properties(wxl-db2-appearance-rules PROPERTIES SKIP_RETURN_CODE 77
 # The tables' texts in the client's locale (table/TableLocale.hpp): the locale's folder, the header's locale field, and on
 # real files (WXL_DB2_LOCALE_EN, WXL_DB2_LOCALE_FR: an enUS and a frFR dbfilesclient folder with chrraces.db2; skipped
 # without) a table read from DBFilesClient\frFR\ first, else the plain file.
-# Prefetch's pieces (wxl.db2 version 3): a file read on the calling thread and decoded on another reads as Table::Load reads it.
+# Prefetch's pieces (wxl.db2): a file read on the calling thread and decoded on another reads as Table::Load reads it.
 wxl_add_unit_test(wxl-db2-prefetch SOURCES PrefetchTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77

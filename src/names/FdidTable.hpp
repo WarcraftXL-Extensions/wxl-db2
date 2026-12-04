@@ -7,6 +7,6 @@
 
 namespace wxl_db2::names
 {
-    /// The version 3 table; it outlives every caller.
+    /// The table; it outlives every caller.
     const WXL_FdidApi* FdidTable();
 }

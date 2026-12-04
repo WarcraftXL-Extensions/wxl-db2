@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The wxl.fdid table on the stock image: listfiles served through the client's file layer, the current map's pack
-// first, then the root's, then the other maps'; the fallback name, the version 2 names and model paths back to ids.
+// first, then the root's, then the other maps'; the fallback name and model paths back to ids.
 
 #include "StockImage.hpp"
 #include "names/FdidTable.hpp"
@@ -128,7 +128,7 @@ int main(int argc, char** argv)
     g_files["world\\maps\\b\\listfile.csv"] = "7;world/b/seven.wmo\n50;world/b/only_b.blp\n";
 
     const WXL_FdidApi* api = wxl_db2::names::FdidTable();
-    Check(api->structSize == sizeof(WXL_FdidApi) && api->apiVersion == 3, "the table: version 3, its size");
+    Check(api->structSize == sizeof(WXL_FdidApi) && api->apiVersion == 1, "the table: version 1, its size");
 
     // Tables, the default: ids from the DBFilesClient tables, no listfile.csv asked for at all.
     g_files["dbfilesclient\\texturefilepath.db2"] = Table({{100, "world/t/one.blp"}, {1, "interface/from_table.blp"}});
@@ -178,8 +178,6 @@ int main(int argc, char** argv)
     char small[10];
     const int cut = api->NameOr(50, "blp", small, sizeof small);
     Check(cut == 0 && Is(small, "fdid\\50.b"), "NameOr: a path past the room gives the fallback, cut and ended");
-    Check(api->ResolveTexture(50) == api->Name(50) && api->ResolveModel(7) == api->Name(7) && !api->ResolveTexture(0),
-          "version 2's ResolveTexture and ResolveModel: the same as Name");
     namespace fdid = wxl_db2::fdid;
     Check(fdid::ResolveModelId("world/a/ONLY_A") == 210 && fdid::ResolveModelId("World\\A\\mixed_case.wmo") == 41 &&
               fdid::ResolveModelId("world/root/seven.wmo") == 7 && fdid::ResolveModelId("world/root/only_root.blp") == 0 &&

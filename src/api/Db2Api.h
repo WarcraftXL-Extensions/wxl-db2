@@ -13,14 +13,14 @@ extern "C" {
 
 // Tables and rows are opaque handles: only wxl-db2 dereferences them.
 
-#define WXL_DB2_API_VERSION 3
+#define WXL_DB2_API_VERSION 1
 
 /// Where a relationship takes its key from.
 #define WXL_DB2_RELATION_FIELD     0
 #define WXL_DB2_RELATION_ROW_ID    1
 #define WXL_DB2_RELATION_PARENT_ID 2
 
-/// A field's kind (version 2, LoadWithKinds).
+/// A field's kind (LoadWithKinds).
 #define WXL_DB2_FIELD_VALUE  0 ///< numbers (in a table that is not sparse, a string field reads as one too)
 #define WXL_DB2_FIELD_STRING 1 ///< strings: a sparse table's are inline in its records and read only declared
 
@@ -90,7 +90,7 @@ typedef struct WXL_Db2Api
     /// the field is unknown or not an uncompressed 32-bit column, or the element or offset is out of range.
     const char*(__cdecl* String)(void* table, const void* row, const char* field, uint32_t element);
 
-    /// Version 2. Load, with each field's kind: fieldKinds[i], a WXL_DB2_FIELD_*, for definition->fields[i] (NULL:
+    /// Load, with each field's kind: fieldKinds[i], a WXL_DB2_FIELD_*, for definition->fields[i] (NULL:
     /// every field a value). A sparse table (records reached through an offset map, strings inline, e.g. Spell.db2,
     /// ItemSparse.db2) reads only with its string fields named; String then reads them, and Value gives a string
     /// field's place in the table's text. Its sections under an encryption key are left out (no key is known). Other
@@ -98,7 +98,7 @@ typedef struct WXL_Db2Api
     void*(__cdecl* LoadWithKinds)(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf,
                                   size_t errorBufSize);
 
-    /// Version 3. Reads the table's file now (the locale's file first, as Load does) and decodes it on a thread of its own, then returns:
+    /// Reads the table's file now (the locale's file first, as Load does) and decodes it on a thread of its own, then returns:
     /// the decoding of a large table (Spell.db2, SpellMisc.db2: 420 000 rows, a second or more) no longer stops the frame that needs it.
     /// The next Load or LoadWithKinds of the same file, fields, kinds, layout and relations takes that table, waiting for the thread if it
     /// has not finished; a decoding that failed is done again by that Load, which then says why. fieldKinds as LoadWithKinds (NULL: every

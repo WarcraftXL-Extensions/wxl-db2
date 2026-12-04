@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The pieces of wxl.db2's Prefetch (version 3): a table file read by ReadTableBytes on the calling thread, then decoded by
+// The pieces of wxl.db2's Prefetch: a table file read by ReadTableBytes on the calling thread, then decoded by
 // Table::LoadBytes on a thread of its own, reads back as Table::Load reads the same file (rows, ids, values, strings, copies).
 // The file is a made-up WDC5 written as a loose DBFilesClient\ file under a temporary folder (the folder the loose files are read
 // from is the working directory); the client's locale is off, as in every test: the plain file.

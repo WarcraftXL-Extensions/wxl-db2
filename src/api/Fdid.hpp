@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The "wxl.fdid" service in C++: `Service<Fdid> fdid;`, then fdid->Texture(id). A consumer keeps a copy of it.
+// The "wxl.fdid" service in C++: `Service<Fdid> fdid;`, then fdid->Name(id). A consumer keeps a copy of it.
 
 #pragma once
 
@@ -20,9 +20,6 @@ public:
     /// The path into `out` and true, else the fallback "fdid\<id>.<extension>" and false.
     template <uint32_t N>
     bool NameOr(uint32_t id, const char* extension, char (&out)[N]) const { return m_api->NameOr(id, extension, out, N) != 0; }
-    /// Version 2's names: the same as Name.
-    const char* Texture(uint32_t fileDataId) const { return m_api->ResolveTexture(fileDataId); }
-    const char* Model(uint32_t fileDataId) const { return m_api->ResolveModel(fileDataId); }
     /// A MaterialResourcesID's texture: the file of `usageHint` (0 base, 1 specular, 2 emissive), else the
     /// emissive one, else the first listed.
     const char* MaterialTexture(uint32_t materialResourcesId, uint32_t usageHint) const

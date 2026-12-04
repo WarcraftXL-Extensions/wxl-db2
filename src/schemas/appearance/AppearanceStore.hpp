@@ -111,7 +111,7 @@ namespace wxl_db2::appearance
     uint32_t LegacyValues(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex, uint8_t* out,
                           uint32_t capacity);
 
-    /// Who may take a choice (WXL_AppearanceApi version 10, Rules.cpp): the rule a server holding the same tables
+    /// Who may take a choice (Rules.cpp): the rule a server holding the same tables
     /// applies to a player's list. Stateless; `out` and `look` may be null.
     uint32_t RuleForOption(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId, WXL_RuleVerdict* out);
     uint32_t RuleForChoice(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t optionId, uint32_t choiceId,

@@ -12,7 +12,7 @@ namespace wxl_db2::names
     {
         const WXL_FdidApi g_api = {
             sizeof(WXL_FdidApi), WXL_FDID_API_VERSION,
-            WXL_DB2_ENTRY(fdid::Name), WXL_DB2_ENTRY(fdid::Name), WXL_DB2_ENTRY(fdid::ResolveMaterialTexture),
+            WXL_DB2_ENTRY(fdid::ResolveMaterialTexture),
             WXL_DB2_ENTRY(fdid::Name), WXL_DB2_ENTRY(fdid::NameOr),
         };
     }

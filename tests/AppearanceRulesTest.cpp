@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Who may take a choice (wxl.appearance version 10) on real tables: WXL_DB2_APPEARANCE_DIR names a folder holding
+// Who may take a choice (wxl.appearance) on real tables: WXL_DB2_APPEARANCE_DIR names a folder holding
 // DBFilesClient\ with the character tables (a deployment's db patch); skipped without.
 //
 // The rule on goblins (race 9) choice by choice, then on every race, sex and class of the set: a completed look is one
@@ -97,7 +97,7 @@ namespace
 
     const char* Name(const char* text) { return text && *text ? text : "?"; }
 
-    /// LegacyValues as version 8 wrote its rule, from the tables themselves: a value is open when each option its rows
+    /// LegacyValues by its own rule as it was written before the shared one, from the tables themselves: a value is open when each option its rows
     /// name has a choice of no requirement row, or of one with ReqType bit 0, the class in its ClassMask (0 and -1:
     /// every class; no class: a warrior) and neither achievement, quest nor item.
     std::vector<uint8_t> LegacyValuesOfVersion8(const app::AppearanceTables& t, uint32_t race, uint32_t sex, uint32_t cls, uint32_t byte)
@@ -574,7 +574,7 @@ int main()
         Check(filteredWrong == 0, "what a filter leaves of a look is accepted");
     }
 
-    // ---- LegacyValues as before the rule was one (version 8's own rule, from the tables), every race, sex, class and byte.
+    // ---- LegacyValues as before the rule was one (its own rule, from the tables), every race, sex, class and byte.
     {
         uint32_t asked = 0, different = 0, values = 0;
         for (const uint32_t race : kRaces)
@@ -590,7 +590,7 @@ int main()
                             if (!different++) std::printf("  LegacyValues differs: race %u sex %u class %u byte %u\n", race, sex, cls, byte);
                         }
                     }
-        std::printf("LegacyValues: %u bytes asked, %u values in all, %u answers different from version 8's rule\n", asked, values, different);
+        std::printf("LegacyValues: %u bytes asked, %u values in all, %u answers different from its own rule\n", asked, values, different);
         Check(asked > 0 && different == 0, "LegacyValues answers as it did before the rule was one");
     }
 

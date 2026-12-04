@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_LIGHT_API_VERSION 4
+#define WXL_LIGHT_API_VERSION 1
 
 typedef struct WXL_LightRgb
 {
@@ -65,7 +65,7 @@ typedef struct WXL_ZoneLightHit
     float depth;        ///< yards inside the polygon's edge; negative outside
 } WXL_ZoneLightHit;
 
-/// Version 4. A Light row as the retail table holds it: game coordinates and falloffs in yards (all three coordinates 0:
+/// A Light row as the retail table holds it: game coordinates and falloffs in yards (all three coordinates 0:
 /// the map's global light), the eight LightParams sets (clear, clear underwater, storm, storm underwater, death, three
 /// more; 0 none).
 typedef struct WXL_LightRow
@@ -77,7 +77,7 @@ typedef struct WXL_LightRow
     uint32_t paramsIds[8];
 } WXL_LightRow;
 
-/// Version 4. A LightParams row's columns besides its day curves; the integer columns raw.
+/// A LightParams row's columns besides its day curves; the integer columns raw.
 typedef struct WXL_LightParamsRow
 {
     uint32_t id;
@@ -86,7 +86,7 @@ typedef struct WXL_LightParamsRow
     float    waterShallowAlpha, waterDeepAlpha, oceanShallowAlpha, oceanDeepAlpha;
 } WXL_LightParamsRow;
 
-/// Version 4. A LightSkybox row; `name` is the table's string (valid for the process), often a label, not a path:
+/// A LightSkybox row; `name` is the table's string (valid for the process), often a label, not a path:
 /// the model is SkyboxFileDataID's.
 typedef struct WXL_LightSkyboxRow
 {
@@ -128,20 +128,20 @@ typedef struct WXL_LightApi
     /// The world's time of day in half-minutes.
     float(__cdecl* WorldTimeHalfMinutes)(void);
 
-    /// Version 2. The state of one LightParams set at a time of day in half-minutes (any value, wrapped into
+    /// The state of one LightParams set at a time of day in half-minutes (any value, wrapped into
     /// the day), whatever the place: no point light, no blend. The caller that selects its lights itself (the
     /// 3.3.5 client does) asks per set. @return 0, out zeroed, for a set the tables do not hold.
     int(__cdecl* EvaluateParams)(uint32_t paramsId, float timeHalfMinutes, WXL_LightState* out);
 
-    /// Version 3. The map's zone lights (ZoneLight, ZoneLightPoint) whose polygon holds (x, y) within `margin` yards (the
+    /// The map's zone lights (ZoneLight, ZoneLightPoint) whose polygon holds (x, y) within `margin` yards (the
     /// client's own zone lights reach 50) and whose height range holds z: at most `max`, in file order, with the depth
     /// inside the edge. @return how many were written.
     uint32_t(__cdecl* ZoneLightsAt)(int mapId, const float worldPos[3], float margin, WXL_ZoneLightHit* out, uint32_t max);
 
-    /// Version 3. The Light ids the map's zone lights name, at most `max` written. @return how many the map has.
+    /// The Light ids the map's zone lights name, at most `max` written. @return how many the map has.
     uint32_t(__cdecl* ZoneLightIds)(int mapId, uint32_t* out, uint32_t max);
 
-    /// Version 4. The rows of Light, LightParams and LightSkybox in file order, at most `max` written (out may be NULL
+    /// The rows of Light, LightParams and LightSkybox in file order, at most `max` written (out may be NULL
     /// with max 0, to count). @return how many the table holds; 0 while the tables do not load. The first call loads them.
     uint32_t(__cdecl* LightRows)(WXL_LightRow* out, uint32_t max);
     uint32_t(__cdecl* ParamsRows)(WXL_LightParamsRow* out, uint32_t max);

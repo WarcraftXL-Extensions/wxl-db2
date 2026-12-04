@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define WXL_APPEARANCE_API_VERSION 10
+#define WXL_APPEARANCE_API_VERSION 1
 
 /// One texture for a texture slot the model leaves to the runtime.
 typedef struct WXL_TextureLayer
@@ -46,7 +46,7 @@ typedef struct WXL_Recipe
     const WXL_AttachedModel* attached;
     uint32_t                 attachedCount;
 
-    /// Version 3: every geoset a choice of the recipe's options names, shown or not (sorted). A geoset listed
+    /// Every geoset a choice of the recipe's options names, shown or not (sorted). A geoset listed
     /// here and not in `geosets` is one the recipe hides; one in neither is left to the caller.
     const uint16_t* governedGeosets;
     uint32_t        governedCount;
@@ -156,7 +156,7 @@ typedef struct WXL_GivenChoice
     uint32_t shownChoice; ///< out: the choice its option has in the look (its own when kept; 0: no such option)
 } WXL_GivenChoice;
 
-/// Version 10: the rule an entry of a player's list (an option and the choice taken for it) is refused by. One rule,
+/// The rule an entry of a player's list (an option and the choice taken for it) is refused by. One rule,
 /// the one a server holding the same tables applies to the list a client sends: TrinityCore's
 /// WorldSession::ValidateAppearance and MeetsChrCustomizationReq, hardened twice (a requirement without a row
 /// refuses, and ReqType must have bit 0). An entry is asked, in this order, and the first rule that refuses is its
@@ -212,7 +212,7 @@ typedef struct WXL_LegacyLook
     uint32_t matchedOptions; ///< those of them whose choice named by the bytes is the look's own
 } WXL_LegacyLook;
 
-/// Version 10: every column of a ChrCustomizationOption row (OptionAt gives four of them).
+/// Every column of a ChrCustomizationOption row (OptionAt gives four of them).
 typedef struct WXL_ChrOptionInfo
 {
     uint32_t id;
@@ -229,7 +229,7 @@ typedef struct WXL_ChrOptionInfo
     uint32_t barberShopCostModifier; ///< the bits of a float
 } WXL_ChrOptionInfo;
 
-/// Version 10: every column of a ChrCustomizationChoice row (ChoiceAt gives five of them).
+/// Every column of a ChrCustomizationChoice row (ChoiceAt gives five of them).
 typedef struct WXL_ChrChoiceInfo
 {
     uint32_t id;
@@ -257,7 +257,7 @@ typedef struct WXL_AppearanceApi
 
     /// A creature or NPC from its CreatureDisplayInfo id: its model, and when the model has geoset data
     /// (CreatureModelData.CreatureGeosetDataID) the geoset of each CreatureDisplayInfoGeosetData row, group
-    /// GeosetIndex + 1 (version 4: before it, GeosetIndex itself). @return nonzero when out was filled.
+    /// GeosetIndex + 1. @return nonzero when out was filled.
     int(__cdecl* BuildForCreature)(uint32_t creatureDisplayInfoId, WXL_Recipe* out);
 
     /// The ChrModel a race and sex resolve to; 0 when none.
@@ -287,11 +287,11 @@ typedef struct WXL_AppearanceApi
     /// The UI name of a choice ("Bald"), as OptionName.
     const char*(__cdecl* ChoiceName)(uint32_t chrCustomizationChoiceId);
 
-    /// Version 3: the ChrModel a CreatureModelData id is drawn as (the model of ChrModel.DisplayID), its race and
+    /// The ChrModel a CreatureModelData id is drawn as (the model of ChrModel.DisplayID), its race and
     /// sex written; 0 when none.
     uint32_t(__cdecl* ChrModelForCreatureModel)(uint32_t creatureModelDataId, uint32_t* outRace, uint32_t* outSex);
 
-    /// Version 3: one choice per option of a race and sex's ChrModel, in option order, written to `out` (at most
+    /// One choice per option of a race and sex's ChrModel, in option order, written to `out` (at most
     /// `capacity`), the count returned (0 when no ChrModel). From, in turn: the client's five appearance bytes
     /// (skin, face, hair style, hair colour, facial hair; null for none) by ChrCustomizationConversion, `extra`
     /// choices, the choice an option keeps for `classId` (0 for none), then each choice held to its requirement
@@ -299,7 +299,7 @@ typedef struct WXL_AppearanceApi
     uint32_t(__cdecl* ResolveChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
                                       const uint32_t* extra, uint32_t extraCount, uint32_t* out, uint32_t capacity);
 
-    /// Version 5: one choice per option of a race and sex's ChrModel for an NPC whose CreatureDisplayInfoExtra row
+    /// One choice per option of a race and sex's ChrModel for an NPC whose CreatureDisplayInfoExtra row
     /// names its look (CreatureDisplayInfoOption: one row per option, the retail NPC's own), in option order, written
     /// to `out` (at most `capacity`), the count returned; 0 when the row names none or the set lacks the table (the
     /// caller then takes ResolveChoices with the client's bytes). The named choices are kept as they are; an option
@@ -308,18 +308,18 @@ typedef struct WXL_AppearanceApi
     uint32_t(__cdecl* ResolveExtraChoices)(uint32_t creatureDisplayInfoExtraId, uint32_t chrRaceId, uint32_t sex,
                                            uint32_t classId, uint32_t* out, uint32_t capacity, uint32_t* outNamed);
 
-    /// Version 6: the CreatureDisplayInfo a ChrModel is drawn with (ChrModel.DisplayID: the retail player's display of
+    /// The CreatureDisplayInfo a ChrModel is drawn with (ChrModel.DisplayID: the retail player's display of
     /// its race and sex); 0 when the ChrModel is unknown.
     uint32_t(__cdecl* DisplayForChrModel)(uint32_t chrModelId);
 
-    /// Version 7: what a character's choices name beside the recipe (BuildForCharacter with the same arguments):
+    /// What a character's choices name beside the recipe (BuildForCharacter with the same arguments):
     /// its elements counted by target, its bone sets, its items' geoset changes and its conditional model.
     /// `outSize` is sizeof(WXL_LookExtras) as the caller knows it: no more is written. @return nonzero when out
     /// was filled (the race and sex have a ChrModel).
     int(__cdecl* ExtrasForCharacter)(uint32_t chrRaceId, uint32_t sex, const uint32_t* choiceIds, uint32_t choiceCount,
                                      WXL_LookExtras* out, uint32_t outSize);
 
-    /// Version 8: the values one of the client's five appearance bytes may take for a new player of a race, sex and
+    /// The values one of the client's five appearance bytes may take for a new player of a race, sex and
     /// class: `byteIndex` 0 skin, 1 face, 2 hair style, 3 hair colour, 4 facial hair (ChrCustomizationConversion's
     /// OptionID - 1, the order ResolveChoices takes the bytes in). A value is one the conversion names (its Data) whose
     /// choices are open to that player: for each option its rows name, one choice at least of no requirement, or of a
@@ -331,7 +331,7 @@ typedef struct WXL_AppearanceApi
     uint32_t(__cdecl* LegacyValues)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, uint32_t byteIndex,
                                     uint8_t* out, uint32_t capacity);
 
-    /// Version 9: one choice per option of a race and sex's ChrModel from choices given for one character (a
+    /// One choice per option of a race and sex's ChrModel from choices given for one character (a
     /// player's own list, as a server stores it), in option order, written to `out` (at most `capacity`), the count
     /// returned (0 when no ChrModel: every given choice is then WXL_GIVEN_OTHER_MODEL). Each given choice's fate is
     /// written back. A given choice is left out when the set does not hold it, when its option is not one of the
@@ -345,7 +345,7 @@ typedef struct WXL_AppearanceApi
     uint32_t(__cdecl* ResolveGivenChoices)(uint32_t chrRaceId, uint32_t sex, uint32_t classId, const uint8_t* legacyBytes,
                                            WXL_GivenChoice* given, uint32_t givenCount, uint32_t* out, uint32_t capacity);
 
-    // Version 10: who may take a choice. The calls below hold no state and read the tables alone: the same answer
+    // Who may take a choice. The calls below hold no state and read the tables alone: the same answer
     // for the same arguments, from any thread, and no limit of their own on a list's length. `classId` is the
     // character's class (1 to 32); with 0, every requirement that names classes refuses, as the server's does. None
     // of them changes what ResolveChoices, ResolveExtraChoices, ResolveGivenChoices or LegacyValues answer.

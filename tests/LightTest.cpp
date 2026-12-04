@@ -117,7 +117,7 @@ int main()
         Check(e.valid && e.ambient.r > 0.0f, "an edge point evaluates");
     }
 
-    // The rows as the tables hold them (version 4): what an extension gives the client's own Light, LightParams and
+    // The rows as the tables hold them: what an extension gives the client's own Light, LightParams and
     // LightSkybox tables.
     {
         std::vector<light::LightRow> rows(light::LightRows(nullptr, 0));

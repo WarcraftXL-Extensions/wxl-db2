@@ -282,7 +282,7 @@ namespace wxl_db2
         };
     }
 
-    // abi.lock's layout on the 32-bit client: version 2 appends LoadWithKinds after String, version 3 Prefetch after it.
+    // abi.lock's layout on the 32-bit client: LoadWithKinds follows String, Prefetch follows it.
     static_assert(sizeof(void*) != 4 || (sizeof(WXL_Db2Api) == 72 && offsetof(WXL_Db2Api, LoadWithKinds) == 64 &&
                                          offsetof(WXL_Db2Api, Prefetch) == 68));
 
