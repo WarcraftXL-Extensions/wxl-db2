@@ -20,6 +20,7 @@ struct wxl::SettingsTraits<::Db2Settings>
         {"RetailItemVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made\ninto the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a\nretail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only\nretail holds is added with its name and visual. Off: the client's own weapon enchantment visuals.", 0.0, -1.0, 0.0, "checkbox"},
         {"ItemVisualMaxEmitters", WXL_SETTING_KIND_INTEGER, "With RetailItemVisuals: the most particle and ribbon emitters a retail visual may hold over its five weapon\nattachments; a heavier one is left out (the client's row of its id stays). 0: no limit.", 0.0, 200.0, 0.0, "slider"},
         {"RetailParticleColors", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail particle colours the data holds (ParticleColor.db2) joined to the client's\nParticleColor, each replacing the client's row of its id, so a retail item display's ParticleColorID finds its\ncolours (an id the table lacks paints the item's particles green). Off: the client's own ParticleColor.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailLights", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail lights the data holds (Light.db2, LightParams.db2, LightSkybox.db2) joined to the\nclient's Light, LightParams and LightSkybox, after the client turned its own lights into game coordinates: the\nLight rows of the maps its Light.dbc lights none of (a row a retail zone light names gets no sphere, its falloffs\n0), their LightParams sets and skyboxes, each only where the client lacks the id. Off: the client's own lights; a\nretail map then gets the client's default light.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailRaces", WXL_SETTING_KIND_BOOL, "With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, added as 3.3.5\nrows (their displays by ChrRaceXChrModel and ChrModel; the columns retail has no source for logged as\nguessed), each a race no player takes (never on the creation screen). Off: the client's own races; an NPC of\nanother race is then drawn without its extra row.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailRacesPast32", WXL_SETTING_KIND_BOOL, "With RetailRaces: a race past 32 is added too when its retail row gives it a bit of a 32-bit race mask\n(PlayableRaceBit 0 to 31: the Mechagnomes' 37 takes 14). The client makes a race's bit as 1 << (race - 1):\nwithout an extension reading PlayableRaceBit there, a unit of such a race answers a mask as the race its id\nfolds onto. Off: no race past 32.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailRaceClasses", WXL_SETTING_KIND_BOOL, "With RetailRaces: the classes the data's charbaseinfo.db2 gives the races ChrRaces holds and the client's\nCharBaseInfo has no row for, less the classes ChrClasses lacks. A player of such a race needs them for its\nspells' skill lines; the creation screen for its class buttons. Off: the client's own CharBaseInfo.", 0.0, -1.0, 0.0, "checkbox"},
@@ -41,12 +42,13 @@ struct wxl::SettingsTraits<::Db2Settings>
         f(kInfos[7], s.RetailItemVisuals);
         f(kInfos[8], s.ItemVisualMaxEmitters);
         f(kInfos[9], s.RetailParticleColors);
-        f(kInfos[10], s.RetailRaces);
-        f(kInfos[11], s.RetailRacesPast32);
-        f(kInfos[12], s.RetailRaceClasses);
-        f(kInfos[13], s.LocalizedTables);
-        f(kInfos[14], s.CustomizationClasslessClass);
-        f(kInfos[15], s.CustomizationClasslessStandIn);
-        f(kInfos[16], s.ListfileFallback);
+        f(kInfos[10], s.RetailLights);
+        f(kInfos[11], s.RetailRaces);
+        f(kInfos[12], s.RetailRacesPast32);
+        f(kInfos[13], s.RetailRaceClasses);
+        f(kInfos[14], s.LocalizedTables);
+        f(kInfos[15], s.CustomizationClasslessClass);
+        f(kInfos[16], s.CustomizationClasslessStandIn);
+        f(kInfos[17], s.ListfileFallback);
     }
 };

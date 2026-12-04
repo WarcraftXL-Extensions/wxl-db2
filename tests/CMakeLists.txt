@@ -218,6 +218,17 @@ target_include_directories(wxl-db2-particle-color-stock PRIVATE "${PROJECT_SOURC
 set_tests_properties(wxl-db2-particle-color-stock PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_PARTICLE_COLOR_DBC=$ENV{WXL_PARTICLE_COLOR_DBC};WXL_PARTICLE_COLOR_DIR=$ENV{WXL_PARTICLE_COLOR_DIR}")
 
+# The client's Light, LightParams and LightSkybox beside Wow.exe's own code: its records and tables' globals as the stock code
+# reads them, TransformLights where the join follows it, made-up retail files joined to tables laid by hand (the client's rows
+# kept, the retail rows of the ids and maps it lacks added, a zone light's sphere emptied), and on real files
+# (WXL_DB2_LIGHT_ROOT: a folder holding DBFilesClient\ with the retail tables, WXL_LIGHT_STOCK_DBC: a folder with the client's
+# Light.dbc, LightParams.dbc and LightSkybox.dbc, WXL_LIGHT_OLD_DBC, optional: the same rows once converted) the rows an
+# export gets; the real-file part is skipped without its folders.
+wxl_add_stock_test(wxl-db2-light-stock SOURCES LightStockTest.cpp LightStockExport.cpp LINK wxl-db2-tables)
+target_include_directories(wxl-db2-light-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-db2-light-stock PROPERTIES
+    ENVIRONMENT "WXL_DB2_LIGHT_ROOT=$ENV{WXL_DB2_LIGHT_ROOT};WXL_LIGHT_STOCK_DBC=$ENV{WXL_LIGHT_STOCK_DBC};WXL_LIGHT_OLD_DBC=$ENV{WXL_LIGHT_OLD_DBC}")
+
 # How long each table takes to load on the stock image with real files (WXL_DB2_TIMES_DBC: folders of the client's .dbc
 # files, '|' between them, the first holding a file wins; WXL_DB2_TIMES_DIR: the deployment's dbfilesclient folder), and
 # a digest of what each replaced load serves, to compare two builds (WXL_DB2_TIMES_OUT); skipped without them.

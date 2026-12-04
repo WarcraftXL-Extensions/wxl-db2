@@ -6,13 +6,14 @@
 
 #include "Check.hpp"
 #include "schemas/light/LightStore.hpp"
+#include "schemas/light/LightTables.hpp"
 
+#include <bit>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
-#include <vector>
 
 #ifdef _WIN32
 #include <direct.h>
@@ -117,48 +118,46 @@ int main()
         Check(e.valid && e.ambient.r > 0.0f, "an edge point evaluates");
     }
 
-    // The rows as the tables hold them: what an extension gives the client's own Light, LightParams and
-    // LightSkybox tables.
+    // The rows as the tables hold them, read by field name (what tables/LightTables.cpp joins to the client's own tables).
     {
-        std::vector<light::LightRow> rows(light::LightRows(nullptr, 0));
-        Check(!rows.empty() && light::LightRows(rows.data(), static_cast<uint32_t>(rows.size())) == rows.size() &&
-                  rows.size() == status.lights,
-              "LightRows: every Light row, counted then written");
-        const light::LightRow* global13346 = nullptr;
-        const light::LightRow* point13506 = nullptr;
-        for (const light::LightRow& r : rows)
-        {
-            if (r.id == 13346) global13346 = &r;
-            if (r.id == 13506) point13506 = &r;
-        }
-        Check(global13346 && global13346->continentId == 2706 && global13346->coords[0] == 0.0f &&
-                  global13346->coords[1] == 0.0f && global13346->coords[2] == 0.0f,
+        const light::LightTables* tables = light::LoadedTables();
+        const wxl_db2::Table& lights = *tables->light;
+        const wxl_db2::Table& paramsTable = *tables->params;
+        const auto coord = [&](const wxl_db2::wdc5::Row& r, size_t i) {
+            return std::bit_cast<float>(lights.Value(r, "GameCoords", i));
+        };
+        Check(lights.Rows().size() == status.lights && paramsTable.Rows().size() == status.params &&
+                  (tables->skybox ? tables->skybox->Rows().size() : 0) == status.skyboxes,
+              "the tables hold every row the status counts");
+        const wxl_db2::wdc5::Row* global13346 = lights.Find(13346);
+        const wxl_db2::wdc5::Row* point13506 = lights.Find(13506);
+        Check(global13346 && lights.Value(*global13346, "ContinentID") == 2706 && coord(*global13346, 0) == 0.0f &&
+                  coord(*global13346, 1) == 0.0f && coord(*global13346, 2) == 0.0f,
               "Light 13346: map 2706's global light (no coordinates)");
-        Check(global13346 && global13346->params[0] == 6412 && global13346->params[1] == 9 && global13346->params[4] == 3,
+        Check(global13346 && lights.Value(*global13346, "LightParamsID", 0) == 6412 &&
+                  lights.Value(*global13346, "LightParamsID", 1) == 9 && lights.Value(*global13346, "LightParamsID", 4) == 3,
               "Light 13346: sets 6412 (clear), 9 (underwater), 3 (death)");
-        Check(point13506 && Near(point13506->coords[0], inside[0]) && Near(point13506->coords[1], inside[1]) &&
-                  Near(point13506->coords[2], inside[2]) && point13506->params[0] == 6463 &&
-                  point13506->falloffEnd > point13506->falloffStart && point13506->falloffStart > 90.0f,
+        const float start = point13506 ? std::bit_cast<float>(lights.Value(*point13506, "GameFalloffStart")) : 0.0f;
+        const float end = point13506 ? std::bit_cast<float>(lights.Value(*point13506, "GameFalloffEnd")) : 0.0f;
+        Check(point13506 && Near(coord(*point13506, 0), inside[0]) && Near(coord(*point13506, 1), inside[1]) &&
+                  Near(coord(*point13506, 2), inside[2]) && lights.Value(*point13506, "LightParamsID", 0) == 6463 &&
+                  end > start && start > 90.0f,
               "Light 13506: its game coordinates, its falloffs in yards, set 6463");
 
-        std::vector<light::ParamsRow> params(light::ParamsRows(nullptr, 0));
-        Check(params.size() == status.params && light::ParamsRows(params.data(), static_cast<uint32_t>(params.size())) == params.size(),
-              "ParamsRows: every LightParams row");
-        const light::ParamsRow* p6412 = nullptr;
-        for (const light::ParamsRow& p : params)
-            if (p.id == 6412) p6412 = &p;
-        Check(p6412 && Near(p6412->glow, 0.25f) && p6412->flags == 256 && p6412->lightSkyboxId == 0,
+        const wxl_db2::wdc5::Row* p6412 = paramsTable.Find(6412);
+        Check(p6412 && Near(std::bit_cast<float>(paramsTable.Value(*p6412, "Glow")), 0.25f) &&
+                  paramsTable.Value(*p6412, "Flags") == 256 && paramsTable.Value(*p6412, "LightSkyboxID") == 0,
               "LightParams 6412: glow, flags, no skybox");
-        Check(p6412 && set.highlightSky == static_cast<float>(p6412->highlightSky),
+        Check(p6412 && set.highlightSky == static_cast<float>(paramsTable.Value(*p6412, "HighlightSky")),
               "LightParams 6412: HighlightSky, an integer column, reaches the state as its value (not its bits read as a float)");
 
-        std::vector<light::SkyboxRow> skyboxes(light::SkyboxRows(nullptr, 0));
-        Check(skyboxes.size() == status.skyboxes &&
-                  light::SkyboxRows(skyboxes.data(), static_cast<uint32_t>(skyboxes.size())) == skyboxes.size(),
-              "SkyboxRows: every LightSkybox row");
-        bool named = !skyboxes.empty();
-        for (const light::SkyboxRow& k : skyboxes)
-            named = named && k.name && k.skyboxFdid != 0;
+        bool named = tables->skybox && !tables->skybox->Rows().empty();
+        if (tables->skybox)
+            for (const wxl_db2::wdc5::Row& k : tables->skybox->Rows())
+            {
+                const char* name = tables->skybox->String(k, "Name");
+                named = named && name && tables->skybox->Value(k, "SkyboxFileDataID") != 0;
+            }
         Check(named, "LightSkybox: each row a name (a label or a path) and a skybox FileDataID");
     }
 

@@ -73,6 +73,13 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// colours (an id the table lacks paints the item's particles green). Off: the client's own ParticleColor.
     WXL_SETTING() bool RetailParticleColors = true;
 
+    /// With NativeTables: the retail lights the data holds (Light.db2, LightParams.db2, LightSkybox.db2) joined to the
+    /// client's Light, LightParams and LightSkybox, after the client turned its own lights into game coordinates: the
+    /// Light rows of the maps its Light.dbc lights none of (a row a retail zone light names gets no sphere, its falloffs
+    /// 0), their LightParams sets and skyboxes, each only where the client lacks the id. Off: the client's own lights; a
+    /// retail map then gets the client's default light.
+    WXL_SETTING() bool RetailLights = true;
+
     /// With NativeTables: the races the data's chrraces.db2 holds and the client's ChrRaces lacks, added as 3.3.5
     /// rows (their displays by ChrRaceXChrModel and ChrModel; the columns retail has no source for logged as
     /// guessed), each a race no player takes (never on the creation screen). Off: the client's own races; an NPC of

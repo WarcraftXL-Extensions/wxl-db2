@@ -91,3 +91,30 @@ creature displays wxl-db2 adds keep that column at 0). Retail 12.1.7 keeps the s
 D58506F1), read value for value (103 of the client's 106 rows are the same ten values; 292, 309 and 585 differ). The
 table loads in `StaticDBLoadAll` (`WowClientDB_Common<ParticleColorRec>::Load` 0x0064A0E0, 10 columns, rows of 0x28
 bytes). The retail file's sections under an encryption key hold rows of id 0 (6 in 12.1.7): they are left out.
+
+## Lights
+
+The client 3.3.5 lights a map from three tables it loads in `StaticDBLoadAll`: `Light` (`LightRec`, 0x3C bytes: the map,
+a position, two falloffs in yards, eight `LightParams` ids), `LightParams` (`LightParamsRec`, 0x24 bytes: the highlight,
+a skybox, a cloud type, the glow, four water alphas; the colours and fog come from `LightIntBand` and `LightFloatBand`)
+and `LightSkybox` (`LightSkyboxRec`, 0x0C bytes: the model's path, flags). `InitLights` (the end of `ClientDBInitialize`
+0x00634E00) calls `TransformLights` (0x007EB010), which rewrites every `Light` record's position and falloffs in place,
+from the coordinates of `Light.dbc` to game coordinates (`TransformMapCoord` 0x007EAF60). Retail 12.1.7's `Light` holds
+game coordinates and yards already (Light 2 is the client's row 2 transformed), so its rows join after the transform:
+before it they would be transformed twice.
+
+- **Light.** A retail row joins when the client's table lights none of its map (the client's own lights stay the
+  lights of its maps) and holds no row of its id; the position, the falloffs and the eight sets are written as they
+  are, under retail's ids. A row a retail zone light names (with a polygon of three points or more) is lit by that
+  polygon, not by a sphere: its falloffs are 0, under the 3 yards below which `DoAreaLights` (0x007F1360) skips a
+  sphere while zone lights are on (`wxl.light`'s evaluation leaves such a sphere out the same way).
+- **LightParams.** Every retail row of an id the client lacks, the highlight, the skybox id, the glow and the four
+  alphas as retail's; the cloud type 0 (retail's cloud types are not the client's). The client's own rows of ids
+  it holds (the death and underwater sets, 3 and 9) stay. The colour and fog bands are not rows of this table: they
+  come from `LightData`, which `wxl.light` evaluates (`EvaluateParams`).
+- **LightSkybox.** Every retail row of an id the client lacks whose model has a path: the one its
+  `SkyboxFileDataID` names (the name tables), else its own name when that ends in `.m2`, `.mdx` or `.mdl`; a row
+  with none is left out (the sets naming it draw no skybox). The flags as retail's.
+
+The rows of id 0 of a retail file's sections under an encryption key are left out. The three tables are decoded, read and
+let go at that point (the lighting store of `wxl.light` decodes them again on its first use).

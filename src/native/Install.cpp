@@ -10,6 +10,7 @@
 #include "tables/NativeTable.hpp"
 #include "tables/DisplayTables.hpp"
 #include "tables/ItemVisualTables.hpp"
+#include "tables/LightTables.hpp"
 #include "tables/ParticleColorTables.hpp"
 #include "tables/RaceClassTables.hpp"
 #include "tables/RaceTables.hpp"
@@ -21,6 +22,7 @@
 #include "wxl/offsets/SI2.hpp"
 #include "wxl/offsets/WowClientDB_Common.hpp"
 #include "wxl/offsets/free/S.hpp"
+#include "wxl/offsets/free/T.hpp"
 
 #include <cstdio>
 
@@ -40,6 +42,7 @@ namespace wxl_db2
         wxl::Hook<SoundLoad> g_itemVisualTables[3];
         wxl::Hook<SoundLoad> g_particleColorTable;
         wxl::Hook<void(__cdecl*)()> g_spellVisualsInitialize;
+        wxl::Hook<void(__cdecl*)(int32_t)> g_transformLights;
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
         wxl::Hook<void(__cdecl*)()> g_initZoneIntros;
 
@@ -73,6 +76,15 @@ namespace wxl_db2
                 wxl::Log::Info("{}", text);
             else
                 wxl::Log::Warn("{}", text);
+        }
+
+        // TransformLights (0x007EB010, cdecl; InitLights 0x007EB060 at the end of ClientDBInitialize jumps to it) turns the
+        // table coordinates of every Light record into game coordinates in place, once, after the client loaded its tables:
+        // the retail Light, LightParams and LightSkybox rows, in game coordinates already, join after it (tables/LightTables.hpp).
+        void __cdecl TransformLights(int32_t transform)
+        {
+            g_transformLights(transform);
+            tables::JoinClientLights();
         }
 
         void LogLoad(bool warning, const char* text)
@@ -276,6 +288,14 @@ namespace wxl_db2
                     off::WowClientDB_Common_ParticleColorRec::Load,
                     WXL_DB2_TIMED(native::WowClientDB_Common_ParticleColorRec_Load,
                                   "WowClientDB_Common<ParticleColorRec>::Load"));
+
+        // Light, LightParams and LightSkybox: the client's rows, the retail rows of the ids it lacks joined after its
+        // TransformLights (tables/LightTables.hpp): the lights of the maps its Light.dbc lights none of, their sets and
+        // skyboxes.
+        tables::SetRetailLights(s.RetailLights);
+        tables::SetLightLog(&LogLoad);
+        if (s.RetailLights)
+            Replace(g_transformLights, "TransformLights", off::TransformLights, WXL_DB2_ENTRY(TransformLights));
 
         // A sound id the client's SoundEntries lacks: the retail kit of that id, built into the engine's own kits.
         Replace(g_getSoundKitDef, "SI2::GetSoundKitDef", off::SI2::GetSoundKitDef, WXL_DB2_ENTRY(sound::GetSoundKitDef));
