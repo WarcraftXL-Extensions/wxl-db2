@@ -36,7 +36,7 @@ namespace wxl_db2::catalog
         { 3, 1, Kind::Value, offsetof(WXL_Db2TraitNodeXTraitNodeEntryRow, index) }, // Index
     };
 
-    // FindBy<Field>, in the function table's order.
+    // FindBy<Field> and FindAllBy<Field>, in the function table's order.
     inline constexpr Lookup kTraitNodeXTraitNodeEntryLookups[] = {
         { "TraitNodeEntryID", 2 },
     };

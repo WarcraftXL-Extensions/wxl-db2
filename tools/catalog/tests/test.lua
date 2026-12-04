@@ -130,6 +130,20 @@ do
         "FindBy per relation",
         api:find("FindByLinkedWidgetID)", 1, true) ~= nil and api:find("FindByMaterialID)", 1, true) ~= nil
     )
+    -- Each FindAllBy right after its FindBy, the next lookup's comment after it.
+    local row = "WXL_Db2WidgetPartRow"
+    local findLinked = "FindByLinkedWidgetID)(uint32_t value, " .. row .. "* out);\n    /// Fills `out`"
+    local allLinked = "FindAllByLinkedWidgetID)(uint32_t value, "
+        .. row
+        .. "* out, uint32_t capacity);\n"
+        .. "    /// 1 and `out` filled with the first row (file order) whose MaterialID"
+    local allMaterial = "FindAllByMaterialID)(uint32_t value, " .. row .. "* out, uint32_t capacity);\n} "
+    check(
+        "FindAllBy right after its FindBy",
+        api:find(findLinked, 1, true) ~= nil
+            and api:find(allLinked, 1, true) ~= nil
+            and api:find(allMaterial, 1, true) ~= nil
+    )
     check(
         "no child calls without a parent",
         not (byPath["src/api/tables/WidgetApi.h"] or ""):find("ChildCount", 1, true)

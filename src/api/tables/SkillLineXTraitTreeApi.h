@@ -49,6 +49,11 @@ typedef struct WXL_Db2SkillLineXTraitTreeApi
     int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_Db2SkillLineXTraitTreeRow* out);
     /// 1 and `out` filled with the first row (file order) whose TraitTreeID (a TraitTree id) is `value`, else 0.
     int(__cdecl* FindByTraitTreeID)(uint32_t value, WXL_Db2SkillLineXTraitTreeRow* out);
+    /// Fills `out` with up to `capacity` rows (file order) whose TraitTreeID is `value`, and returns how
+    /// many rows match (it may exceed `capacity`; capacity 0 only counts; `out` may be null when
+    /// capacity is 0). The caller sets out[0].structSize: the rows lie that many bytes apart, each
+    /// filled as FindByTraitTreeID fills one.
+    uint32_t(__cdecl* FindAllByTraitTreeID)(uint32_t value, WXL_Db2SkillLineXTraitTreeRow* out, uint32_t capacity);
 } WXL_Db2SkillLineXTraitTreeApi;
 
 #ifdef __cplusplus

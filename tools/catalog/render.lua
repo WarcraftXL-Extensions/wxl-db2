@@ -120,6 +120,11 @@ function M.Api(m)
             r.table
         )
         w("    int(__cdecl* FindBy%s)(uint32_t value, %s* out);", r.column, row)
+        w("    /// Fills `out` with up to `capacity` rows (file order) whose %s is `value`, and returns how", r.column)
+        w("    /// many rows match (it may exceed `capacity`; capacity 0 only counts; `out` may be null when")
+        w("    /// capacity is 0). The caller sets out[0].structSize: the rows lie that many bytes apart, each")
+        w("    /// filled as FindBy%s fills one.", r.column)
+        w("    uint32_t(__cdecl* FindAllBy%s)(uint32_t value, %s* out, uint32_t capacity);", r.column, row)
     end
     w("} %s;", api)
     w("")
@@ -258,7 +263,7 @@ function M.Gen(m, known)
     end
     if #m.relations > 0 then
         w("")
-        w("    // FindBy<Field>, in the function table's order.")
+        w("    // FindBy<Field> and FindAllBy<Field>, in the function table's order.")
         w("    inline constexpr Lookup k%sLookups[] = {", N)
         for _, r in ipairs(m.relations) do
             w('        { "%s", %d },', r.column, r.field)

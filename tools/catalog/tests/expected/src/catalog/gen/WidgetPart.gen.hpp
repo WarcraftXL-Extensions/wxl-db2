@@ -40,7 +40,7 @@ namespace wxl_db2::catalog
         { 4, 2, Kind::Float, offsetof(WXL_Db2WidgetPartRow, tint) }, // Tint
     };
 
-    // FindBy<Field>, in the function table's order.
+    // FindBy<Field> and FindAllBy<Field>, in the function table's order.
     inline constexpr Lookup kWidgetPartLookups[] = {
         { "LinkedWidgetID", 3 },
         { "MaterialID", 5 },

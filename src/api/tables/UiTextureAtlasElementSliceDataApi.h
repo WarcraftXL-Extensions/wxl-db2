@@ -47,6 +47,11 @@ typedef struct WXL_Db2UiTextureAtlasElementSliceDataApi
     void(__cdecl* Prefetch)(void);
     /// 1 and `out` filled with the first row (file order) whose UiTextureAtlasElementID (a UiTextureAtlasElement id) is `value`, else 0.
     int(__cdecl* FindByUiTextureAtlasElementID)(uint32_t value, WXL_Db2UiTextureAtlasElementSliceDataRow* out);
+    /// Fills `out` with up to `capacity` rows (file order) whose UiTextureAtlasElementID is `value`, and returns how
+    /// many rows match (it may exceed `capacity`; capacity 0 only counts; `out` may be null when
+    /// capacity is 0). The caller sets out[0].structSize: the rows lie that many bytes apart, each
+    /// filled as FindByUiTextureAtlasElementID fills one.
+    uint32_t(__cdecl* FindAllByUiTextureAtlasElementID)(uint32_t value, WXL_Db2UiTextureAtlasElementSliceDataRow* out, uint32_t capacity);
 } WXL_Db2UiTextureAtlasElementSliceDataApi;
 
 #ifdef __cplusplus

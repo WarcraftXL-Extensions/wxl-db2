@@ -41,7 +41,8 @@ namespace wxl_db2::catalog
         uint16_t offset = 0;
     };
 
-    /// A FindBy<Field> entry of the table's API: the physical field it matches, in the function table's order.
+    /// The FindBy<Field> and FindAllBy<Field> entries of the table's API: the physical field they match, in the function
+    /// table's order.
     struct Lookup
     {
         std::string_view name;

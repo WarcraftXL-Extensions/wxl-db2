@@ -36,7 +36,7 @@ namespace wxl_db2::catalog
         { 2, 1, Kind::Value, offsetof(WXL_Db2SkillLineXTraitTreeRow, variant) }, // Variant
     };
 
-    // FindBy<Field>, in the function table's order.
+    // FindBy<Field> and FindAllBy<Field>, in the function table's order.
     inline constexpr Lookup kSkillLineXTraitTreeLookups[] = {
         { "TraitTreeID", 1 },
     };

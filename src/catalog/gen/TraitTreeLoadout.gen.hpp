@@ -34,7 +34,7 @@ namespace wxl_db2::catalog
         { 2, 1, Kind::Value, offsetof(WXL_Db2TraitTreeLoadoutRow, chrSpecializationId) }, // ChrSpecializationID
     };
 
-    // FindBy<Field>, in the function table's order.
+    // FindBy<Field> and FindAllBy<Field>, in the function table's order.
     inline constexpr Lookup kTraitTreeLoadoutLookups[] = {
         { "ChrSpecializationID", 2 },
     };

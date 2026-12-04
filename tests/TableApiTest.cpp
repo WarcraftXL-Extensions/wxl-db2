@@ -3,7 +3,7 @@
 // temporary folder (the working directory the loose files are read from; the client's locale is off, as in every test):
 // Table() hands out each table's typed API (a plain table, a parent from the relationship block, a parent field, arrays
 // and strings, a sparse table), whose calls fill at most structSize bytes; Open() reads a table by its catalogue name in
-// any case. A table of the test's own, outside the catalogue, covers the FindBy entries on rows it controls.
+// any case. A table of the test's own, outside the catalogue, covers the FindBy and FindAllBy entries on rows it controls.
 
 #include "api/Db2Tables.hpp"
 #include "api/tables/AnimKitSegmentApi.h"
@@ -58,7 +58,9 @@ extern "C"
         uint32_t(__cdecl* ChildCount)(uint32_t parentId);
         int(__cdecl* ChildAt)(uint32_t parentId, uint32_t index, WXL_TestFindRow* out);
         int(__cdecl* FindByCode)(uint32_t value, WXL_TestFindRow* out);
+        uint32_t(__cdecl* FindAllByCode)(uint32_t value, WXL_TestFindRow* out, uint32_t capacity);
         int(__cdecl* FindByLink)(uint32_t value, WXL_TestFindRow* out);
+        uint32_t(__cdecl* FindAllByLink)(uint32_t value, WXL_TestFindRow* out, uint32_t capacity);
     } WXL_TestFindApi;
 }
 
@@ -370,6 +372,30 @@ namespace
         row.structSize = offsetof(WXL_TestFindRow, code);
         Check(api.FindByLink(2, &row) == 1 && row.id == 1 && row.group == 20 && Untouched(&row.code, 2 * sizeof(uint32_t)),
               "a lookup fills at most structSize bytes too");
+
+        // FindAllBy: the count of every row holding the value, the first `capacity` of them in file order.
+        WXL_TestFindRow rows[4];
+        const auto wipeRows = [&rows] { for (WXL_TestFindRow& each : rows) Wipe(each); rows[0].structSize = sizeof(WXL_TestFindRow); };
+        wipeRows();
+        Check(api.FindAllByCode(5, nullptr, 0) == 3 && api.FindAllByCode(7, rows, 0) == 2 && Untouched(&rows[0].id, sizeof rows - sizeof(uint32_t)),
+              "FindAllByCode with capacity 0: the count, nothing written");
+        Check(api.FindAllByCode(5, rows, 4) == 3 && rows[0].id == 4 && rows[1].id == 5 && rows[2].id == 3 && rows[2].structSize == sizeof(WXL_TestFindRow) &&
+                  rows[2].group == 10 && rows[2].code == 5 && rows[2].link == 6 && Untouched(&rows[3], sizeof rows[3]),
+              "FindAllByCode: every row in file order, each filled whole, the rest untouched");
+        wipeRows();
+        Check(api.FindAllByCode(5, rows, 2) == 3 && rows[0].id == 4 && rows[1].id == 5 && rows[1].link == 3 && Untouched(&rows[2], 2 * sizeof rows[2]),
+              "FindAllByCode with less room than rows: the first ones, the count of all");
+        wipeRows();
+        Check(api.FindAllByCode(8, rows, 4) == 0 && api.FindAllByLink(7, rows, 4) == 0 && Untouched(&rows[0].id, sizeof rows - sizeof(uint32_t)),
+              "FindAllBy of a value no row holds: 0 and the rows untouched");
+        Check(api.FindAllByLink(6, rows, 4) == 1 && rows[0].id == 3 && Untouched(&rows[1], 3 * sizeof rows[1]), "FindAllByLink: the second lookup is its own");
+        // The rows lie out[0].structSize bytes apart: 12 here, each the id and the parent only.
+        uint32_t words[8];
+        std::memset(words, 0xCD, sizeof words);
+        words[0] = offsetof(WXL_TestFindRow, code);
+        Check(api.FindAllByCode(7, reinterpret_cast<WXL_TestFindRow*>(words), 2) == 2 && words[1] == 1 && words[2] == 20 && words[3] == 12 &&
+                  words[4] == 6 && words[5] == 20 && Untouched(&words[6], 2 * sizeof(uint32_t)),
+              "FindAllBy rows lie structSize bytes apart, each with that structSize");
     }
 
     void CheckOpen(const fs::path& folder)

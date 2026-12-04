@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A table's rows ordered by one key, for the lookups the decoder has no index for: the rows of one parent and the first
-// row holding a value.
+// A table's rows ordered by one key, for the lookups the decoder has no index for: the rows of one parent and the
+// rows holding a value.
 
 #pragma once
 

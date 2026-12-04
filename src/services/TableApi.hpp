@@ -65,13 +65,22 @@ namespace wxl_db2
 
     private:
         using FindByFn = int(__cdecl*)(uint32_t, Row*);
+        using FindAllByFn = uint32_t(__cdecl*)(uint32_t, Row*, uint32_t);
+
+        /// A lookup's two entries, as the function table lays them out.
+        struct LookupCalls
+        {
+            FindByFn findBy;
+            FindAllByFn findAllBy;
+        };
 
         static constexpr size_t kLookups = E->lookups.size();
 
         static_assert(E->id == Traits::kId && E->apiVersion == Traits::kVersion, "the entry and the API header name the same table");
         static_assert(E->rowSize == sizeof(Row), "the entry's row size is the row struct's");
 
-        /// The function table's members after Prefetch (and ChildAt): one FindBy<Column> entry per lookup, in the entry's order.
+        /// The function table's members after Prefetch (and ChildAt): FindBy<Column> then FindAllBy<Column> per lookup, in the
+        /// entry's order.
         static constexpr size_t TailOffset()
         {
             if constexpr (E->parent.present) return offsetof(Api, ChildAt) + sizeof(FindByFn);
@@ -103,11 +112,14 @@ namespace wxl_db2
         static KeySource LookupSource(size_t lookup) { return { false, E->lookups[lookup].field }; }
 
         /// Writes the row into `out`, at most out->structSize bytes of it: the id, the parent key and the kept columns.
-        static void Fill(const Table& table, const wdc5::Row& source, Row* out)
+        static void Fill(const Table& table, const wdc5::Row& source, Row* out) { Fill(table, source, out->structSize, out); }
+
+        /// The same, at most `structSize` bytes into `out`: the row's structSize comes from the caller, not from `out`.
+        static void Fill(const Table& table, const wdc5::Row& source, uint32_t structSize, void* out)
         {
-            const size_t limit = std::min<size_t>(out->structSize, sizeof(Row));
+            const size_t limit = std::min<size_t>(structSize, sizeof(Row));
             Row full{};
-            full.structSize = out->structSize;
+            full.structSize = structSize;
             full.id = source.id;
             unsigned char* bytes = reinterpret_cast<unsigned char*>(&full);
             if constexpr (E->parent.present)
@@ -201,22 +213,49 @@ namespace wxl_db2
             return index < last - first ? Give(*table, order.Row(first + index), out) : 0;
         }
 
+        static const KeyIndex& LookupIndex(const Table& table, size_t lookup)
+        {
+            auto& state = s_state.lookups[lookup];
+            std::call_once(state.once, [&] { state.index.Build(table, LookupSource(lookup)); });
+            return state.index;
+        }
+
         template <size_t I>
         static int __cdecl FindBy(uint32_t value, Row* out)
         {
             const Table* table = Resolve();
             if (!table) return 0;
-            auto& lookup = s_state.lookups[I];
-            std::call_once(lookup.once, [&] { lookup.index.Build(*table, LookupSource(I)); });
-            const auto [first, last] = lookup.index.Range(*table, LookupSource(I), value);
-            return first < last ? Give(*table, lookup.index.Row(first), out) : 0;
+            const KeyIndex& index = LookupIndex(*table, I);
+            const auto [first, last] = index.Range(*table, LookupSource(I), value);
+            return first < last ? Give(*table, index.Row(first), out) : 0;
+        }
+
+        /// Every row holding `value`, in file order: the first `capacity` into `out`, out[0].structSize bytes apart (the
+        /// caller's row size, whatever this build's), each with that structSize. A null `out` only counts.
+        template <size_t I>
+        static uint32_t __cdecl FindAllBy(uint32_t value, Row* out, uint32_t capacity)
+        {
+            const Table* table = Resolve();
+            if (!table) return 0;
+            const KeyIndex& index = LookupIndex(*table, I);
+            const auto [first, last] = index.Range(*table, LookupSource(I), value);
+            if (out && capacity > 0)
+            {
+                const uint32_t structSize = out->structSize;
+                unsigned char* at = reinterpret_cast<unsigned char*>(out);
+                const size_t filled = std::min<size_t>(last - first, capacity);
+                for (size_t i = 0; i < filled; ++i, at += structSize) Fill(*table, table->Rows()[index.Row(first + i)], structSize, at);
+            }
+            return static_cast<uint32_t>(last - first);
         }
 
         template <size_t... I>
         static void FillLookups(Api& api, std::index_sequence<I...>)
         {
-            static_assert(TailOffset() + sizeof...(I) * sizeof(FindByFn) == sizeof(Api), "the function table ends with one FindBy entry per lookup");
-            const FindByFn calls[] = { Guarded<&FindBy<I>>()... };
+            static_assert(sizeof(LookupCalls) == sizeof(FindByFn) + sizeof(FindAllByFn), "a lookup's entries lie side by side");
+            static_assert(TailOffset() + sizeof...(I) * sizeof(LookupCalls) == sizeof(Api),
+                          "the function table ends with a FindBy and a FindAllBy entry per lookup");
+            const LookupCalls calls[] = { { Guarded<&FindBy<I>>(), Guarded<&FindAllBy<I>>() }... };
             std::memcpy(reinterpret_cast<char*>(&api) + TailOffset(), calls, sizeof calls);
         }
 

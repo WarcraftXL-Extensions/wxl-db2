@@ -41,7 +41,7 @@ namespace wxl_db2::catalog
         { 6, 1, Kind::Value, offsetof(WXL_Db2UiTextureAtlasElementSliceDataRow, sliceMode) }, // SliceMode
     };
 
-    // FindBy<Field>, in the function table's order.
+    // FindBy<Field> and FindAllBy<Field>, in the function table's order.
     inline constexpr Lookup kUiTextureAtlasElementSliceDataLookups[] = {
         { "UiTextureAtlasElementID", 1 },
     };

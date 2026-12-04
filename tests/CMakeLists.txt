@@ -145,7 +145,7 @@ wxl_add_unit_test(wxl-db2-catalog-core SOURCES CatalogTest.cpp INCLUDE "${PROJEC
 
 # The wxl.db2 entry point (src/services/Db2Entry.cpp) on made-up files of real catalogue tables: Table() hands out each
 # table's typed API (status, rows, parent from the relationship block or a field, arrays, strings, a sparse table,
-# structSize truncation, refusals; FindBy on a table of the test's own), Open() and Prefetch() read a table by its name.
+# structSize truncation, refusals; FindBy and FindAllBy on a table of the test's own), Open() and Prefetch() read a table by its name.
 wxl_add_unit_test(wxl-db2-table-api SOURCES TableApiTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77

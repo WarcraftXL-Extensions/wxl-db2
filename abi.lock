@@ -322,7 +322,7 @@ struct WXL_Db2AreaTableRow size=16 align=4
   4 | uint32_t id
   8 | uint32_t parentAreaId
   12 | uint32_t windSettingsId
-struct WXL_Db2BoneWindModifierModelApi size=32 align=4
+struct WXL_Db2BoneWindModifierModelApi size=36 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) Status
@@ -331,6 +331,7 @@ struct WXL_Db2BoneWindModifierModelApi size=32 align=4
   20 | int (*)(uint32_t, WXL_Db2BoneWindModifierModelRow *) __attribute__((cdecl)) Find
   24 | void (*)(void) __attribute__((cdecl)) Prefetch
   28 | int (*)(uint32_t, WXL_Db2BoneWindModifierModelRow *) __attribute__((cdecl)) FindByFileDataID
+  32 | uint32_t (*)(uint32_t, WXL_Db2BoneWindModifierModelRow *, uint32_t) __attribute__((cdecl)) FindAllByFileDataID
 struct WXL_Db2BoneWindModifierModelRow size=12 align=4
   0 | uint32_t structSize
   4 | uint32_t id
@@ -1364,7 +1365,7 @@ struct WXL_Db2PositionerStateRow size=36 align=4
   24 | uint32_t scaleEntryId
   28 | uint32_t flags
   32 | float endLife
-struct WXL_Db2SkillLineXTraitTreeApi size=40 align=4
+struct WXL_Db2SkillLineXTraitTreeApi size=44 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) Status
@@ -1375,6 +1376,7 @@ struct WXL_Db2SkillLineXTraitTreeApi size=40 align=4
   28 | uint32_t (*)(uint32_t) __attribute__((cdecl)) ChildCount
   32 | int (*)(uint32_t, uint32_t, WXL_Db2SkillLineXTraitTreeRow *) __attribute__((cdecl)) ChildAt
   36 | int (*)(uint32_t, WXL_Db2SkillLineXTraitTreeRow *) __attribute__((cdecl)) FindByTraitTreeID
+  40 | uint32_t (*)(uint32_t, WXL_Db2SkillLineXTraitTreeRow *, uint32_t) __attribute__((cdecl)) FindAllByTraitTreeID
 struct WXL_Db2SkillLineXTraitTreeRow size=20 align=4
   0 | uint32_t structSize
   4 | uint32_t id
@@ -1980,7 +1982,7 @@ struct WXL_Db2TraitNodeGroupXTraitCostRow size=16 align=4
   4 | uint32_t id
   8 | uint32_t traitNodeGroupId
   12 | uint32_t traitCostId
-struct WXL_Db2TraitNodeGroupXTraitNodeApi size=40 align=4
+struct WXL_Db2TraitNodeGroupXTraitNodeApi size=44 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) Status
@@ -1991,6 +1993,7 @@ struct WXL_Db2TraitNodeGroupXTraitNodeApi size=40 align=4
   28 | uint32_t (*)(uint32_t) __attribute__((cdecl)) ChildCount
   32 | int (*)(uint32_t, uint32_t, WXL_Db2TraitNodeGroupXTraitNodeRow *) __attribute__((cdecl)) ChildAt
   36 | int (*)(uint32_t, WXL_Db2TraitNodeGroupXTraitNodeRow *) __attribute__((cdecl)) FindByTraitNodeID
+  40 | uint32_t (*)(uint32_t, WXL_Db2TraitNodeGroupXTraitNodeRow *, uint32_t) __attribute__((cdecl)) FindAllByTraitNodeID
 struct WXL_Db2TraitNodeGroupXTraitNodeRow size=20 align=4
   0 | uint32_t structSize
   4 | uint32_t id
@@ -2036,7 +2039,7 @@ struct WXL_Db2TraitNodeXTraitCostRow size=16 align=4
   4 | uint32_t id
   8 | uint32_t traitNodeId
   12 | uint32_t traitCostId
-struct WXL_Db2TraitNodeXTraitNodeEntryApi size=40 align=4
+struct WXL_Db2TraitNodeXTraitNodeEntryApi size=44 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) Status
@@ -2047,6 +2050,7 @@ struct WXL_Db2TraitNodeXTraitNodeEntryApi size=40 align=4
   28 | uint32_t (*)(uint32_t) __attribute__((cdecl)) ChildCount
   32 | int (*)(uint32_t, uint32_t, WXL_Db2TraitNodeXTraitNodeEntryRow *) __attribute__((cdecl)) ChildAt
   36 | int (*)(uint32_t, WXL_Db2TraitNodeXTraitNodeEntryRow *) __attribute__((cdecl)) FindByTraitNodeEntryID
+  40 | uint32_t (*)(uint32_t, WXL_Db2TraitNodeXTraitNodeEntryRow *, uint32_t) __attribute__((cdecl)) FindAllByTraitNodeEntryID
 struct WXL_Db2TraitNodeXTraitNodeEntryRow size=20 align=4
   0 | uint32_t structSize
   4 | uint32_t id
@@ -2097,7 +2101,7 @@ struct WXL_Db2TraitTreeApi size=36 align=4
   24 | void (*)(void) __attribute__((cdecl)) Prefetch
   28 | uint32_t (*)(uint32_t) __attribute__((cdecl)) ChildCount
   32 | int (*)(uint32_t, uint32_t, WXL_Db2TraitTreeRow *) __attribute__((cdecl)) ChildAt
-struct WXL_Db2TraitTreeLoadoutApi size=32 align=4
+struct WXL_Db2TraitTreeLoadoutApi size=36 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) Status
@@ -2106,6 +2110,7 @@ struct WXL_Db2TraitTreeLoadoutApi size=32 align=4
   20 | int (*)(uint32_t, WXL_Db2TraitTreeLoadoutRow *) __attribute__((cdecl)) Find
   24 | void (*)(void) __attribute__((cdecl)) Prefetch
   28 | int (*)(uint32_t, WXL_Db2TraitTreeLoadoutRow *) __attribute__((cdecl)) FindByChrSpecializationID
+  32 | uint32_t (*)(uint32_t, WXL_Db2TraitTreeLoadoutRow *, uint32_t) __attribute__((cdecl)) FindAllByChrSpecializationID
 struct WXL_Db2TraitTreeLoadoutEntryApi size=36 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
@@ -2304,7 +2309,7 @@ struct WXL_Db2UiTextureAtlasElementRow size=12 align=4
   0 | uint32_t structSize
   4 | uint32_t id
   8 | const char * name
-struct WXL_Db2UiTextureAtlasElementSliceDataApi size=32 align=4
+struct WXL_Db2UiTextureAtlasElementSliceDataApi size=36 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) Status
@@ -2313,6 +2318,7 @@ struct WXL_Db2UiTextureAtlasElementSliceDataApi size=32 align=4
   20 | int (*)(uint32_t, WXL_Db2UiTextureAtlasElementSliceDataRow *) __attribute__((cdecl)) Find
   24 | void (*)(void) __attribute__((cdecl)) Prefetch
   28 | int (*)(uint32_t, WXL_Db2UiTextureAtlasElementSliceDataRow *) __attribute__((cdecl)) FindByUiTextureAtlasElementID
+  32 | uint32_t (*)(uint32_t, WXL_Db2UiTextureAtlasElementSliceDataRow *, uint32_t) __attribute__((cdecl)) FindAllByUiTextureAtlasElementID
 struct WXL_Db2UiTextureAtlasElementSliceDataRow size=28 align=4
   0 | uint32_t structSize
   4 | uint32_t id
