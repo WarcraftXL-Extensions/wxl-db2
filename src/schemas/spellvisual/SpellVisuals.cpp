@@ -77,10 +77,10 @@ namespace wxl_db2::spellvisual
             n.m_scale = AsFloat(nameTable.Value(*r, "Scale"));
             n.m_minAllowedScale = AsFloat(nameTable.Value(*r, "MinAllowedScale"));
             n.m_maxAllowedScale = AsFloat(nameTable.Value(*r, "MaxAllowedScale"));
-            // Card 830: the scale of the lone kits' attaches naming it, all of one (the crate 84024 at 0.5, the barrel
-            // 84020 at 0.6): the client's scale = AttachedEffectScale x Scale, held within Min/MaxAllowedScale of the
+            // The scale of the lone kits' attaches naming it, all of one (in 12.1.7 the banner toy's name 36541 at 0.6):
+            // the client's scale = AttachedEffectScale x Scale, held within Min/MaxAllowedScale of the
             // attachment's world scale (CEffect::UpdateAttachment 0x006F8C50); the three multiplied keep that window
-            // around the scaled model (DEVINÉ: retail applies the attach's scale after its window).
+            // around the scaled model (guessed: retail applies the attach's scale after its window).
             if (const auto it = nameScales.find(id); it != nameScales.end())
             {
                 const NameScale& ns = it->second;

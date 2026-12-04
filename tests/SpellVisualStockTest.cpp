@@ -7,6 +7,7 @@
 //  - the retail rows hold what the client reads: a visual's kit of each moment (155805: precast 358, cast 112444,
 //    state 226438, state done 112445), a kit's animation and sound, its model attach rows (the client's rows of a retail
 //    kit left out), an effect name's model path and the client's own name for an id it holds ("HARDCODED Mount Poof");
+//    the paths are checked only when the folder holds ModelFilePath (retail names no model by path);
 //  - Wow.exe's own SpellVisualsInitializeModelAttachLookup (0x007FBE90), run on the joined tables laid at the client's
 //    globals, lists each retail kit's model attaches (SpellVisualsGetModelAttachRecCount 0x007FA9F0).
 // Skipped (77) without the two folders.
@@ -226,26 +227,33 @@ namespace
         const SpellVisualKitRec* cast = Rec(kits->db, 112444);
         const SpellVisualKitRec* chuteKit = Rec(kits->db, 8582);
         const SpellVisualKitRec* precast = Rec(kits->db, 358);
-        Check(state && state->m_animID == 484 && state->m_startAnimID == -1 && state->m_soundID == 0 &&
+        // A kit's sound: the first of its SpellVisualKitEffect rows of a sound kit (226438: 275404 of five; 112444:
+        // 127923 of three).
+        Check(state && state->m_animID == 484 && state->m_startAnimID == -1 && state->m_soundID == 275404 &&
                   state->m_charProc[0] == -1,
-              "SpellVisualKit: 226438 loops animation 484 (ReclinedMount), no sound (its five are played by id: left out of the export)");
-        Check(cast && cast->m_animID == 54 && cast->m_soundID == 127924, "SpellVisualKit: 112444 animation 54, sound 127924");
+              "SpellVisualKit: 226438 loops animation 484 (ReclinedMount), the first of its five sounds (275404)");
+        Check(cast && cast->m_animID == 54 && cast->m_soundID == 127923, "SpellVisualKit: 112444 animation 54, sound 127923");
         Check(chuteKit && chuteKit->m_animID == 40 && chuteKit->m_soundID == 13362 && chuteKit->m_headEffect == 0,
               "SpellVisualKit: 8582 is the retail kit: animation 40, sound 13362, the parachute by a model attach (head slot 0)");
-        Check(precast && precast->m_animID == -1 && precast->m_soundID == 6425,
-              "SpellVisualKit: 358 is the retail kit (its animation by AnimKit: none), sound 6425");
+        Check(precast && precast->m_animID == 123 && precast->m_soundID == 6425,
+              "SpellVisualKit: 358 is the retail kit: animation 123 (the one segment of its AnimKit 4817), sound 6425");
 
         // Model attaches: each retail kit's own; the client's rows of a retail kit left out.
         const SpellVisualKitModelAttachRec* poof = Rec(attaches->db, 389093);
         const SpellVisualKitModelAttachRec* chuteModel = Rec(attaches->db, 281165);
         const SpellVisualKitModelAttachRec* blast = Rec(attaches->db, 595948);
+        const SpellVisualKitModelAttachRec* stateModel = Rec(attaches->db, 279316);
         Check(poof && poof->m_parentSpellVisualKitID == 112445 && poof->m_spellVisualEffectNameID == 1185 &&
                   poof->m_attachmentID == 34,
               "SpellVisualKitModelAttach: 389093 on kit 112445, effect name 1185, chest (34)");
-        Check(chuteModel && chuteModel->m_parentSpellVisualKitID == 8582 && chuteModel->m_attachmentID == 19 &&
+        Check(chuteModel && chuteModel->m_parentSpellVisualKitID == 8582 && chuteModel->m_attachmentID == 16 &&
                   Near(chuteModel->m_offset[2], 1.0f),
-              "SpellVisualKitModelAttach: 281165 on kit 8582 (a state kit), the retail origin (-1) on Base (19): it follows "
-              "the unit, 1 yard up");
+              "SpellVisualKitModelAttach: 281165 on kit 8582, the retail origin (-1) on the unit's attachment 16 its "
+              "positioner 228 names (the back), 1 yard up");
+        Check(stateModel && stateModel->m_parentSpellVisualKitID == 6738 && stateModel->m_spellVisualEffectNameID == 80 &&
+                  stateModel->m_attachmentID == 19,
+              "SpellVisualKitModelAttach: 279316 on kit 6738 (a state kit), the retail origin (-1) without a positioner on "
+              "Base (19): it follows the unit");
         Check(blast && blast->m_parentSpellVisualKitID == 248373 && blast->m_spellVisualEffectNameID == 49469 &&
                   blast->m_attachmentID == -1,
               "SpellVisualKitModelAttach: 595948 on kit 248373 (a cast kit: one shot), effect name 49469, the origin kept "
@@ -255,14 +263,21 @@ namespace
         const SpellVisualEffectNameRec* poofName = Rec(names->db, 1185);
         const SpellVisualEffectNameRec* chuteName = Rec(names->db, 3799);
         const SpellVisualEffectNameRec* blastName = Rec(names->db, 49469);
-        Check(poofName && Is(poofName->m_fileName, "spells\\mountmorph_impactbase_updated.m2") &&
-                  Is(poofName->m_name, "HARDCODED Mount Poof"),
-              "SpellVisualEffectName: 1185 the retail model, the client's name kept (the mount poof the client finds by it)");
-        Check(chuteName && Is(chuteName->m_fileName, "spells\\parachute.m2") && Is(chuteName->m_name, "Parachute State"),
-              "SpellVisualEffectName: 3799 the retail parachute.m2, the client's name");
-        Check(blastName && Is(blastName->m_fileName, "spells\\11gfx_explosion_verticalimpact.m2") &&
-                  Is(blastName->m_name, "11gfx_explosion_verticalimpact"),
-              "SpellVisualEffectName: 49469 (an id the client lacks) its model's path and name");
+        Check(poofName && Is(poofName->m_name, "HARDCODED Mount Poof"),
+              "SpellVisualEffectName: 1185, the client's name kept (the mount poof the client finds by it)");
+        Check(chuteName && Is(chuteName->m_name, "Parachute State"), "SpellVisualEffectName: 3799, the client's name kept");
+        Check(blastName != nullptr, "SpellVisualEffectName: 49469 (an id the client lacks) added");
+        if (FileIn(db2Dir, "modelfilepath.db2").empty())
+            std::printf("     skipped: the effect names' model paths need modelfilepath.db2 in WXL_DB2_VISUAL_DIR\n");
+        else
+        {
+            Check(poofName && Is(poofName->m_fileName, "spells\\mountmorph_impactbase_updated.m2"),
+                  "SpellVisualEffectName: 1185 the retail model");
+            Check(chuteName && Is(chuteName->m_fileName, "spells\\parachute.m2"), "SpellVisualEffectName: 3799 the retail parachute.m2");
+            Check(blastName && Is(blastName->m_fileName, "spells\\11gfx_explosion_verticalimpact.m2") &&
+                      Is(blastName->m_name, "11gfx_explosion_verticalimpact"),
+                  "SpellVisualEffectName: 49469 (an id the client lacks) its model's path and name");
+        }
 
         // Wow.exe's own model attach lists on the joined tables, laid at the client's globals.
         LayAt(kSpecs[1].global, kits->db);

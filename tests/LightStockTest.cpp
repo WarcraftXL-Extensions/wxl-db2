@@ -241,7 +241,8 @@ int main(int argc, char** argv)
     test::light::tables::SetLightLog([](bool warning, const char* text) { std::printf("     log%s: %s\n", warning ? " (warning)" : "", text); });
     Layouts();
     Plan();
-    Joined();
+    // The real files before the made-up ones: the catalogue keeps a refusal for the process, and Joined ends with
+    // Light.db2 absent, so a later read of the real Light.db2 would be refused.
     const char* root = std::getenv("WXL_DB2_LIGHT_ROOT");
     const char* stock = std::getenv("WXL_LIGHT_STOCK_DBC");
     const char* old = std::getenv("WXL_LIGHT_OLD_DBC");
@@ -249,5 +250,6 @@ int main(int argc, char** argv)
         test::light::ExportRows(root, stock, old);
     else
         std::printf("skipped: the export's rows need WXL_DB2_LIGHT_ROOT and WXL_LIGHT_STOCK_DBC\n");
+    Joined();
     return wxl::stock::Result();
 }

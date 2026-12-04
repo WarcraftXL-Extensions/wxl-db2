@@ -16,7 +16,7 @@ namespace wxl_db2::appearance
         constexpr uint32_t kEyeEffects = 17;          // CHARGEOSET_EYEEFFECTS: the group of the client's death knight glow
 
         /// The class a requirement is held to: an NPC's appearance has none (CreatureDisplayInfoExtra carries no
-        /// class), taken as a warrior's, so a choice kept for death knights is not its own. DEVINÉ.
+        /// class), taken as a warrior's, so a choice kept for death knights is not its own. Guessed.
         uint32_t ClassFor(uint32_t classId) { return classId ? classId : 1; }
 
         /// The option a choice belongs to, 0 when the choice is unknown.
@@ -54,7 +54,7 @@ namespace wxl_db2::appearance
 
         /// An option's first choice by OrderIndex a new character may take: allowed, and of a requirement open at
         /// creation (ReqType bit 0; the choices of other requirement kinds, transmog or unlocked ones, are only taken
-        /// when named). DEVINÉ: ReqType bit 0 = offered at creation (goblins: 3 on every ordinary choice, 4 on
+        /// when named). Guessed: ReqType bit 0 = offered at creation (goblins: 3 on every ordinary choice, 4 on
         /// "Transmog", 2 on the unlockable Primalist eyes).
         uint32_t FirstAllowed(const AppearanceTables& t, uint32_t optionId, uint32_t classId,
                               const std::unordered_map<uint32_t, uint32_t>& chosen)

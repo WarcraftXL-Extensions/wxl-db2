@@ -3,7 +3,7 @@
 //  - each table's replaced load gives Wow.exe's own table from the client's .dbc alone (WXL_DB2_DISPLAY_DBC: the
 //    client's DBFilesClient folder), and beside a retail DB2 (WXL_DB2_DISPLAY_DIR: an export's dbfilesclient folder,
 //    with its TextureFilePath, ModelFilePath and TextureFileData tables) keeps the .dbc's rows as Wow.exe loads them and
-//    adds the others;
+//    adds the others; the files' names are checked only when the folder holds TextureFilePath and ModelFilePath;
 //  - the added rows hold what the client reads: a creature's model, scale and skins (base names, the model's folder
 //    is the client's), a model's path, an extra row's race, sex and baked texture (the HD one when set), a game
 //    object's model and box, an emote's animation and sound;
@@ -235,33 +235,49 @@ namespace
         Case(kSpecs[3], dbcs[3], *l.objects);
         Case(kSpecs[4], dbcs[4], *l.emotes);
 
+        // The rows' values, then their files' names: those need the export's TextureFilePath and ModelFilePath tables
+        // (retail names no file by path), so without them the names' checks are skipped.
+        const bool named = !FileIn(db2Dir, "texturefilepath.db2").empty() && !FileIn(db2Dir, "modelfilepath.db2").empty();
+        if (!named)
+            std::printf("     skipped: the files' names need texturefilepath.db2 and modelfilepath.db2 in WXL_DB2_DISPLAY_DIR\n");
+
         // Firefly (114621): model 14233, scale 0.33, two skins in the model's folder.
         const CreatureDisplayInfoRec* fly = Rec(l.displays->db, 114621);
         Check(fly && fly->m_modelID == 14233 && Near(fly->m_creatureModelScale, 0.33f) && fly->m_creatureModelAlpha == 255 &&
-                  Is(fly->m_textureVariation[0], "firefly2_green") && Is(fly->m_textureVariation[1], "firefly2_glow_green") &&
                   Is(fly->m_textureVariation[2], "") && Is(fly->m_portraitTextureName, "") && fly->m_extendedDisplayInfoID == 0,
-              "CreatureDisplayInfo: 114621 added, model 14233, scale 0.33, skins firefly2_green / firefly2_glow_green");
+              "CreatureDisplayInfo: 114621 added, model 14233, scale 0.33, two skins");
+        if (named)
+            Check(fly && Is(fly->m_textureVariation[0], "firefly2_green") && Is(fly->m_textureVariation[1], "firefly2_glow_green"),
+                  "CreatureDisplayInfo: 114621's skins firefly2_green / firefly2_glow_green");
         const CreatureDisplayInfoRec* shredder = Rec(l.displays->db, 122881);
-        Check(shredder && Is(shredder->m_textureVariation[0], "goblinshreddermech_red_1") &&
-                  Is(shredder->m_textureVariation[2], "goblinshreddermech_red_2"),
-              "CreatureDisplayInfo: 122881's first three skins (the retail fourth has no field)");
+        Check(shredder && shredder->m_modelID == 15249, "CreatureDisplayInfo: 122881 added, model 15249");
+        if (named)
+            Check(shredder && Is(shredder->m_textureVariation[0], "goblinshreddermech_red_1") &&
+                      Is(shredder->m_textureVariation[2], "goblinshreddermech_red_2"),
+                  "CreatureDisplayInfo: 122881's first three skins (the retail fourth has no field)");
         Check(Rec(l.displays->db, 11686) == l.displays->db.m_records + (Rec(l.displays->db, 11686) - l.displays->db.m_records) &&
                   Rec(l.displays->db, 11686) - l.displays->db.m_records < int32_t(tables::DisplayTableReport(DisplayTable::CreatureDisplayInfo).stockRows),
               "CreatureDisplayInfo: 11686, in the .dbc, is the client's own row");
         const CreatureModelDataRec* model = Rec(l.models->db, 14233);
-        Check(model && Is(model->m_modelName, "creature\\firefly2\\firefly2.m2") && Near(model->m_geoBoxMinX, -1.534f) &&
-                  model->m_soundID == 0 && model->m_bloodID == 0,
-              "CreatureModelData: 14233 added, its model's path and box, the retail sound and blood ids left at 0");
+        Check(model && Near(model->m_geoBoxMinX, -1.534f) && model->m_soundID == 0 && model->m_bloodID == 0,
+              "CreatureModelData: 14233 added, its box, the retail sound and blood ids left at 0");
+        if (named)
+            Check(model && Is(model->m_modelName, "creature\\firefly2\\firefly2.m2"), "CreatureModelData: 14233's model's path");
         const CreatureDisplayInfoExtraRec* goblin = Rec(l.extras->db, 156939);
-        Check(goblin && goblin->m_displayRaceID == 9 && goblin->m_displaySexID == 0 &&
-                  Is(goblin->m_bakeName, "creaturedisplayextra-156939.blp"),
-              "CreatureDisplayInfoExtra: 156939 goblin male, its baked texture under Textures\\BakedNpcTextures\\");
+        Check(goblin && goblin->m_displayRaceID == 9 && goblin->m_displaySexID == 0, "CreatureDisplayInfoExtra: 156939 goblin male");
+        if (named)
+            Check(goblin && Is(goblin->m_bakeName, "creaturedisplayextra-156939.blp"),
+                  "CreatureDisplayInfoExtra: 156939's baked texture under Textures\\BakedNpcTextures\\");
         const CreatureDisplayInfoExtraRec* human = Rec(l.extras->db, 157680);
-        Check(human && human->m_displayRaceID == 1 && Is(human->m_bakeName, "creaturedisplayextra-157680_hd.blp"),
-              "CreatureDisplayInfoExtra: 157680 human, the HD baked texture (its base one is 0)");
+        Check(human && human->m_displayRaceID == 1, "CreatureDisplayInfoExtra: 157680 human");
+        if (named)
+            Check(human && Is(human->m_bakeName, "creaturedisplayextra-157680_hd.blp"),
+                  "CreatureDisplayInfoExtra: 157680's HD baked texture (its base one is 0)");
         const GameObjectDisplayInfoRec* door = Rec(l.objects->db, 100102);
-        Check(door && Is(door->m_modelName, "world\\expansion10\\doodads\\goblin\\11go_goblin_gratedoor01.m2"),
-              "GameObjectDisplayInfo: 100102 added, its model's path");
+        Check(door != nullptr, "GameObjectDisplayInfo: 100102 added");
+        if (named)
+            Check(door && Is(door->m_modelName, "world\\expansion10\\doodads\\goblin\\11go_goblin_gratedoor01.m2"),
+                  "GameObjectDisplayInfo: 100102's model's path");
         const EmotesRec* guard = Rec(l.emotes->db, 714);
         const EmotesRec* hammer = Rec(l.emotes->db, 1043);
         Check(guard && guard->m_animID == 1240 && Is(guard->m_emoteSlashCommand, "STATE_WAGUARDSTAND01") &&

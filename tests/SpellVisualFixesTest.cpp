@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What Build makes of the retail visuals the client would draw wrong (card 640), on real 12.1.7 files:
+// What Build makes of the retail visuals the client would draw wrong, on real 12.1.7 files:
 //  - kit animations: an animation by AnimKit takes the kit's first segment (Fireball 182402: precast 51, cast 53, the
 //    client's own Fireball animations), an id past the client's AnimationData its retail fallback;
 //  - attaches: an origin attach a positioner places on an attachment of the unit goes on it (Blizzard 64981: the cast
@@ -7,7 +7,7 @@
 //    38 (Fireball's cast);
 //  - moments: Blizzard's precast kit is its channel kit, its persistent area kit draws its area model (world effect)
 //    and takes the effects of the second area kit;
-//  - each fix off: the build before card 640.
+//  - each fix off: the rows without them.
 //
 // WXL_DB2_MISSILE_RETAIL: the 12.1.7 reference DBFilesClient folder (flat). Skipped (77) without it.
 
@@ -129,7 +129,7 @@ namespace
         const SpellVisualKitModelAttachRec* bolt = Attach(b, 373823);
         Check(bolt && bolt->m_attachmentID == 38, "77979 (Shadow Bolt): the cast effect on 38 (SpellHandDirected)");
 
-        // Every fix off: the build before card 640.
+        // Every fix off: the rows without the fixes.
         spellvisual::Options off;
         off.anims = off.attachments = off.moments = false;
         spellvisual::Built before;
@@ -140,9 +140,9 @@ namespace
         const SpellVisualKitRec* areaOff = Kit(before, 88083);
         Check(precastOff && precastOff->m_animID == -1 && rightOff && rightOff->m_attachmentID == -1 && blizzardOff &&
                   blizzardOff->m_channelKit == 0 && areaOff && areaOff->m_worldEffect == 0 && before.lost.extraKits > 0,
-              "RetailSpellAnimations, RetailSpellAttachments, RetailSpellMoments off: the rows of before card 640");
+              "RetailSpellAnimations, RetailSpellAttachments, RetailSpellMoments off: the rows without the fixes");
 
-        // Card 830: the lone kits (no visual of the reference reaches them), the read emotes' props: 29521 (483
+        // The lone kits (no visual of the reference reaches them), the read emotes' props: 29521 (483
         // STATE_READ, 762, 744), 41419 (588 STATE_READ_AND_TALK), 87335 (715): the scroll on 22 (attaches 17577,
         // 28273, 352400). Their name 8860 (player_scroll_animated) is named by visuals' kits too: it keeps its scale.
         // The scales folded into a name are tested on an export (EmotePropKitsTest).

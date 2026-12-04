@@ -88,7 +88,7 @@ namespace wxl_db2::tables
     /// The most ids one index by id may span (the lowest to the highest, a pointer each): 16 777 216, a 64 MiB
     /// index. The client exits on an allocation it cannot give (SMemAlloc 0x0076E540 reports it through
     /// SMem_ReportAllocationFailure 0x0076E4E0, which ends the process unless a debug flag is set), so a file whose
-    /// ids are damaged must be refused before its index is asked for. DEVINÉ, the value: twice the largest id of any
+    /// ids are damaged must be refused before its index is asked for. The value is guessed: twice the largest id of any
     /// retail 12.1.7 table (TextureFileData's 8 585 101, a FileDataID); the tables loaded here reach 220 012
     /// (GroundEffectTexture) and the joined ones 652 249 (SpellVisualKitModelAttach).
     inline constexpr uint32_t kMaxIndexSlots = 1u << 24;

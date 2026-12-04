@@ -2,7 +2,7 @@
 // The client's five appearance bytes nearest to a look: ChrCustomizationConversion read backwards.
 //
 // A byte's value names a choice of each option the byte stood for (Choices.cpp, ChoicesOfBytes). The value taken is
-// the one that names the most of the look's own choices. What "nearest" means past that is DEVINÉ: no table says
+// the one that names the most of the look's own choices. What "nearest" means past that is guessed: no table says
 // which old value a choice the bytes cannot name falls back to.
 
 #include "Rules.hpp"
@@ -45,7 +45,7 @@ namespace wxl_db2::appearance
             return named;
         }
 
-        /// How far a choice is from the look's choice of the same option. DEVINÉ: the swatch colours' distance (red,
+        /// How far a choice is from the look's choice of the same option. Guessed: the swatch colours' distance (red,
         /// green and blue apart, squared) when both have one, the OrderIndex's otherwise.
         void Distance(const AppearanceTables& t, uint32_t wanted, uint32_t named, uint64_t& colour, uint64_t& order)
         {

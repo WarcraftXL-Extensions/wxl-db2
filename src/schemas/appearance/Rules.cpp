@@ -3,7 +3,7 @@
 // holding the same tables applies to the list a client sends. Stateless: the tables in, a verdict out.
 //
 // The rule is TrinityCore's WorldSession::ValidateAppearance and MeetsChrCustomizationReq (CharacterHandler.cpp),
-// hardened twice on the refusing side: a requirement id without a row refuses, and ReqType must have bit 0 (DEVINÉ:
+// hardened twice on the refusing side: a requirement id without a row refuses, and ReqType must have bit 0 (guessed:
 // "offered to players"; on the 12.1.7 table 3 on every ordinary choice, 2 on the choices of NPC looks alone, 4 on
 // "Transmog"). An achievement, a quest or an item appearance always refuses: nothing here knows what a character has
 // earned. OverrideArchive and RegionGroupMask are not read.

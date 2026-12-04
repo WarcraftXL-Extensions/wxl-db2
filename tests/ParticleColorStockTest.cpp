@@ -114,8 +114,8 @@ namespace
         std::vector<ParticleColorRec> built;
         if (retail.LoadBytes(wxl_db2::catalog::kParticleColorDefinition, db2.data(), db2.size(), &error))
             tables::BuildParticleColors(retail, built);
-        Check(built.size() == 2120 && built.front().m_id == 281 && built.back().m_id == 2776,
-              ("the retail table: 2 120 rows (copies included), ids 281..2776 " + error).c_str());
+        Check(built.size() == 2121 && built.front().m_id == 281 && built.back().m_id == 2776,
+              ("the retail table: 2 121 rows (copies included), ids 281..2776 " + error).c_str());
         uint32_t same = 0, other = 0;
         for (const ParticleColorRec& c : built)
             if (const ParticleColorRec* own = Rec(*wow, c.m_id))
@@ -128,8 +128,8 @@ namespace
         NativeLoad(*joined);
         const tables::Report& r = tables::ParticleColorTableReport();
         Check(r.outcome == tables::Outcome::Loaded && r.replacedRows == 106 && r.stockRows == 0 &&
-                  joined->db.m_numRecords == 2120 && joined->db.m_minID == 281 && joined->db.m_maxID == 2776,
-              "joined: the 2 120 retail rows, the client's 106 replaced by the retail rows of their ids");
+                  joined->db.m_numRecords == 2121 && joined->db.m_minID == 281 && joined->db.m_maxID == 2776,
+              "joined: the 2 121 retail rows, the client's 106 replaced by the retail rows of their ids");
         bool all = true;
         for (const ParticleColorRec& c : built)
             all = all && Equal(Rec(*joined, c.m_id), &c);
@@ -151,7 +151,7 @@ namespace
         files::g_files.erase(kDbc);
         auto only = New();
         NativeLoad(*only);
-        Check(only->db.m_loaded && only->db.m_numRecords == 2120 && Equal(Rec(*only, 1143), n),
+        Check(only->db.m_loaded && only->db.m_numRecords == 2121 && Equal(Rec(*only, 1143), n),
               "without the client's file: the retail rows alone");
         files::g_files.clear();
     }

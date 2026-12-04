@@ -56,7 +56,7 @@ namespace wxl_db2::spellvisual
         v.m_missileFollowGroundApproach = static_cast<int32_t>(missileTable.Value(m, "FollowGroundApproach"));
         const uint32_t flags = missileTable.Value(m, "Flags");
         v.m_missileFollowGroundFlags = static_cast<int32_t>(flags & kClientMissileFlags);
-        // Retail sets 0x200 on every projectile (DEVINÉ: a retail meaning; the client has no such bit).
+        // Retail sets 0x200 on every projectile (guessed: a retail meaning; the client has no such bit).
         lost.missileFlags += (flags & ~(kClientMissileFlags | 0x200u)) != 0;
         if (const uint32_t motion = missileTable.Value(m, "SpellMissileMotionID"))
         {

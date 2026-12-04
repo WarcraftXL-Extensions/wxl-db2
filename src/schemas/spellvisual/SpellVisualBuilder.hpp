@@ -43,7 +43,7 @@ namespace wxl_db2::spellvisual
     /// A table's rows by their relationship key, each list by row id.
     using RowsByParent = std::unordered_map<uint32_t, std::vector<const wdc5::Row*>>;
 
-    /// The scale of the attaches naming each effect name (card 830): the name takes it when only lone kits' attaches
+    /// The scale of the attaches naming each effect name: the name takes it when only lone kits' attaches
     /// name it, all at the same scale.
     struct NameScale
     {
@@ -73,7 +73,7 @@ namespace wxl_db2::spellvisual
         const RowsByParent events;
         const RowsByParent effects;
         const bool missiles;
-        // The kit animations (card 640): an AnimKit's first segment, a retail id past the client's through its fallbacks.
+        // The kit animations: an AnimKit's first segment, a retail id past the client's through its fallbacks.
         const Table& segmentTable;
         const Table& animDataTable;
         const bool bySegment;
@@ -84,7 +84,7 @@ namespace wxl_db2::spellvisual
         std::unordered_set<uint32_t> nameSeen;
         std::vector<uint32_t> kitOrder;
         std::unordered_set<uint32_t> kitSeen, lasting, placed, persistent;
-        // Card 640: the kits of a filled moment whose effects join the moment's kit (options.moments).
+        // The kits of a filled moment whose effects join the moment's kit (options.moments).
         std::unordered_map<uint32_t, std::vector<uint32_t>> mergedInto;
         std::unordered_set<uint32_t> lone;
         std::unordered_map<uint32_t, NameScale> nameScales;
@@ -112,7 +112,7 @@ namespace wxl_db2::spellvisual
 
         /// The visuals, by id: the kit of each moment, the first event of a slot filling it.
         void Visuals();
-        /// The kits of the file no visual reaches (card 830), made as kits that last on a unit.
+        /// The kits of the file no visual reaches, made as kits that last on a unit.
         void LoneKits();
         /// The kits the visuals name: one sound, one animation, their model attaches.
         void Kits();

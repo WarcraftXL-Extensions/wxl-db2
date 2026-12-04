@@ -28,7 +28,7 @@ namespace wxl_db2::tables
         namespace off = wxl::offsets;
         using gen::ChrRacesRec;
 
-        // The columns a 3.3.5 row has and the retail table does not. DEVINÉ each: no retail source.
+        // The columns a 3.3.5 row has and the retail table does not. Each is guessed: no retail source.
         constexpr int32_t kFlags = 12;              // ChrRaces.m_flags: retail Flags' bits mean other things
         // ChrRaces.m_flags bit 0, a race no player takes: the creation screen lists the rows without it whose faction
         // template is the Alliance's or the Horde's (CCharacterCreation::Initialize 0x004E1C20, `test byte [row+4], 1` at
@@ -170,7 +170,7 @@ namespace wxl_db2::tables
             r.m_cinematicSequenceID = static_cast<int32_t>(races->Value(row, "CinematicSequenceID"));
             r.m_alliance = static_cast<int8_t>(races->Value(row, "Alliance"));
             // The archive's language's names (the retail file is of one locale); a race of no female name takes its
-            // own, as the male name does (DEVINÉ: the 3.3.5 rows name both).
+            // own, as the male name does (guessed: the 3.3.5 rows name both).
             r.m_name = FieldOf(Text(*races, row, "Name_lang"));
             const char* female = Text(*races, row, "Name_female_lang");
             r.m_nameFemale = *female ? FieldOf(female) : r.m_name;
@@ -204,7 +204,7 @@ namespace wxl_db2::tables
         std::snprintf(text, sizeof text, "races: %zu retail race(s) added to ChrRaces%s%s; %u the client holds kept as it loads them%s%s%s%s%s; "
                       "each added row a race no player takes (flag 0x1: never on the creation screen until something lifts "
                       "it); of an added row: flags %d, exploration sound %d, facial hair \"%s\" / \"%s\", hair \"%s\", the "
-                      "female and male names the neutral one when the file has none: DEVINÉ (RetailRaces%s)",
+                      "female and male names the neutral one when the file has none: guessed (RetailRaces%s)",
                       rows.size(), added.empty() ? "" : ": ", added.c_str(), held,
                       bits.empty() ? "" : "; past 32, added by their PlayableRaceBit: ", bits.c_str(),
                       past.empty() ? "" : (g_past32 ? "; past 32 without a bit of a 32-bit mask, never added: "

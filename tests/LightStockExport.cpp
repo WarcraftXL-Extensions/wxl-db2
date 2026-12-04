@@ -82,6 +82,7 @@ namespace test::light
         files::g_folders = {root};
         tables::SetRetailLights(true);
         tables::JoinLightTables(&c.light.db, &c.params.db, &c.skybox.db, nullptr);
+        files::g_folders.clear();   // the made-up files' part reads no real file
         const tables::LightPlan& plan = tables::LastLightPlan();
         std::printf("     %zu Light rows (maps", plan.lights.size());
         for (int32_t m : plan.maps)

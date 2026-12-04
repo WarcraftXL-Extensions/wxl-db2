@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A character's choices and geosets on real tables: WXL_DB2_APPEARANCE_DIR names a folder holding DBFilesClient\ with
-// the character tables (a deployment's db patch); skipped without. Goblins (race 9): the client's appearance bytes
+// the character tables (a deployment's db patch), or that DBFilesClient folder itself; skipped without. Goblins (race 9): the client's appearance bytes
 // through ChrCustomizationConversion, a death knight's eyes, earrings that need their ears, the first allowed choices
 // of a display without them, and each recipe's governed geosets.
 
+#include "AppearanceRoot.hpp"
 #include "Check.hpp"
 
 #include "schemas/appearance/AppearanceStore.hpp"
@@ -91,7 +92,13 @@ int main()
         std::printf("no WXL_DB2_APPEARANCE_DIR: skipped\n");
         return 77;
     }
-    std::filesystem::current_path(dir);
+    const std::filesystem::path root = test::AppearanceRoot(dir);
+    if (root.empty())
+    {
+        std::printf("skipped: WXL_DB2_APPEARANCE_DIR holds no DBFilesClient\\ with chrcustomizationchoice.db2\n");
+        return 77;
+    }
+    std::filesystem::current_path(root);
     Check(app::Status().loaded, "the appearance tables load");
     if (!app::Status().loaded)
         std::printf("  %s\n", app::Status().error.c_str());

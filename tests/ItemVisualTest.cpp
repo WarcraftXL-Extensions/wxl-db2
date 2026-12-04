@@ -123,14 +123,15 @@ int main()
     Check(!has(161), "161 (only 166024, unnamed) left out");
     Check(b.lost.unnamedModels == 1 && b.lost.emptyVisuals >= 1, "the unnamed model counted");
     Check(b.lost.heavy >= 1, "the visuals of 166006 counted over the limit");
-    Check(b.visuals.size() + b.lost.heavy + b.lost.emptyVisuals + b.lost.modelless == 86,
-          "86 visuals in the export, each made or counted");
+    const size_t rows = t[RetailTables::Visuals].Rows().size();
+    Check(rows && b.visuals.size() + b.lost.heavy + b.lost.emptyVisuals + b.lost.modelless == rows,
+          ("the export's " + std::to_string(rows) + " visuals, each made or counted").c_str());
     bool found = false;
     for (const Enchantment& e : b.enchantments)
         if (e.id == 2443)
             found = e.itemVisual == 199 && e.name && *e.name;
     Check(found, "enchantment 2443: retail visual 199 and a name");
-    std::printf("%zu visuals, %zu effects, %zu enchantments; heavy %u, empty %u\n", b.visuals.size(), b.effects.size(),
-                b.enchantments.size(), b.lost.heavy, b.lost.emptyVisuals);
+    std::printf("%zu visuals, %zu effects, %zu enchantments; heavy %u, empty %u, modelless %u\n", b.visuals.size(),
+                b.effects.size(), b.enchantments.size(), b.lost.heavy, b.lost.emptyVisuals, b.lost.modelless);
     return test::Result();
 }

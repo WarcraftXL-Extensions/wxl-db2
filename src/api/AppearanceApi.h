@@ -170,7 +170,7 @@ enum
     WXL_RULE_NOT_AN_OPTION      = 3,  ///< no such ChrCustomizationOption, or not one of the race and sex's ChrModel
     WXL_RULE_NOT_A_CHOICE       = 4,  ///< no such ChrCustomizationChoice, or not a choice of that option
     WXL_RULE_NO_REQUIREMENT_ROW = 5,  ///< it names a ChrCustomizationReq the set does not hold
-    WXL_RULE_NOT_FOR_PLAYERS    = 6,  ///< ReqType without bit 0 (an NPC's choice, a transmogrification's). DEVINÉ
+    WXL_RULE_NOT_FOR_PLAYERS    = 6,  ///< ReqType without bit 0 (an NPC's choice, a transmogrification's). Guessed.
     WXL_RULE_OTHER_CLASS        = 7,  ///< ClassMask (not 0) without the class's bit, 1 << (class - 1); class 0 has none
     WXL_RULE_OTHER_RACE         = 8,  ///< RaceMasks (64 bits, neither 0 nor -1) without the race's bit
     WXL_RULE_EARNED             = 9,  ///< an achievement, a quest or an item appearance is asked: always refused
@@ -197,7 +197,7 @@ typedef struct WXL_RuledChoice
 /// How near one of the client's appearance bytes is to a look (WXL_LegacyLook::exact).
 enum
 {
-    WXL_LEGACY_NEAREST  = 0, ///< no value of the byte names all the look's choices of its options: the nearest. DEVINÉ
+    WXL_LEGACY_NEAREST  = 0, ///< no value of the byte names all the look's choices of its options: the nearest. Guessed.
     WXL_LEGACY_EXACT    = 1, ///< the byte's value names, for each option it stands for, the look's own choice
     WXL_LEGACY_NO_VALUE = 2  ///< the race, sex and class have no value for the byte: left 0
 };
@@ -400,7 +400,7 @@ typedef struct WXL_AppearanceApi
     /// The client's five appearance bytes nearest to a look (ChrCustomizationConversion read backwards), for
     /// CMSG_CHAR_CREATE and for whoever draws the character from its bytes alone. Each byte takes, among the values
     /// LegacyValues gives the race, sex and class (among all the conversion's when it gives none), the value whose
-    /// rows name the most of the look's choices; then, DEVINÉ, for the options left unmatched the nearest swatch
+    /// rows name the most of the look's choices; then (guessed) for the options left unmatched the nearest swatch
     /// colour (red, green and blue apart, squared) where both choices have one, then the nearest OrderIndex, then
     /// the lowest value. A byte another depends on is taken first (a face by its skin). `outSize` is
     /// sizeof(WXL_LegacyLook) as the caller knows it. @return nonzero when `out` was filled (the race and sex have a

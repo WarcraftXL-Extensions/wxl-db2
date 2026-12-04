@@ -172,7 +172,7 @@ namespace wxl_db2::spellvisual
                     a.m_attachmentID = Int8(attachTable.Value(*m, "AttachmentID"));
                     const uint32_t positioner = attachTable.Value(*m, "PositionerID");
                     bool positionLost = positioner != 0;
-                    // Card 640: what the client would put on the unit's feet. An origin attach a positioner
+                    // What the client would put on the unit's feet. An origin attach a positioner
                     // places on an attachment of the unit (Blizzard's hands: 23 -> 21, 24 -> 22; Shadow Bolt's
                     // cast: 251 -> 38) goes on that attachment; the virtual 56 on its real 38.
                     if (options.attachments)

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The emotes' prop kits on an export (card 830): the kits of its spell_visual_kits no visual reaches are made
+// The emotes' prop kits on an export: the kits of its spell_visual_kits no visual reaches are made
 // (RetailLoneKits) as kits that last on a unit, their attaches as retail names them, and an effect name only their
-// attaches name takes their scale (the crate 84024 at 0.5, the barrel 84020 at 0.6).
+// attaches name takes their scale (the banner toy 36541 at 0.6). A name a visual's kit names keeps its own scale: in
+// 12.1.7 the crate's, the barrel's and the tray's kits (84024, 84020, 100915) are the state kits of visuals 67300,
+// 67295 and 78857, so their names stay at 1 (their attaches' 0.5, 0.6 and 0.5 are not folded).
 //
 // WXL_DB2_EXPORT_DIR: an export's dbfilesclient folder (deploy_client\assets\.staging\dbfilesclient). Skipped (77)
 // without it, or when the export holds none of these kits.
@@ -75,22 +77,24 @@ namespace
         {87335, 352400, 22, 8860, 1.0f, "715 STATE_READ_AND_SIT_CHAIR_MED: the scroll"},
         {87008, 351968, 22, 30857, 1.0f, "887 STATE_WAHAMMERLOOP: the hammer"},
         {87008, 352833, 21, 30858, 1.0f, "887 STATE_WAHAMMERLOOP: the nail"},
-        {84024, 348412, 22, 30385, 0.5f, "8.0 Carry Crate New Anim: the crate"},
-        {84020, 347243, 22, 30577, 0.6f, "8.0 Carry Barrel New Anim: the barrel"},
+        {84024, 348412, 22, 30385, 1.0f, "8.0 Carry Crate New Anim: the crate"},
+        {84020, 347243, 22, 30577, 1.0f, "8.0 Carry Barrel New Anim: the barrel"},
         {84021, 347244, 22, 30386, 1.0f, "8.0 Carry Sack New Anim: the sack"},
         {84869, 348742, 22, 30441, 1.0f, "8.0 Wheelbarrow New Anim: the wheelbarrow"},
-        // wxl-modern-m2's role table (card 830, second part): one retail kit per role.
+        // wxl-modern-m2's role table: one retail kit per role.
         {37129, 24021, 1, 17821, 1.0f, "Hammer Hold Aura: the hammer (173)"},
         {97615, 366235, 1, 171, 1.0f, "Cosmetic - Vulpera Mining: the mining pick (233)"},
         {245827, 592278, 1, 50145, 1.0f, "the lumber axe (234)"},
         {16419, 6005, 22, 3367, 1.0f, "Drunken Singing Worgen Pirate: the foaming mug (418, 751)"},
         {46964, 32648, 1, 21600, 1.0f, "Grabbing the Fishing Rod: the rod (379)"},
         {84023, 347245, 22, 30856, 1.0f, "Scrubbing Floor: the brush (722)"},
-        {100915, 372458, 22, 32759, 0.5f, "Carry Drink Tray: the tray (1058)"},
+        {100915, 372458, 22, 32759, 1.0f, "Carry Drink Tray: the tray (1058)"},
         {17867, 6921, 1, 5355, 0.5f, "Holding Loot: the sack (1071)"},
         {195879, 524386, 1, 45109, 1.0f, "Earthen - Shovel: the shovel (1024)"},
         // The farmhands' emote 1050 STATE_WORK_HERBALISM (SYCTHE): its own kit (Emotes.SpellVisualKitID).
         {211857, 546729, 1, 43731, 1.0f, "1050 STATE_WORK_HERBALISM: the scythe"},
+        // A lone kit no visual reaches whose attach is scaled: its name takes the attach's 0.6.
+        {130787, 414213, 22, 36541, 0.6f, "the covenant banner toy: the banner"},
     };
 }
 
@@ -110,7 +114,7 @@ int main()
     Check(t.LoadBytes(files, &error), ("the export's visual tables decode " + error).c_str());
     if (!t[RetailTables::Kit].Find(84024))
     {
-        std::printf("skipped: the export holds no prop kit (card 830)\n");
+        std::printf("skipped: the export holds no prop kit\n");
         return 77;
     }
     spellvisual::Built b;
@@ -133,6 +137,8 @@ int main()
     off.loneKits = false;
     spellvisual::Built none;
     spellvisual::Build(t, &ModelName, none, off);
-    Check(!Find(none.kits, 84024) && !Find(none.attaches, 348412), "RetailLoneKits off: no prop kit");
+    // 211857 and 130787 are lone in 12.1.7 (no visual reaches them); 84024 is a visual's state kit, made either way.
+    Check(!Find(none.kits, 211857) && !Find(none.attaches, 546729) && !Find(none.kits, 130787) && !Find(none.attaches, 414213),
+          "RetailLoneKits off: no lone prop kit");
     return test::Result();
 }

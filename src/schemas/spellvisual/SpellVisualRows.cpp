@@ -114,7 +114,7 @@ namespace wxl_db2::spellvisual
 
     void Builder::LoneKits()
     {
-        // Card 830: the kits of the file no visual reaches, the prop kits an extension plays by their id on a unit and
+        // The kits of the file no visual reaches, the prop kits an extension plays by their id on a unit and
         // holds there (an emote's: its Emotes.SpellVisualKitID); made as kits that last on a unit.
         if (options.loneKits)
         {

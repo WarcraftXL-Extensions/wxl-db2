@@ -70,8 +70,9 @@ namespace test::light
         std::fill(d.m_recordsById, d.m_recordsById + slots, nullptr);
         for (size_t i = 0; i < rows.size(); ++i)
             d.m_recordsById[d.m_records[i].m_id - lowest] = &d.m_records[i];
-        auto* block = static_cast<char*>(files::Alloc(strings.size(), "client", 0, 0));
-        std::memcpy(block, strings.data(), strings.size());
+        // A .dbc's string block ends with the last name's terminator: the copy keeps it.
+        auto* block = static_cast<char*>(files::Alloc(strings.size() + 1, "client", 0, 0));
+        std::memcpy(block, strings.c_str(), strings.size() + 1);
         d.m_strings = block;
         if constexpr (std::is_same_v<Rec, LightSkyboxRec>)
             for (size_t i = 0; i < rows.size(); ++i)

@@ -89,7 +89,7 @@ namespace wxl_db2::sound
     constexpr uint32_t kClientFlags = 0x20 | 0x200 | 0x400 | 0x800;
 
     /// The largest kit id the tables may hold: the client keeps a pointer for every id up to the largest served
-    /// (SI2's kit array, schemas/sound/KitServer), and exits on an allocation it cannot give. DEVINÉ, the value:
+    /// (SI2's kit array, schemas/sound/KitServer), and exits on an allocation it cannot give. The value is guessed:
     /// the limit of a table's index by id (tables/NativeTable.hpp: 16 777 216 slots); SoundKit 12.1.7 reaches 378 391.
     inline constexpr uint32_t kMaxKitId = (1u << 24) - 1;
 

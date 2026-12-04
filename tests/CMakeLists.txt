@@ -175,14 +175,14 @@ wxl_add_unit_test(wxl-db2-spell-missile-retail SOURCES SpellMissileRetailTest.cp
 set_tests_properties(wxl-db2-spell-missile-retail PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
     ENVIRONMENT "WXL_DB2_MISSILE_RETAIL=$ENV{WXL_DB2_MISSILE_RETAIL};WXL_DB2_MISSILE_DBC=$ENV{WXL_DB2_MISSILE_DBC};WXL_DB2_MISSILE_LISTFILE=$ENV{WXL_DB2_MISSILE_LISTFILE}")
 
-# The retail visuals the client would draw wrong (card 640: AnimKit animations, positioned and virtual attaches, moments),
+# The retail visuals the client would draw wrong (AnimKit animations, positioned and virtual attaches, moments),
 # on real files (WXL_DB2_MISSILE_RETAIL: the 12.1.7 reference DBFilesClient folder); skipped without it.
 wxl_add_unit_test(wxl-db2-spell-visual-fixes SOURCES SpellVisualFixesTest.cpp
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-tables wxl-db2-decode)
 set_tests_properties(wxl-db2-spell-visual-fixes PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
     ENVIRONMENT "WXL_DB2_MISSILE_RETAIL=$ENV{WXL_DB2_MISSILE_RETAIL}")
 
-# The emotes' prop kits on an export (card 830: RetailLoneKits, the lone attaches' scale in their name), on its
+# The emotes' prop kits on an export (RetailLoneKits, the lone attaches' scale in their name), on its
 # dbfilesclient folder (WXL_DB2_EXPORT_DIR); skipped without it.
 wxl_add_unit_test(wxl-db2-emote-prop-kits SOURCES EmotePropKitsTest.cpp
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-tables wxl-db2-decode)

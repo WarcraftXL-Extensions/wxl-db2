@@ -27,7 +27,7 @@ namespace wxl_db2::tables
         constexpr size_t kCount = static_cast<size_t>(ItemVisualTable::Count);
 
         // When ItemVisuals or SpellItemEnchantment loads first (the client loads ItemVisualEffects first, so never):
-        // the first ItemVisualEffects id made. DEVINÉ: far past the client's own (its file's ids reach 215).
+        // the first ItemVisualEffects id made. Guessed: far past the client's own (its file's ids reach 215).
         constexpr int32_t kFallbackFirstEffect = 65536;
 
         constexpr Bound kIdOnly[] = { { 0, Kind::Id, 0, 0, Cast::Copy } };

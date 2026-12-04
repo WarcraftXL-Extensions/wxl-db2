@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Who may take a choice (wxl.appearance) on real tables: WXL_DB2_APPEARANCE_DIR names a folder holding
-// DBFilesClient\ with the character tables (a deployment's db patch); skipped without.
+// DBFilesClient\ with the character tables (a deployment's db patch), or that DBFilesClient folder itself; skipped
+// without.
 //
 // The rule on goblins (race 9) choice by choice, then on every race, sex and class of the set: a completed look is one
 // the rule accepts, a filtered list too, the choices an option offers are those the list accepts in their place, the
@@ -13,6 +14,7 @@
 // every value LegacyValues gives each byte, "race sex class each" for every value the conversion names, one byte at a
 // time, or "race sex class none" for a look of no bytes.
 
+#include "AppearanceRoot.hpp"
 #include "AppearanceRulesHelpers.hpp"
 #include "Check.hpp"
 #include "RulesDump.hpp"
@@ -82,7 +84,13 @@ int main()
     };
     const std::string dumpFile = absolute("WXL_DB2_RULES_OUT"), domainFile = absolute("WXL_DB2_RULES_DOMAIN"),
                       measureFile = absolute("WXL_DB2_RULES_MEASURE");
-    std::filesystem::current_path(dir);
+    const std::filesystem::path root = test::AppearanceRoot(dir);
+    if (root.empty())
+    {
+        std::printf("skipped: WXL_DB2_APPEARANCE_DIR holds no DBFilesClient\\ with chrcustomizationchoice.db2\n");
+        return 77;
+    }
+    std::filesystem::current_path(root);
     Check(app::Status().loaded, "the appearance tables load");
     if (!app::Status().loaded)
     {

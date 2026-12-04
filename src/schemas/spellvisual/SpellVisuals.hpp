@@ -61,7 +61,7 @@ namespace wxl_db2::spellvisual
         const Table& operator[](Index i) const { return *m_tables[i]; }
         static const char* FileName(Index i);
         bool HasMissiles() const { return m_missiles; }
-        /// AnimKitSegment and AnimationData loaded (each optional: an export before card 640 may lack them).
+        /// AnimKitSegment and AnimationData loaded (each optional: an older export may lack them).
         bool HasAnimSegments() const { return m_segments; }
         bool HasAnimData() const { return m_animData; }
         /// Positioner, PositionerState and PositionerStateEntry loaded (optional, the three or none).
@@ -192,7 +192,7 @@ namespace wxl_db2::spellvisual
         MotionKnownFn motionKnown = nullptr;
         /// The kit animations retail gives by AnimKit (its first segment) or past the client's AnimationData (its retail
         /// fallbacks down to one the client has; Db2Settings::RetailSpellAnimations). Off: only the SpellVisualAnim ids
-        /// the client's AnimationData holds (the build before card 640).
+        /// the client's AnimationData holds.
         bool anims = true;
         /// Model attaches the client would put on the unit's feet (Db2Settings::RetailSpellAttachments): an origin (-1)
         /// attach a positioner places on an attachment of the unit goes on that attachment; an attach on the virtual
@@ -203,7 +203,7 @@ namespace wxl_db2::spellvisual
         /// channel kit plays its precast kit while channelling; a persistent area kit's first model becomes its world
         /// effect (the model of the area's dynamic object). Off: the first kit of a moment, as retail names them.
         bool moments = true;
-        /// The kits of the file no visual reaches (Db2Settings::RetailLoneKits, card 830): the prop kits the client
+        /// The kits of the file no visual reaches (Db2Settings::RetailLoneKits): the prop kits the client
         /// plays by their id on a unit and holds there (wxl-modern-m2's emote props: Emotes.SpellVisualKitID, the read
         /// 29521, the hammer and nail 87008, the crate 84024), made as kits that last on a unit (an origin attach on
         /// Base), each effect name only lone kits' attaches name, all at one scale, taking that scale (the client's
