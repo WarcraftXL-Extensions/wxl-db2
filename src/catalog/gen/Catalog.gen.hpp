@@ -7,6 +7,52 @@
 #include "catalog/gen/ChrRaces.gen.hpp"
 #include "catalog/gen/TextureFileData.gen.hpp"
 #include "catalog/gen/SoundKit.gen.hpp"
+#include "catalog/gen/ChrRaceXChrModel.gen.hpp"
+#include "catalog/gen/ChrModel.gen.hpp"
+#include "catalog/gen/ChrCustomizationOption.gen.hpp"
+#include "catalog/gen/ChrCustomizationChoice.gen.hpp"
+#include "catalog/gen/ChrCustomizationElement.gen.hpp"
+#include "catalog/gen/ChrCustomizationGeoset.gen.hpp"
+#include "catalog/gen/ChrCustomizationSkinnedModel.gen.hpp"
+#include "catalog/gen/ChrCustomizationMaterial.gen.hpp"
+#include "catalog/gen/CharComponentTextureLayouts.gen.hpp"
+#include "catalog/gen/ChrModelTextureLayer.gen.hpp"
+#include "catalog/gen/CharComponentTextureSections.gen.hpp"
+#include "catalog/gen/CreatureDisplayInfo.gen.hpp"
+#include "catalog/gen/CreatureModelData.gen.hpp"
+#include "catalog/gen/CreatureDisplayInfoGeosetData.gen.hpp"
+#include "catalog/gen/ChrCustomizationReq.gen.hpp"
+#include "catalog/gen/ChrCustomizationReqChoice.gen.hpp"
+#include "catalog/gen/ChrCustomizationConversion.gen.hpp"
+#include "catalog/gen/CreatureDisplayInfoOption.gen.hpp"
+#include "catalog/gen/ChrCustomizationBoneSet.gen.hpp"
+#include "catalog/gen/ChrCustItemGeoModify.gen.hpp"
+#include "catalog/gen/ChrCustomizationCondModel.gen.hpp"
+#include "catalog/gen/CharBaseInfo.gen.hpp"
+#include "catalog/gen/ParticleColor.gen.hpp"
+#include "catalog/gen/ModelFileData.gen.hpp"
+#include "catalog/gen/Light.gen.hpp"
+#include "catalog/gen/LightData.gen.hpp"
+#include "catalog/gen/LightParams.gen.hpp"
+#include "catalog/gen/LightSkybox.gen.hpp"
+#include "catalog/gen/ZoneLight.gen.hpp"
+#include "catalog/gen/ZoneLightPoint.gen.hpp"
+#include "catalog/gen/SoundKitEntry.gen.hpp"
+#include "catalog/gen/SpellVisual.gen.hpp"
+#include "catalog/gen/SpellVisualEvent.gen.hpp"
+#include "catalog/gen/SpellVisualKit.gen.hpp"
+#include "catalog/gen/SpellVisualKitEffect.gen.hpp"
+#include "catalog/gen/SpellVisualKitModelAttach.gen.hpp"
+#include "catalog/gen/SpellVisualEffectName.gen.hpp"
+#include "catalog/gen/SpellVisualAnim.gen.hpp"
+#include "catalog/gen/SpellVisualMissile.gen.hpp"
+#include "catalog/gen/AnimKitSegment.gen.hpp"
+#include "catalog/gen/AnimationData.gen.hpp"
+#include "catalog/gen/Positioner.gen.hpp"
+#include "catalog/gen/PositionerState.gen.hpp"
+#include "catalog/gen/PositionerStateEntry.gen.hpp"
+#include "catalog/gen/ItemVisuals.gen.hpp"
+#include "catalog/gen/SpellItemEnchantment.gen.hpp"
 
 #include <cstdint>
 
@@ -17,6 +63,52 @@ namespace wxl_db2::catalog
         &kChrRaces, // 1
         &kTextureFileData, // 2
         &kSoundKit, // 3
+        &kChrRaceXChrModel, // 4
+        &kChrModel, // 5
+        &kChrCustomizationOption, // 6
+        &kChrCustomizationChoice, // 7
+        &kChrCustomizationElement, // 8
+        &kChrCustomizationGeoset, // 9
+        &kChrCustomizationSkinnedModel, // 10
+        &kChrCustomizationMaterial, // 11
+        &kCharComponentTextureLayouts, // 12
+        &kChrModelTextureLayer, // 13
+        &kCharComponentTextureSections, // 14
+        &kCreatureDisplayInfo, // 15
+        &kCreatureModelData, // 16
+        &kCreatureDisplayInfoGeosetData, // 17
+        &kChrCustomizationReq, // 18
+        &kChrCustomizationReqChoice, // 19
+        &kChrCustomizationConversion, // 20
+        &kCreatureDisplayInfoOption, // 21
+        &kChrCustomizationBoneSet, // 22
+        &kChrCustItemGeoModify, // 23
+        &kChrCustomizationCondModel, // 24
+        &kCharBaseInfo, // 25
+        &kParticleColor, // 26
+        &kModelFileData, // 27
+        &kLight, // 28
+        &kLightData, // 29
+        &kLightParams, // 30
+        &kLightSkybox, // 31
+        &kZoneLight, // 32
+        &kZoneLightPoint, // 33
+        &kSoundKitEntry, // 34
+        &kSpellVisual, // 35
+        &kSpellVisualEvent, // 36
+        &kSpellVisualKit, // 37
+        &kSpellVisualKitEffect, // 38
+        &kSpellVisualKitModelAttach, // 39
+        &kSpellVisualEffectName, // 40
+        &kSpellVisualAnim, // 41
+        &kSpellVisualMissile, // 42
+        &kAnimKitSegment, // 43
+        &kAnimationData, // 44
+        &kPositioner, // 45
+        &kPositionerState, // 46
+        &kPositionerStateEntry, // 47
+        &kItemVisuals, // 48
+        &kSpellItemEnchantment, // 49
     };
 
     /// The table of `id`, or null.

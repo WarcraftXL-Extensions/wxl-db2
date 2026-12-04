@@ -55,6 +55,7 @@ return {
     layout = 0x0000BB01,          -- the .dbd block read: the one whose LAYOUT line names this hash
     anyLayout = true,             -- optional: the decoder accepts any layout hash (Definition::layoutHash 0)
     sparse = true,                -- optional: a sparse table, its strings inline (Field::string, kind sparse_string)
+    required = false,             -- optional, true by default: false lets the file be absent (Definition::required)
     file = "widgetpart.db2",      -- Definition::filename (under DBFilesClient\ unless it names a folder)
     version = 1,                  -- optional, 1 by default: raise it when the row or the function table changes
     fields = {                    -- the kept fields, in row order: column, exposed name, kind [, elements]
@@ -68,7 +69,8 @@ return {
 
 - Every physical field of the block goes into `Field[]` with its `.dbd` name, kept or not: the decoder checks the
   count against the file.
-- The id column (`$id$`) is always the row's `id`; it is never listed in `fields`.
+- The id column (`$id$`) is always the row's `id`; it is never listed in `fields`. A map may keep no field
+  (`fields = {}`): the row then holds `structSize` and `id` only.
 - Kinds: `value` (an `int` column), `float`, `string` (`string` or `locstring`), `sparse_string` (a string of a
   `sparse` table). The generator refuses a kind the `.dbd` contradicts, and an element count that is not the
   block's (an array's count must be given).

@@ -25,6 +25,7 @@ local MAP_KEYS = {
     layout = true,
     anyLayout = true,
     sparse = true,
+    required = true,
     file = true,
     version = true,
     fields = true,
@@ -165,6 +166,9 @@ function M.Build(map, dbdDir, id)
     end
     if map.sparse ~= nil and type(map.sparse) ~= "boolean" then
         fail(who, "sparse must be a boolean")
+    end
+    if map.required ~= nil and type(map.required) ~= "boolean" then
+        fail(who, "required must be a boolean")
     end
     if type(map.file) ~= "string" or #map.file > MAX_PATH or not map.file:match("^[%w_%-\\]+%.db2$") then
         fail(who, "file must be a .db2 path (letters, digits, _ - and \\)")
@@ -310,6 +314,7 @@ function M.Build(map, dbdDir, id)
         layout = map.layout,
         anyLayout = map.anyLayout == true,
         sparse = sparse,
+        required = map.required ~= false,
         file = map.file,
         version = version,
         physical = physical,

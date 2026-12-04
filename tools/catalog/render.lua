@@ -29,12 +29,13 @@ end
 
 local function describe(m)
     return string.format(
-        "%s: %s, layout %08X%s, table id %d.",
+        "%s: %s, layout %08X%s, table id %d%s.",
         m.table,
         m.file,
         m.layout,
         m.anyLayout and " (any layout read)" or "",
-        m.id
+        m.id,
+        m.required and "" or ", optional"
     )
 end
 
@@ -232,21 +233,29 @@ function M.Gen(m, known)
         N,
         #declared > 0 and (" k" .. N .. "Relations,") or ""
     )
-    w("    };")
-    w("")
-    w("    // Kept fields: physical field, elements, kind, place in %s.", row)
-    w("    inline constexpr Column k%sColumns[] = {", N)
-    for _, c in ipairs(m.columns) do
-        local line =
-            string.format("        { %d, %d, Kind::%s, offsetof(%s, %s) },", c.field, c.count, c.kind, row, c.name)
-        if #line + 4 + #c.column > 120 then
-            w("        // %s", c.column)
-            w("%s", line)
-        else
-            w("%s // %s", line, c.column)
-        end
+    if not m.required then
+        w("        %sfalse, // not required: the file may be absent", #declared > 0 and "" or "{}, ")
     end
     w("    };")
+    w("")
+    if #m.columns == 0 then
+        -- A C++ array cannot be empty: the entry holds an empty span.
+        w("    // No kept field: %s holds the row id only.", row)
+    else
+        w("    // Kept fields: physical field, elements, kind, place in %s.", row)
+        w("    inline constexpr Column k%sColumns[] = {", N)
+        for _, c in ipairs(m.columns) do
+            local line =
+                string.format("        { %d, %d, Kind::%s, offsetof(%s, %s) },", c.field, c.count, c.kind, row, c.name)
+            if #line + 4 + #c.column > 120 then
+                w("        // %s", c.column)
+                w("%s", line)
+            else
+                w("%s // %s", line, c.column)
+            end
+        end
+        w("    };")
+    end
     if #m.relations > 0 then
         w("")
         w("    // FindBy<Field>, in the function table's order.")
@@ -259,7 +268,7 @@ function M.Gen(m, known)
     w("")
     w("    inline constexpr Entry k%s{", N)
     w('        %d, "%s", WXL_%s_API_VERSION, &k%sDefinition,', m.id, N, m.macro, N)
-    w("        sizeof(%s), k%sColumns,", row, N)
+    w("        sizeof(%s), %s,", row, #m.columns > 0 and ("k" .. N .. "Columns") or "{}")
     if m.parent then
         w(
             "        { true, RelationSource::%s, %d, offsetof(%s, %s) },",

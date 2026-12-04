@@ -113,6 +113,9 @@ do
     check("layout hash kept", widget:find("0x0000AA01u", 1, true) ~= nil)
     check("any layout reads 0", gen:find('"widgetpart", "widgetpart.db2", 0, kWidgetPartFields', 1, true) ~= nil)
     check("inline id is physical", gen:find('{ "ID" }, // 0', 1, true) ~= nil)
+    check("not required reaches the definition", gen:find("kWidgetPartRelations,\n        false,", 1, true) ~= nil)
+    check("not required in the header line", api:find("table id 7, optional.", 1, true) ~= nil)
+    check("required by default", not widget:find("false,", 1, true) and not widget:find("optional", 1, true))
     check(
         "parent from the relationship block",
         gen:find('{ "WidgetID", RelationSource::ParentId, {}, 0, "widget" }', 1, true) ~= nil
@@ -136,6 +139,28 @@ do
     check(
         "version 1 by default",
         (byPath["src/api/tables/WidgetApi.h"] or ""):find("#define WXL_WIDGET_API_VERSION 1\n", 1, true) ~= nil
+    )
+end
+
+-- A table without relations that is not required gives the decoder an empty relation list first.
+do
+    local files = generate(function(m)
+        m.Widget.required = false
+    end) or {}
+    local text = files[1] and files[1].text or ""
+    check("not required without relations", text:find("kWidgetFields,\n        {}, false,", 1, true) ~= nil, text)
+end
+
+-- A table that keeps no field: no empty array (ill-formed C++), an empty span in the entry.
+do
+    local files = generate(function(m)
+        m.Widget.fields = {}
+    end) or {}
+    local text = files[1] and files[1].text or ""
+    check(
+        "no kept field",
+        not text:find("kWidgetColumns", 1, true) and text:find("sizeof(WXL_WidgetRow), {},", 1, true) ~= nil,
+        text
     )
 end
 
@@ -325,6 +350,13 @@ local refusals = {
             l[1].id = 0
         end,
         "id must be 1 to",
+    },
+    {
+        "required not a boolean",
+        function(m)
+            m.Widget.required = 0
+        end,
+        "Widget: required must be a boolean",
     },
     {
         "map of another table",
