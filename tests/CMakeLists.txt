@@ -46,6 +46,8 @@ if(WXL_LUAJIT AND EXISTS "${WXL_DB2GEN_DIR}/wdc1.lua")
     set_tests_properties(wxl-db2-fdid-fixtures PROPERTIES FIXTURES_SETUP wxl-fdid-fixtures)
     set_tests_properties(wxl-db2-fdid-tables PROPERTIES FIXTURES_REQUIRED wxl-fdid-fixtures SKIP_RETURN_CODE 77
         ENVIRONMENT "WXL_FDID_FIXTURES=${WXL_FDID_FIXTURES};WXL_FDID_EXPORT_DIR=$ENV{WXL_FDID_EXPORT_DIR}")
+else()
+    set_tests_properties(wxl-db2-fdid-tables PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 # The wxl.fdid table on the stock image: the packs' lookup order, the fallback name, the version 2 names.
 wxl_add_stock_test(wxl-db2-fdid-service SOURCES FdidServiceTest.cpp LINK wxl-db2-names)

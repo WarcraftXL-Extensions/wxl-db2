@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "wxl-formats/Memory.hpp"
+#include "wxl/mem/Accounts.hpp"
 
 #include <cstdint>
 #include <string>

@@ -2,8 +2,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(wxl-db2 VERSION 1.0.0 LANGUAGES CXX)
 
-find_package(WarcraftXL 1.3 CONFIG REQUIRED)
-find_package(wxl-formats CONFIG REQUIRED)
+find_package(WarcraftXL 1.2 CONFIG REQUIRED)
 
 # The table decoders and declared tables: no client code, so the tests link them directly.
 file(GLOB WXL_DB2_DECODE_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/decode/*.cpp")
@@ -38,7 +37,7 @@ list(APPEND WXL_DB2_NAMES_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/schemas/fdid/Fdid
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/TableLocale.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/io/ClientFile.cpp")
 add_library(wxl-db2-names STATIC ${WXL_DB2_NAMES_SRC})
-target_link_libraries(wxl-db2-names PUBLIC wxl-db2-decode wxl::formats WarcraftXL::game)
+target_link_libraries(wxl-db2-names PUBLIC wxl-db2-decode WarcraftXL::game)
 set_target_properties(wxl-db2-names PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
@@ -68,7 +67,7 @@ install(FILES src/tables/Binding.hpp src/tables/NativeTable.hpp src/tables/Liqui
         DESTINATION include/wxl-db2/tables)
 install(EXPORT wxl-db2-tables NAMESPACE wxl-db2:: DESTINATION lib/cmake/wxl-db2-tables FILE wxl-db2-tablesTargets.cmake)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfig.cmake"
-     "include(CMakeFindDependencyMacro)\nfind_dependency(WarcraftXL 1.3 CONFIG)\nfind_dependency(wxl-formats CONFIG)\n"
+     "include(CMakeFindDependencyMacro)\nfind_dependency(WarcraftXL 1.2 CONFIG)\n"
      "include(\"\${CMAKE_CURRENT_LIST_DIR}/wxl-db2-tablesTargets.cmake\")\n")
 write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfigVersion.cmake"
                                  COMPATIBILITY SameMajorVersion)
@@ -102,7 +101,7 @@ set_tests_properties(wxl-db2-footprint PROPERTIES SKIP_RETURN_CODE 77 LABELS cor
 wxl_add_abi_lock(wxl-db2-abi
     LOCK abi.lock
     INCLUDE src
-    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h)
+    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h api/SoundApi.h)
 # The lighting tables as 12.1.7 holds them (a folder with DBFilesClient\ of the full files, or of a map's export), evaluated
 # for map 2706 against an independent reader's values; skipped without WXL_DB2_LIGHT_ROOT.
 wxl_add_unit_test(wxl-db2-light-test SOURCES tests/LightTest.cpp

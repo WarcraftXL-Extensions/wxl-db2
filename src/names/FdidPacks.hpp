@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "wxl-formats/FileDataIds.hpp"
-#include "wxl-formats/Memory.hpp"
+#include "wxl/formats/FileDataIds.hpp"
+#include "wxl/mem/Accounts.hpp"
 
 #include <cstdint>
 #include <span>

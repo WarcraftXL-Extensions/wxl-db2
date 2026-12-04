@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "wxl/Common.hpp"
+
 #include <windows.h>
 
 #include <cstdio>
@@ -35,18 +37,17 @@ namespace test
 
     namespace detail
     {
-        constexpr unsigned long kCppException = 0xE06D7363;   // MSVC's code for a C++ throw: left to its catch
-
-        /// No object to unwind here: the only kind of function a __try may sit in.
+        /// Runs `thunk(context)` under the SDK's guard (MSVC's __try, a hand-made frame elsewhere); the fault's
+        /// code, or 0. A C++ exception never gets here: Run's own catch ends it first.
         inline unsigned long Guarded(void (*thunk)(void*), void* context)
         {
-            __try
+            WXL_SEH_TRY(::wxl::seh::Catch::Any)
             {
                 thunk(context);
             }
-            __except (GetExceptionCode() == kCppException ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER)
+            WXL_SEH_EXCEPT
             {
-                return GetExceptionCode();
+                return WXL_SEH_CODE();
             }
             return 0;
         }

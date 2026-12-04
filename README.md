@@ -4,7 +4,7 @@
 
 [![License](https://img.shields.io/badge/license-GPLv3-d49a45?style=flat-square&labelColor=0a0a0a)](LICENSE)
 [![Client](https://img.shields.io/badge/client-3.3.5a%20Â·%2012340-c9ccd1?style=flat-square&labelColor=0a0a0a)](#-install)
-[![SDK](https://img.shields.io/badge/SDK-1.3-d49a45?style=flat-square&labelColor=0a0a0a)](https://github.com/WarcraftXL/wxl-sdk)
+[![SDK](https://img.shields.io/badge/SDK-1.2-d49a45?style=flat-square&labelColor=0a0a0a)](https://github.com/WarcraftXL/wxl-sdk)
 [![Services](https://img.shields.io/badge/services-6-c9ccd1?style=flat-square&labelColor=0a0a0a)](#%EF%B8%8F-for-developers)
 
 [Install](#-install) Â· [Settings](#%EF%B8%8F-settings) Â· [For developers](#%EF%B8%8F-for-developers) Â· [Build](#-build-from-source) Â· [Troubleshooting](#-troubleshooting)
@@ -296,8 +296,8 @@ stock `Wow.exe` (the SDK's stock test kit).
 
 ## âš¡ Build from source
 
-An x86 (Win32) DLL, against an installed [WarcraftXL SDK](https://github.com/WarcraftXL/wxl-sdk) 1.3
-(`find_package(WarcraftXL 1.3)`):
+An x86 (Win32) DLL, against an installed [WarcraftXL SDK](https://github.com/WarcraftXL/wxl-sdk) 1.2
+(`find_package(WarcraftXL 1.2)`):
 
 ```sh
 cmake -S . -B build -A Win32 -DCMAKE_PREFIX_PATH=<sdk prefix>
@@ -305,8 +305,15 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-From Linux, configure with an x86 Windows toolchain file (clang-cl) and Ninja in place of `-A Win32`,
-and set `CMAKE_CROSSCOMPILING_EMULATOR` to wine before configuring so ctest runs the tests. The result
+From Linux, with llvm-mingw and wine, use the toolchain the SDK installs (it runs the tests under wine):
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=<sdk prefix> \
+      -DCMAKE_TOOLCHAIN_FILE=<sdk prefix>/lib/cmake/WarcraftXL/toolchain/mingw-i686.cmake
+cmake --build build && ctest --test-dir build
+```
+
+The result
 is `build/Extensions/wxl-db2/`; `-DCLIENT_PATH=<client folder>` copies it into a client after each
 build, and `cmake --install build --prefix <client>` puts it in `<client>/Extensions/wxl-db2/`.
 
