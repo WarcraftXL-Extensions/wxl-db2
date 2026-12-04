@@ -60,4 +60,7 @@ namespace wxl_db2::tables
     void CheckClientDisplays();
     /// Where the check's one line goes (a warning when it left rows out); none by default.
     void SetDisplayLog(LogFn log);
+    /// When on: retail rows in CreatureDisplayInfo.db2 and CreatureModelData.db2 replace the client's rows of the same
+    /// ids (preserving untranslated stock fields such as sound and blood ids). Off by default until configured.
+    void SetRetailDisplayOverrides(bool on);
 }

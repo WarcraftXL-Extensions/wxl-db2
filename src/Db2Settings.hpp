@@ -14,6 +14,11 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// loads them.
     WXL_SETTING() bool NativeTables = true;
 
+    /// With NativeTables: retail rows in CreatureDisplayInfo.db2 and CreatureModelData.db2 replace the client's rows of
+    /// the same ids (preserving the client's untranslated fields such as sound and blood ids), so updated retail models
+    /// exported under Blizzard's original ids appear automatically. Off: the client's own rows stay.
+    WXL_SETTING() bool RetailDisplayOverrides = true;
+
     /// With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,
     /// SpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's
     /// SpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the

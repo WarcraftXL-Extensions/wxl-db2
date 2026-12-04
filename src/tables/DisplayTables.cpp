@@ -56,6 +56,7 @@ namespace wxl_db2::tables
         }
 
         LogFn g_displayLog = nullptr;
+        bool g_retailDisplayOverrides = false;
     }
 
     bool LoadDisplayTableAlone(DisplayTable table, void* db, const char* file, int32_t line)
@@ -65,7 +66,11 @@ namespace wxl_db2::tables
 
     void AddDisplayTable(DisplayTable table, void* db, const char* file, int32_t line, uint32_t stringBytes)
     {
-        AddNative(*kBindings[Index(table)], View(db), stringBytes, file, line, g_reports[Index(table)]);
+        TableBinding binding = *kBindings[Index(table)];
+        if (g_retailDisplayOverrides &&
+            (table == DisplayTable::CreatureDisplayInfo || table == DisplayTable::CreatureModelData))
+            binding.retailWins = true;
+        AddNative(binding, View(db), stringBytes, file, line, g_reports[Index(table)]);
     }
 
     const Report& DisplayTableReport(DisplayTable table) { return g_reports[Index(table)]; }
@@ -141,4 +146,5 @@ namespace wxl_db2::tables
     }
 
     void SetDisplayLog(LogFn log) { g_displayLog = log; }
+    void SetRetailDisplayOverrides(bool on) { g_retailDisplayOverrides = on; }
 }

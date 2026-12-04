@@ -181,9 +181,11 @@ namespace wxl_db2
         for (size_t i = 0; i < 6; ++i)
             Replace(g_soundTables[i], sounds[i].name, sounds[i].address, sounds[i].with);
 
-        // The display tables and Emotes: the client's rows, then the retail rows of the ids its files lack; an added
-        // display or extra row the client could not draw leaves the index (tables/DisplayTables.hpp).
+        // The display tables and Emotes: the client's rows, then the retail rows of the ids its files lack (with
+        // RetailDisplayOverrides, retail rows in CreatureDisplayInfo and CreatureModelData replace the client's rows of
+        // the same ids); an added display or extra row the client could not draw leaves the index (tables/DisplayTables.hpp).
         tables::SetDisplayLog(&LogLoad);
+        tables::SetRetailDisplayOverrides(s.RetailDisplayOverrides);
         const SoundHook displays[] = {
             {"WowClientDB_Common<CreatureDisplayInfoRec>::Load", off::WowClientDB_Common_CreatureDisplayInfoRec::Load,
              WXL_DB2_TIMED(native::WowClientDB_Common_CreatureDisplayInfoRec_Load,

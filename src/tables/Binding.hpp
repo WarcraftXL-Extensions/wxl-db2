@@ -78,7 +78,7 @@ namespace wxl_db2::tables
         std::span<const Untranslated> untranslated;
         std::span<const FileColumn> files;
         uint16_t idOffset = 0;   // where the client's index reads a record's id: 0, or a generated id's field
-        bool retailWins = false; // JoinRows: a retail row replaces the client's row of its id (else the client's stays,
-                                 // as AddNative keeps it; AddNative refuses a binding that sets it)
+        bool retailWins = false; // JoinRows and AddNative: a retail row replaces the client's row of its id (else the
+                                 // client's stays)
     };
 }

@@ -386,6 +386,38 @@ namespace
             Check(Rec(again.extras->db, 157981) && ktDisplay && ktDisplay->m_extendedDisplayInfoID != 0 && j.extrasHidden + 2 <= c.extrasHidden,
                   "check: with race 32 joined, the Kul Tiran extra rows stay and their displays keep them");
         }
+
+        // RetailDisplayOverrides on: retail rows in CreatureDisplayInfo.db2 and CreatureModelData.db2 replace stock
+        // rows of the same ids while preserving untranslated stock fields (e.g. SoundID).
+        {
+            tables::SetRetailDisplayOverrides(true);
+            auto overDisplays = std::make_unique<T<CreatureDisplayInfoRec>>(kSpecs[0].loadRecords);
+            auto overModels = std::make_unique<T<CreatureModelDataRec>>(kSpecs[2].loadRecords);
+            tables::LoadDisplayTable(DisplayTable::CreatureDisplayInfo, &overDisplays->db, "test", 1);
+            tables::LoadDisplayTable(DisplayTable::CreatureModelData, &overModels->db, "test", 1);
+            tables::SetRetailDisplayOverrides(false);
+            const tables::Report& rd = tables::DisplayTableReport(DisplayTable::CreatureDisplayInfo);
+            const tables::Report& rm = tables::DisplayTableReport(DisplayTable::CreatureModelData);
+            Check(rd.outcome == tables::Outcome::Loaded && rd.replacedRows > 0 && rd.shadowedRows == 0,
+                  "RetailDisplayOverrides: CreatureDisplayInfo replaces colliding stock rows");
+            Check(rm.outcome == tables::Outcome::Loaded && rm.replacedRows > 0 && rm.shadowedRows == 0,
+                  "RetailDisplayOverrides: CreatureModelData replaces colliding stock rows");
+            std::printf("     RetailDisplayOverrides: CDI %u kept (%u replaced), %u retail; CMD %u kept (%u replaced), %u retail\n",
+                        rd.stockRows, rd.replacedRows, rd.addedRows, rm.stockRows, rm.replacedRows, rm.addedRows);
+            // If chicken 111 / 304 is present in this export, verify both the retail model/skin and preserved sound id.
+            if (const CreatureModelDataRec* m111 = Rec(overModels->db, 111))
+            {
+                if (Is(m111->m_modelName, "creature\\chicken2\\chicken2.m2"))
+                    Check(m111->m_soundID == 111,
+                          "RetailDisplayOverrides: model 111 uses creature\\chicken2\\chicken2.m2 and preserves stock SoundID 111");
+            }
+            if (const CreatureDisplayInfoRec* d304 = Rec(overDisplays->db, 304))
+            {
+                if (Is(d304->m_textureVariation[0], "chicken2_white"))
+                    Check(d304->m_modelID == 111,
+                          "RetailDisplayOverrides: display 304 uses model 111 and retail skin chicken2_white");
+            }
+        }
     }
 }
 
