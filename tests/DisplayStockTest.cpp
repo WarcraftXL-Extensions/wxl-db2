@@ -34,7 +34,7 @@
 
 namespace test
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     template <> inline bool IsString<CreatureDisplayInfoRec>(size_t at) { return at >= 0x18 && at <= 0x24; }
     template <> inline bool IsString<CreatureDisplayInfoExtraRec>(size_t at) { return at == 0x50; }
     template <> inline bool IsString<CreatureModelDataRec>(size_t at) { return at == 0x8; }
@@ -46,7 +46,7 @@ namespace test
 namespace
 {
     using namespace test;
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     namespace tables = wxl_db2::tables;
     using tables::DisplayTable;
 

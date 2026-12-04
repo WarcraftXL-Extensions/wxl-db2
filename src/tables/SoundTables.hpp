@@ -50,9 +50,9 @@ namespace wxl_db2::tables
     /// reads TerrainType's sound as one (GetFootstepSound, 0x004CF100), with no bound. A TerrainType row past the slots
     /// leaves the index (GetRecord answers none: the client falls back to terrain 0, as for any unknown terrain); a
     /// lookup row past them takes -1 (the client skips it). Rows in bounds are untouched.
-    FootstepCheck KeepFootstepsInBounds(gen::WowClientDB_Sound<gen::TerrainTypeRec>& types,
-                                        const gen::WowClientDB_Sound<gen::TerrainTypeSoundsRec>& sounds,
-                                        gen::WowClientDB_Sound<gen::FootstepTerrainLookupRec>& lookups);
+    FootstepCheck KeepFootstepsInBounds(client::WowClientDB_Sound<client::TerrainTypeRec>& types,
+                                        const client::WowClientDB_Sound<client::TerrainTypeSoundsRec>& sounds,
+                                        client::WowClientDB_Sound<client::FootstepTerrainLookupRec>& lookups);
 
     /// Runs the check on the client's three tables once all three are loaded (each load calls it).
     void CheckClientFootsteps();

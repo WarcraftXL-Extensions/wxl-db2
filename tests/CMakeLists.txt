@@ -2,7 +2,6 @@
 # ctest: the replaced table loads beside Wow.exe's own (skipped without $WXL_WOW_EXE), retail files against an
 # independent reader (corpus, skipped without its folders), and the committed bindings against their definitions.
 
-file(GLOB WXL_DB2_GEN CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/gen/*.gen.cpp")
 set(WXL_DB2_STOCK_DBC "$ENV{WXL_DB2_STOCK_DBC}" CACHE PATH "A folder of the client's LiquidType/LiquidMaterial .dbc copies")
 set(WXL_DB2_DIR "$ENV{WXL_DB2_DIR}" CACHE PATH "A folder holding dbfilesclient\\ of a newer client")
 set(WXL_DB2_ORACLE "$ENV{WXL_DB2_ORACLE}" CACHE PATH "The independent reader's dump of the retail liquid tables")
@@ -12,7 +11,7 @@ set(WXL_DBD_DIR "$ENV{WXL_DBD_DIR}" CACHE PATH "The table definitions (.dbd) the
 get_filename_component(WXL_SDK_PREFIX "${WarcraftXL_DIR}/../../.." ABSOLUTE)
 find_path(WXL_SDK_INCLUDE wxl/offsets/LightRec.hpp HINTS "${WXL_SDK_PREFIX}/include")
 
-wxl_add_stock_test(wxl-db2-liquid-stock SOURCES LiquidStockTest.cpp ${WXL_DB2_GEN} LINK wxl-db2-tables)
+wxl_add_stock_test(wxl-db2-liquid-stock SOURCES LiquidStockTest.cpp LINK wxl-db2-tables)
 target_include_directories(wxl-db2-liquid-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-liquid-stock PROPERTIES ENVIRONMENT "WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
 
@@ -73,7 +72,7 @@ target_include_directories(wxl-db2-fdid-service PRIVATE "${PROJECT_SOURCE_DIR}/s
 # The ground effect tables beside Wow.exe's own load (WXL_DB2_GROUND_DBC: the client's .dbc copies), and retail
 # files against the independent reader (WXL_DB2_DIR, WXL_DB2_ORACLE; skipped without).
 set(WXL_DB2_GROUND_DBC "$ENV{WXL_DB2_GROUND_DBC}" CACHE PATH "A folder of the client's GroundEffectTexture/Doodad .dbc copies")
-wxl_add_stock_test(wxl-db2-ground-stock SOURCES GroundStockTest.cpp ${WXL_DB2_GEN} LINK wxl-db2-tables)
+wxl_add_stock_test(wxl-db2-ground-stock SOURCES GroundStockTest.cpp LINK wxl-db2-tables)
 target_include_directories(wxl-db2-ground-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-ground-stock PROPERTIES ENVIRONMENT "WXL_DB2_GROUND_DBC=${WXL_DB2_GROUND_DBC}")
 set(WXL_DB2_PACK "$ENV{WXL_DB2_PACK}" CACHE PATH "A content pack folder holding DBFilesClient\\ (its converted .dbc files)")

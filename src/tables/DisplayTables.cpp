@@ -17,11 +17,11 @@ namespace wxl_db2::tables
 {
     namespace
     {
-        static_assert(sizeof(gen::CreatureDisplayInfoRec) == bindings::kCreatureDisplayInfo.recordSize);
-        static_assert(sizeof(gen::CreatureDisplayInfoExtraRec) == bindings::kCreatureDisplayInfoExtra.recordSize);
-        static_assert(sizeof(gen::CreatureModelDataRec) == bindings::kCreatureModelData.recordSize);
-        static_assert(sizeof(gen::GameObjectDisplayInfoRec) == bindings::kGameObjectDisplayInfo.recordSize);
-        static_assert(sizeof(gen::EmotesRec) == bindings::kEmotes.recordSize);
+        static_assert(sizeof(client::CreatureDisplayInfoRec) == bindings::kCreatureDisplayInfo.recordSize);
+        static_assert(sizeof(client::CreatureDisplayInfoExtraRec) == bindings::kCreatureDisplayInfoExtra.recordSize);
+        static_assert(sizeof(client::CreatureModelDataRec) == bindings::kCreatureModelData.recordSize);
+        static_assert(sizeof(client::GameObjectDisplayInfoRec) == bindings::kGameObjectDisplayInfo.recordSize);
+        static_assert(sizeof(client::EmotesRec) == bindings::kEmotes.recordSize);
 
         constexpr size_t kCount = static_cast<size_t>(DisplayTable::Count);
         const TableBinding* const kBindings[kCount] = {
@@ -33,7 +33,7 @@ namespace wxl_db2::tables
         ClientTable View(void* db)
         {
             // Every WowClientDB<T> has one layout (DisplayRecords.hpp): any record type gives the same view.
-            auto* d = static_cast<gen::WowClientDB_Display<gen::EmotesRec>*>(db);
+            auto* d = static_cast<client::WowClientDB_Display<client::EmotesRec>*>(db);
             return {&d->m_loaded, &d->m_numRecords, &d->m_maxID, &d->m_minID, &d->m_strings,
                     reinterpret_cast<void**>(&d->m_records), reinterpret_cast<void***>(&d->m_recordsById)};
         }
@@ -41,7 +41,7 @@ namespace wxl_db2::tables
         size_t Index(DisplayTable t) { return static_cast<size_t>(t); }
 
         template <class T>
-        T* Find(const gen::WowClientDB_Display<T>& db, int32_t id)
+        T* Find(const client::WowClientDB_Display<T>& db, int32_t id)
         {
             if (!db.m_loaded || !db.m_recordsById || id < db.m_minID || id > db.m_maxID)
                 return nullptr;
@@ -49,7 +49,7 @@ namespace wxl_db2::tables
         }
 
         template <class T>
-        void Hide(gen::WowClientDB_Display<T>& db, int32_t id)
+        void Hide(client::WowClientDB_Display<T>& db, int32_t id)
         {
             if (Find(db, id))
                 db.m_recordsById[id - db.m_minID] = nullptr;
@@ -77,10 +77,10 @@ namespace wxl_db2::tables
 
     const char* DisplayTableName(DisplayTable table) { return kBindings[Index(table)]->table; }
 
-    DisplayCheck KeepDisplaysUsable(gen::WowClientDB_Display<gen::CreatureDisplayInfoRec>& displays, int32_t addedDisplays,
-                                    gen::WowClientDB_Display<gen::CreatureDisplayInfoExtraRec>& extras, int32_t addedExtras,
-                                    const gen::WowClientDB_Display<gen::CreatureModelDataRec>& models,
-                                    const gen::WowClientDB_Base& races, void* const* racesById)
+    DisplayCheck KeepDisplaysUsable(client::WowClientDB_Display<client::CreatureDisplayInfoRec>& displays, int32_t addedDisplays,
+                                    client::WowClientDB_Display<client::CreatureDisplayInfoExtraRec>& extras, int32_t addedExtras,
+                                    const client::WowClientDB_Display<client::CreatureModelDataRec>& models,
+                                    const client::WowClientDB_Base& races, void* const* racesById)
     {
         DisplayCheck check;
         const auto hasRace = [&](int32_t race) {
@@ -90,7 +90,7 @@ namespace wxl_db2::tables
         if (extras.m_loaded && extras.m_records)
             for (int32_t r = addedExtras; r < extras.m_numRecords; ++r)
             {
-                const gen::CreatureDisplayInfoExtraRec& rec = extras.m_records[r];
+                const client::CreatureDisplayInfoExtraRec& rec = extras.m_records[r];
                 // Only the row the index answers for its id (a later row of a repeated id wins).
                 if (Find(extras, rec.m_id) == &rec && !hasRace(rec.m_displayRaceID))
                 {
@@ -101,7 +101,7 @@ namespace wxl_db2::tables
         if (displays.m_loaded && displays.m_records)
             for (int32_t r = addedDisplays; r < displays.m_numRecords; ++r)
             {
-                gen::CreatureDisplayInfoRec& rec = displays.m_records[r];
+                client::CreatureDisplayInfoRec& rec = displays.m_records[r];
                 if (Find(displays, rec.m_id) != &rec)
                     continue;
                 if (!Find(models, rec.m_modelID))
@@ -121,11 +121,11 @@ namespace wxl_db2::tables
     void CheckClientDisplays()
     {
         namespace off = wxl::offsets;
-        auto* displays = reinterpret_cast<gen::WowClientDB_Display<gen::CreatureDisplayInfoRec>*>(off::g_creatureDisplayInfoDB);
-        auto* extras = reinterpret_cast<gen::WowClientDB_Display<gen::CreatureDisplayInfoExtraRec>*>(
+        auto* displays = reinterpret_cast<client::WowClientDB_Display<client::CreatureDisplayInfoRec>*>(off::g_creatureDisplayInfoDB);
+        auto* extras = reinterpret_cast<client::WowClientDB_Display<client::CreatureDisplayInfoExtraRec>*>(
             off::g_creatureDisplayInfoExtraDB);
-        auto* models = reinterpret_cast<gen::WowClientDB_Display<gen::CreatureModelDataRec>*>(off::g_creatureModelDataDB);
-        auto* races = reinterpret_cast<gen::WowClientDB_Display<gen::EmotesRec>*>(off::g_chrRacesDB);
+        auto* models = reinterpret_cast<client::WowClientDB_Display<client::CreatureModelDataRec>*>(off::g_creatureModelDataDB);
+        auto* races = reinterpret_cast<client::WowClientDB_Display<client::EmotesRec>*>(off::g_chrRacesDB);
         static bool s_done = false;
         if (s_done || !displays->m_loaded || !extras->m_loaded || !models->m_loaded)
             return;

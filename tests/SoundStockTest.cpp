@@ -30,7 +30,7 @@
 
 namespace test
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     template <> inline bool IsString<ZoneMusicRec>(size_t at) { return at == offsetof(ZoneMusicRec, m_setName); }
     template <> inline bool IsString<SoundAmbienceRec>(size_t) { return false; }
     template <> inline bool IsString<ZoneIntroMusicTableRec>(size_t at) { return at == offsetof(ZoneIntroMusicTableRec, m_name); }
@@ -42,7 +42,7 @@ namespace test
 namespace
 {
     using namespace test;
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     namespace tables = wxl_db2::tables;
     namespace sound = wxl_db2::sound;
     using tables::SoundTable;

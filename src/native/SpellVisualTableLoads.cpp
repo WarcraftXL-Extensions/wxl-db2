@@ -7,9 +7,8 @@
 // four load in StaticDBLoadAll (ClientDBInitialize, WowClientInit 0x0040414B), before SpellVisualsInitialize builds
 // the model attach lists (WowClientInit 0x004042A7).
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/SpellVisualTables.hpp"
 
@@ -23,7 +22,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     using tables::SpellVisualTable;
 
     namespace

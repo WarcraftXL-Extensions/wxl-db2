@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/offsets/SpellVisualEffectNameRec.hpp"
 #include "wxl/offsets/SpellVisualKitModelAttachRec.hpp"
@@ -19,7 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace wxl_db2::gen
+namespace wxl_db2::client
 {
     using wxl::offsets::layout::SpellVisualEffectNameRec;
     using wxl::offsets::layout::SpellVisualKitModelAttachRec;

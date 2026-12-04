@@ -231,7 +231,7 @@ namespace
             {"SpellVisualKitModelAttach", 0x00651750, 0x006626F0, 0x28, {}},
         };
 #ifdef WXL_DB2_DIGEST_SPELL_VISUALS
-        using NativeLoad = void(__fastcall*)(wxl_db2::gen::WowClientDB_Base*, void*, const char*, int32_t);
+        using NativeLoad = void(__fastcall*)(wxl_db2::client::WowClientDB_Base*, void*, const char*, int32_t);
         const NativeLoad natives[] = {&wxl_db2::native::WowClientDB_Common_SpellVisualRec_Load,
                                       &wxl_db2::native::WowClientDB_Common_SpellVisualKitRec_Load,
                                       &wxl_db2::native::WowClientDB_Common_SpellVisualEffectNameRec_Load,
@@ -239,7 +239,7 @@ namespace
         Line("spell visual tables: this build's loads");
         for (size_t i = 0; i < 4; ++i)
             Table(visuals[i].name, visuals[i].loadRecords, visuals[i].recordSize, visuals[i].texts, [&](void* db) {
-                natives[i](static_cast<wxl_db2::gen::WowClientDB_Base*>(db), nullptr, "digest", 1);
+                natives[i](static_cast<wxl_db2::client::WowClientDB_Base*>(db), nullptr, "digest", 1);
             });
 #else
         Line("spell visual tables: Wow.exe's own loads (this build does not replace them)");

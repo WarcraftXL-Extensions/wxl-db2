@@ -31,10 +31,10 @@ namespace wxl_db2::tables
     namespace
     {
         namespace off = wxl::offsets;
-        using gen::LightParamsRec;
-        using gen::LightRec;
-        using gen::LightSkyboxRec;
-        using gen::WowClientDB_Light;
+        using client::LightParamsRec;
+        using client::LightRec;
+        using client::LightSkyboxRec;
+        using client::WowClientDB_Light;
 
         // Only the id and the texts matter to the join: the records are written whole, the ids at +0.
         constexpr Bound kIdOnly[] = { { 0, Kind::Id, 0, 0, Cast::Copy } };

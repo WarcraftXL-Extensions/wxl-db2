@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // WowClientDB_Common<GroundEffectTextureRec>::Load with the table filled from a retail DB2 when the archives hold one (tables/GroundEffectTables).
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "tables/GroundEffectTables.hpp"
 
 #include <new>
@@ -15,7 +14,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
 
     namespace
     {

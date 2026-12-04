@@ -6,9 +6,8 @@
 // (checked in each: `cmp eax, <columns>` at +0x12D, `cmp eax, <row size>` at +0x181: 16 / 0x40, 21 / 0x54, 28 / 0x70,
 // 19 / 0x4C, 7 / 0x1C). The copy below is the ground effect one's.
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/DisplayTables.hpp"
 
@@ -23,7 +22,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     using tables::DisplayTable;
 
     namespace
@@ -187,6 +186,6 @@ namespace wxl_db2::tables
 {
     void LoadDisplayTable(DisplayTable table, void* db, const char* file, int32_t line)
     {
-        native::Load(table, static_cast<gen::WowClientDB_Base*>(db), file, line);
+        native::Load(table, static_cast<client::WowClientDB_Base*>(db), file, line);
     }
 }

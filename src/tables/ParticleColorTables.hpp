@@ -25,7 +25,7 @@ namespace wxl_db2::tables
 
     /// The client's records the retail table (catalog::kParticleColor: Start[3], MID[3], End[3]) makes, by id (one per
     /// row, copies included; the rows of id 0, those of the sections under an encryption key, left out).
-    void BuildParticleColors(const Table& retail, std::vector<gen::ParticleColorRec>& out);
+    void BuildParticleColors(const Table& retail, std::vector<client::ParticleColorRec>& out);
 
     /// After the client's own load of ParticleColor (`db` its WowClientDB<ParticleColorRec>, `stringBytes` its file's
     /// string block): the retail rows joined, each replacing the client's row of its id.

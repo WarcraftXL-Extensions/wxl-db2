@@ -16,7 +16,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/offsets/LightParamsRec.hpp"
 #include "wxl/offsets/LightRec.hpp"
@@ -25,7 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace wxl_db2::gen
+namespace wxl_db2::client
 {
     using wxl::offsets::layout::LightParamsRec;
     using wxl::offsets::layout::LightRec;

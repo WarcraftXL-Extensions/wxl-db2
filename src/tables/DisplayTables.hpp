@@ -50,10 +50,10 @@ namespace wxl_db2::tables
     /// CGUnit_C::RefreshDataPointers (0x0072D940) reads the model row of a display without checking it (+0x34, +0x4):
     /// an added display whose model is missing leaves the index; one whose extra row is missing keeps none (0). The
     /// client's own rows are never touched. `added*`: the first added row of each table (its own rows come first).
-    DisplayCheck KeepDisplaysUsable(gen::WowClientDB_Display<gen::CreatureDisplayInfoRec>& displays, int32_t addedDisplays,
-                                    gen::WowClientDB_Display<gen::CreatureDisplayInfoExtraRec>& extras, int32_t addedExtras,
-                                    const gen::WowClientDB_Display<gen::CreatureModelDataRec>& models,
-                                    const gen::WowClientDB_Base& races, void* const* racesById);
+    DisplayCheck KeepDisplaysUsable(client::WowClientDB_Display<client::CreatureDisplayInfoRec>& displays, int32_t addedDisplays,
+                                    client::WowClientDB_Display<client::CreatureDisplayInfoExtraRec>& extras, int32_t addedExtras,
+                                    const client::WowClientDB_Display<client::CreatureModelDataRec>& models,
+                                    const client::WowClientDB_Base& races, void* const* racesById);
 
     /// Runs the check on the client's tables once CreatureDisplayInfo, CreatureDisplayInfoExtra and CreatureModelData
     /// are loaded (each of their loads calls it; ChrRaces loads before them, StaticDBLoadAll 0x006337D0).

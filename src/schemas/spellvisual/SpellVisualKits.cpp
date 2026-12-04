@@ -82,7 +82,7 @@ namespace wxl_db2::spellvisual
                 ++lost.missingRows;
                 continue;
             }
-            gen::SpellVisualKitRec k{};
+            client::SpellVisualKitRec k{};
             k.m_id = static_cast<int32_t>(kitId);
             k.m_startAnimID = -1;
             k.m_animID = -1;
@@ -165,7 +165,7 @@ namespace wxl_db2::spellvisual
                         ++lost.sharedAttaches;
                         continue;
                     }
-                    gen::SpellVisualKitModelAttachRec a{};
+                    client::SpellVisualKitModelAttachRec a{};
                     a.m_id = static_cast<int32_t>(effect);
                     a.m_parentSpellVisualKitID = static_cast<int32_t>(kitId);
                     a.m_spellVisualEffectNameID = static_cast<int32_t>(attachTable.Value(*m, "SpellVisualEffectNameID"));

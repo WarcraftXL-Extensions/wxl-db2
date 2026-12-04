@@ -20,8 +20,8 @@
 namespace
 {
     using namespace test;
-    using wxl_db2::gen::LiquidMaterialRec;
-    using wxl_db2::gen::LiquidTypeRec;
+    using wxl_db2::client::LiquidMaterialRec;
+    using wxl_db2::client::LiquidTypeRec;
     namespace bindings = wxl_db2::bindings;
     namespace tables = wxl_db2::tables;
 
@@ -70,26 +70,21 @@ namespace
         return Dbc(3, {{1, 0, 1}, {2, 1, 0}, {3, 0, 1}}, {{}, {}, {}});
     }
 
-    /// Wow.exe's own load and the replaced one (and its baseline) of the same .dbc, no DB2 in the archives.
-    template <class T, class N, class G>
-    void StockCase(const char* label, const std::vector<uint8_t>& dbc, const char* name, N newTable, G baseline)
+    /// Wow.exe's own load and the replaced one of the same .dbc, no DB2 in the archives.
+    template <class T, class N>
+    void StockCase(const char* label, const std::vector<uint8_t>& dbc, const char* name, N newTable)
     {
         files::g_files.clear();
         files::g_files[name] = dbc;
-        std::unique_ptr<T> wow(newTable()), ours(newTable()), base(newTable());
+        std::unique_ptr<T> wow(newTable()), ours(newTable());
         WowLoad(*wow);
         NativeLoad(*ours);
-        baseline(*base);
         std::string why;
         const bool same = Same(*wow, *ours, DbcStrings(dbc), why);
         Check(same && wow->db.m_numRecords > 0, (std::string(label) + ": the replaced load gives Wow.exe's own table" + (same ? "" : " (" + why + ")")).c_str());
-        Check(Same(*wow, *base, DbcStrings(dbc), why), (std::string(label) + ": the baseline gives Wow.exe's own table").c_str());
         std::printf("     %s: %d rows, ids %d-%d, kept %zu bytes (file %zu)\n", label, wow->db.m_numRecords, wow->db.m_minID,
                     wow->db.m_maxID, wow->Kept(DbcStrings(dbc)), dbc.size());
     }
-
-    void Baseline(TypeTable& t);
-    void Baseline(MaterialTable& t);
 
     /// LiquidMaterial from a made-up DB2 alone (no .dbc): a keyed section without its key left out, a keyed
     /// readable one, a copy.
@@ -316,18 +311,6 @@ namespace
     }
 }
 
-namespace wxl_db2::gen
-{
-    void __fastcall WowClientDB_Common_LiquidTypeRec_Load(WowClientDB_Common_LiquidTypeRec*, void*, const char*, int32_t);
-    void __fastcall WowClientDB_Common_LiquidMaterialRec_Load(WowClientDB_Common_LiquidMaterialRec*, void*, const char*, int32_t);
-}
-
-namespace
-{
-    void Baseline(TypeTable& t) { wxl_db2::gen::WowClientDB_Common_LiquidTypeRec_Load(&t.db, nullptr, "test", 1); }
-    void Baseline(MaterialTable& t) { wxl_db2::gen::WowClientDB_Common_LiquidMaterialRec_Load(&t.db, nullptr, "test", 1); }
-}
-
 int main(int argc, char** argv)
 {
     const char* exe = wxl::stock::ExePath(argc, argv);
@@ -338,8 +321,8 @@ int main(int argc, char** argv)
         return wxl::stock::kSkipped;
     }
     files::Install();
-    StockCase<TypeTable>("made-up LiquidType.dbc", MadeUpTypeDbc(), kTypeDbc, NewType, [](TypeTable& t) { Baseline(t); });
-    StockCase<MaterialTable>("made-up LiquidMaterial.dbc", MadeUpMaterialDbc(), kMaterialDbc, NewMaterial, [](MaterialTable& t) { Baseline(t); });
+    StockCase<TypeTable>("made-up LiquidType.dbc", MadeUpTypeDbc(), kTypeDbc, NewType);
+    StockCase<MaterialTable>("made-up LiquidMaterial.dbc", MadeUpMaterialDbc(), kMaterialDbc, NewMaterial);
 
     // Every archive copy of the client's own files (WXL_DB2_STOCK_DBC: a folder of .dbc files; skipped without).
     if (const char* dir = std::getenv("WXL_DB2_STOCK_DBC"); dir && *dir)
@@ -353,9 +336,9 @@ int main(int argc, char** argv)
             std::memcpy(&columns, dbc.data() + 8, 4);
             const std::string label = entry.path().filename().string();
             if (columns == 45)
-                StockCase<TypeTable>(label.c_str(), dbc, kTypeDbc, NewType, [](TypeTable& t) { Baseline(t); });
+                StockCase<TypeTable>(label.c_str(), dbc, kTypeDbc, NewType);
             else if (columns == 3)
-                StockCase<MaterialTable>(label.c_str(), dbc, kMaterialDbc, NewMaterial, [](MaterialTable& t) { Baseline(t); });
+                StockCase<MaterialTable>(label.c_str(), dbc, kMaterialDbc, NewMaterial);
         }
     MaterialDb2();
     TypeDb2();

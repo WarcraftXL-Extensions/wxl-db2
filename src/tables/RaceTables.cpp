@@ -26,7 +26,7 @@ namespace wxl_db2::tables
     namespace
     {
         namespace off = wxl::offsets;
-        using gen::ChrRacesRec;
+        using client::ChrRacesRec;
 
         // The columns a 3.3.5 row has and the retail table does not. Each is guessed: no retail source.
         constexpr int32_t kFlags = 12;              // ChrRaces.m_flags: retail Flags' bits mean other things
@@ -70,12 +70,12 @@ namespace wxl_db2::tables
 
         ClientTable View(void* db)
         {
-            auto* d = static_cast<gen::WowClientDB_Display<ChrRacesRec>*>(db);
+            auto* d = static_cast<client::WowClientDB_Display<ChrRacesRec>*>(db);
             return {&d->m_loaded, &d->m_numRecords, &d->m_maxID, &d->m_minID, &d->m_strings,
                     reinterpret_cast<void**>(&d->m_records), reinterpret_cast<void***>(&d->m_recordsById)};
         }
 
-        bool Holds(const gen::WowClientDB_Display<ChrRacesRec>& d, int32_t id)
+        bool Holds(const client::WowClientDB_Display<ChrRacesRec>& d, int32_t id)
         {
             return d.m_loaded && d.m_recordsById && id >= d.m_minID && id <= d.m_maxID && d.m_recordsById[id - d.m_minID];
         }
@@ -131,7 +131,7 @@ namespace wxl_db2::tables
         const catalog::Held chrModel = raceModel ? catalog::Hold(catalog::kChrModel, &modelError) : catalog::Held{};
         const bool models = raceModel && chrModel;
 
-        const auto& d = *static_cast<const gen::WowClientDB_Display<ChrRacesRec>*>(db);
+        const auto& d = *static_cast<const client::WowClientDB_Display<ChrRacesRec>*>(db);
         std::vector<ChrRacesRec> rows;
         std::string added, past, bits;
         uint32_t held = 0;

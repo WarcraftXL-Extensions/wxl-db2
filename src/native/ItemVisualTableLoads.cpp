@@ -8,9 +8,8 @@
 // All three load in StaticDBLoadAll (ClientDBInitialize, WowClientInit 0x0040414B), ItemVisualEffects then ItemVisuals
 // then, later, SpellItemEnchantment (DBClient.cpp, the recompiled client).
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/ItemVisualTables.hpp"
 
@@ -23,7 +22,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     using tables::ItemVisualTable;
 
     namespace

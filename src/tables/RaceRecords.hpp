@@ -10,7 +10,7 @@
 
 #include "wxl/offsets/ChrRacesRec.hpp"
 
-namespace wxl_db2::gen
+namespace wxl_db2::client
 {
     using wxl::offsets::layout::ChrRacesRec;
 }

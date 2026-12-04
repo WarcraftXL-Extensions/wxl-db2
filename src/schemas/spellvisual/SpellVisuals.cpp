@@ -71,7 +71,7 @@ namespace wxl_db2::spellvisual
                 label.erase(0, slash + 1);
             if (const size_t dot = label.rfind('.'); dot != std::string::npos)
                 label.erase(dot);
-            gen::SpellVisualEffectNameRec n{};
+            client::SpellVisualEffectNameRec n{};
             n.m_id = static_cast<int32_t>(id);
             n.m_areaEffectSize = AsFloat(nameTable.Value(*r, "EffectRadius"));
             n.m_scale = AsFloat(nameTable.Value(*r, "Scale"));

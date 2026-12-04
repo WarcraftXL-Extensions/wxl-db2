@@ -28,7 +28,7 @@
 namespace
 {
     using namespace wxl_db2;
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     using spellvisual::RetailTables;
     using test::Check;
     namespace fs = std::filesystem;

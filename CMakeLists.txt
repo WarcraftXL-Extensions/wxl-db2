@@ -49,8 +49,6 @@ set_target_properties(wxl-db2-names PROPERTIES
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 file(GLOB_RECURSE WXL_DB2_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-# The generated baselines are what the native copies started from and are tested against: not in the DLL.
-list(FILTER WXL_DB2_SRC EXCLUDE REGEX "/src/gen/")
 list(REMOVE_ITEM WXL_DB2_SRC ${WXL_DB2_DECODE_SRC} ${WXL_DB2_TABLES_SRC} ${WXL_DB2_NAMES_SRC})
 wxl_add_extension(wxl-db2
     SOURCES ${WXL_DB2_SRC}
@@ -81,7 +79,6 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/wxl-db2-tablesConfig.cmake"
 
 enable_testing()
 wxl_add_load_test(wxl-db2)
-wxl_add_baseline_check(wxl-db2 SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 wxl_add_unit_test(wxl-db2-decode-test SOURCES tests/DecodeTest.cpp LINK wxl-db2-decode)
 wxl_add_unit_test(wxl-db2-string-test SOURCES tests/StringTest.cpp LINK wxl-db2-decode)

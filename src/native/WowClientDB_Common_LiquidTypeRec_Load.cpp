@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // WowClientDB_Common<LiquidTypeRec>::Load with the table filled from a retail DB2 when the archives hold one (tables/LiquidTables).
 
-// baseline: gen/WowClientDB_Common_LiquidTypeRec_Load.gen.cpp 0x86e40d00bdb9c3d7
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "tables/LiquidTables.hpp"
 
 #include <new>
@@ -15,7 +14,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
 
     namespace
     {

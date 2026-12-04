@@ -136,10 +136,10 @@ namespace wxl_db2::spellvisual
     /// names that carry an attach's scale: Builder::ScaleNames, ids past the largest of the joined table).
     struct Built
     {
-        std::vector<gen::SpellVisualRec> visuals;
-        std::vector<gen::SpellVisualKitRec> kits;
-        std::vector<gen::SpellVisualKitModelAttachRec> attaches;
-        std::vector<gen::SpellVisualEffectNameRec> names;
+        std::vector<client::SpellVisualRec> visuals;
+        std::vector<client::SpellVisualKitRec> kits;
+        std::vector<client::SpellVisualKitModelAttachRec> attaches;
+        std::vector<client::SpellVisualEffectNameRec> names;
         /// The texts the names point at (path and name of each, in `names` order).
         std::vector<std::string> paths, labels;
         uint32_t missiles = 0; // visuals made with a projectile

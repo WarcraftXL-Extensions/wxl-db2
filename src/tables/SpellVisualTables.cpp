@@ -22,7 +22,7 @@ namespace wxl_db2::tables
     namespace
     {
         namespace off = wxl::offsets;
-        using namespace gen;
+        using namespace client;
 
         constexpr size_t kCount = static_cast<size_t>(SpellVisualTable::Count);
 

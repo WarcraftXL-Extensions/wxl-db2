@@ -30,7 +30,7 @@
 
 namespace test
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     template <> inline bool IsString<SpellVisualRec>(size_t) { return false; }
     template <> inline bool IsString<SpellVisualKitRec>(size_t) { return false; }
     template <> inline bool IsString<SpellVisualEffectNameRec>(size_t at) { return at == 0x4 || at == 0x8; }
@@ -40,7 +40,7 @@ namespace test
 namespace
 {
     using namespace test;
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     namespace tables = wxl_db2::tables;
     using tables::SpellVisualTable;
 

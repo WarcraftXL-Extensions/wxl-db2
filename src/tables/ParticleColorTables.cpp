@@ -20,8 +20,8 @@ namespace wxl_db2::tables
     namespace
     {
         namespace off = wxl::offsets;
-        using gen::ParticleColorRec;
-        using gen::WowClientDB_ParticleColor;
+        using client::ParticleColorRec;
+        using client::WowClientDB_ParticleColor;
 
         constexpr Bound kIdOnly[] = { { 0, Kind::Id, 0, 0, Cast::Copy } };
         const TableBinding kBinding = { "ParticleColor", "DBFilesClient\\ParticleColor.db2", 0, sizeof(ParticleColorRec), {},

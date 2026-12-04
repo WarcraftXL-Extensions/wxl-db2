@@ -15,8 +15,8 @@
 namespace
 {
     using namespace test;
-    using wxl_db2::gen::GroundEffectDoodadRec;
-    using wxl_db2::gen::GroundEffectTextureRec;
+    using wxl_db2::client::GroundEffectDoodadRec;
+    using wxl_db2::client::GroundEffectTextureRec;
     namespace tables = wxl_db2::tables;
 
     struct Member

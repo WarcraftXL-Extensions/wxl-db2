@@ -82,7 +82,7 @@ namespace wxl_db2::tables
     /// A retail skybox the client's table is given: the model's path and where it came from.
     struct PlannedSkybox
     {
-        gen::LightSkyboxRec record{};   // the name stays null: the path is the text the join packs
+        client::LightSkyboxRec record{};   // the name stays null: the path is the text the join packs
         std::string path;
         bool fromFileDataId = false;    // the path is the one the FileDataID's name gives; else the row's own name
     };
@@ -90,8 +90,8 @@ namespace wxl_db2::tables
     /// Which retail rows join the client's tables, in the client's record layout.
     struct LightPlan
     {
-        std::vector<gen::LightRec> lights;
-        std::vector<gen::LightParamsRec> params;
+        std::vector<client::LightRec> lights;
+        std::vector<client::LightParamsRec> params;
         std::vector<PlannedSkybox> skyboxes;
         std::vector<int32_t> maps;             // the maps the joined Light rows light, sorted
         uint32_t lightsOnClientMaps = 0;       // retail rows of a map the client's table already lights: left out

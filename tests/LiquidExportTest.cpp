@@ -17,8 +17,8 @@
 namespace
 {
     using namespace test;
-    using wxl_db2::gen::LiquidMaterialRec;
-    using wxl_db2::gen::LiquidTypeRec;
+    using wxl_db2::client::LiquidMaterialRec;
+    using wxl_db2::client::LiquidTypeRec;
     namespace tables = wxl_db2::tables;
     namespace fs = std::filesystem;
 

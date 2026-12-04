@@ -191,7 +191,7 @@ namespace wxl_db2::itemvisual
 
         for (const Kept& k : kept)
         {
-            gen::ItemVisualsRec v{};
+            client::ItemVisualsRec v{};
             v.m_id = k.id;
             for (size_t slot = 0; slot < 5; ++slot)
                 v.m_slot[slot] = k.fdid[slot] ? effectOf[k.fdid[slot]] : 0;

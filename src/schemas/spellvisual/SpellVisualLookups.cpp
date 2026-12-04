@@ -60,7 +60,7 @@ namespace wxl_db2::spellvisual
 
     int32_t SlotOf(uint32_t startEvent, uint32_t targetType)
     {
-        using V = gen::SpellVisualRec;
+        using V = client::SpellVisualRec;
         switch (startEvent)
         {
             case 1: return offsetof(V, m_precastKit);

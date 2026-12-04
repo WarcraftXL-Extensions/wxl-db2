@@ -6,9 +6,8 @@
 // `cmp eax, 28h` / `push 28h` at +0x181 / +0x183, where ItemVisuals has 6 and 0x18). ParticleColor loads in
 // StaticDBLoadAll (ClientDBInitialize, WowClientInit 0x0040414B; DBClient.cpp of the recompiled client).
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/ParticleColorTables.hpp"
 
@@ -19,7 +18,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
 
     namespace
     {

@@ -10,7 +10,7 @@ namespace wxl_db2::spellvisual
     // A visual's projectile: the first row (by id) of its missile set. Proven field by field on the 1 797 visuals
     // both clients hold with a projectile (wxl_docs/extensions/wxl-db2/retail-conversions.md,
     // test wxl-db2-spell-missile-retail).
-    void Builder::Missile(const wdc5::Row& r, gen::SpellVisualRec& v)
+    void Builder::Missile(const wdc5::Row& r, client::SpellVisualRec& v)
     {
         const uint32_t setId = visuals.Value(r, "SpellVisualMissileSetID");
         if (!setId)
@@ -79,7 +79,7 @@ namespace wxl_db2::spellvisual
     // index of the client's table, or raw ids under the visual flag 0x200 when the table cannot name one. The
     // client reads them for a projectile and for the precast model of flag 0x20 (SetPrecastMissileModel), and
     // indexes its table with the destination unchecked (CGUnit_C::CreateMissile 0x00733820): never -1 there.
-    void Builder::Attachments(const wdc5::Row& r, gen::SpellVisualRec& v) const
+    void Builder::Attachments(const wdc5::Row& r, client::SpellVisualRec& v) const
     {
         const int32_t from = Int8(visuals.Value(r, "MissileAttachment"));
         const int32_t to = Int8(visuals.Value(r, "MissileDestinationAttachment"));

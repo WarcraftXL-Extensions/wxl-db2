@@ -5,7 +5,7 @@
 
 #include "catalog/Catalog.hpp"
 #include "catalog/gen/CharBaseInfo.gen.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "table/Db2Table.hpp"
 
 #include "wxl/game/Io.hpp"
@@ -32,7 +32,7 @@ namespace wxl_db2::tables
 
         /// A client table as every WowClientDB<T> lays it out: the common part, the IDatabase vtable, then the records
         /// and their index by id (+0x1C, +0x20).
-        struct ClientDb : gen::WowClientDB_Base
+        struct ClientDb : client::WowClientDB_Base
         {
             void* m_database;       // 0x18
             uint8_t* m_records;     // 0x1C

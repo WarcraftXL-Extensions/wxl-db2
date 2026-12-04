@@ -9,15 +9,15 @@
 namespace test
 {
     template <>
-    inline bool IsString<wxl_db2::gen::GroundEffectTextureRec>(size_t) { return false; }
+    inline bool IsString<wxl_db2::client::GroundEffectTextureRec>(size_t) { return false; }
     template <>
-    inline bool IsString<wxl_db2::gen::GroundEffectDoodadRec>(size_t at)
+    inline bool IsString<wxl_db2::client::GroundEffectDoodadRec>(size_t at)
     {
-        return at == offsetof(wxl_db2::gen::GroundEffectDoodadRec, m_doodadpath);
+        return at == offsetof(wxl_db2::client::GroundEffectDoodadRec, m_doodadpath);
     }
 
-    using TextureTable = Table<wxl_db2::gen::WowClientDB_GroundEffectTextureRec>;
-    using DoodadTable = Table<wxl_db2::gen::WowClientDB_GroundEffectDoodadRec>;
+    using TextureTable = Table<wxl_db2::client::WowClientDB_GroundEffectTextureRec>;
+    using DoodadTable = Table<wxl_db2::client::WowClientDB_GroundEffectDoodadRec>;
 
     inline TextureTable* NewTexture() { return new TextureTable(off::WowClientDB_GroundEffectTextureRec::LoadRecords); }
     inline DoodadTable* NewDoodad() { return new DoodadTable(off::WowClientDB_GroundEffectDoodadRec::LoadRecords); }

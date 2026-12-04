@@ -15,12 +15,6 @@
 #include <map>
 #include <memory>
 
-namespace wxl_db2::gen
-{
-    void __fastcall WowClientDB_Common_GroundEffectTextureRec_Load(WowClientDB_Common_GroundEffectTextureRec*, void*, const char*, int32_t);
-    void __fastcall WowClientDB_Common_GroundEffectDoodadRec_Load(WowClientDB_Common_GroundEffectDoodadRec*, void*, const char*, int32_t);
-}
-
 namespace
 {
     using namespace test;
@@ -32,9 +26,6 @@ namespace
     constexpr const char* kDoodadDbc = "dbfilesclient\\groundeffectdoodad.dbc";
     constexpr const char* kTextureDb2 = "dbfilesclient\\groundeffecttexture.db2";
     constexpr const char* kDoodadDb2 = "dbfilesclient\\groundeffectdoodad.db2";
-
-    void Baseline(TextureTable& t) { wxl_db2::gen::WowClientDB_Common_GroundEffectTextureRec_Load(&t.db, nullptr, "test", 1); }
-    void Baseline(DoodadTable& t) { wxl_db2::gen::WowClientDB_Common_GroundEffectDoodadRec_Load(&t.db, nullptr, "test", 1); }
 
     /// A .dbc of 32-bit columns; `text` names the column holding a string (or -1).
     std::vector<uint8_t> Dbc(uint32_t columns, const std::vector<std::vector<uint32_t>>& rows, int text = -1,
@@ -66,19 +57,17 @@ namespace
         return Dbc(3, {{1, 0, 0}, {7, 0, 1}, {3, 0, 2}}, 1, {"ElwFlo01.mdl", "", "TanGra01.mdx"});
     }
 
-    template <class T, class N, class G>
-    void StockCase(const char* label, const std::vector<uint8_t>& dbc, const char* name, N newTable, G baseline)
+    template <class T, class N>
+    void StockCase(const char* label, const std::vector<uint8_t>& dbc, const char* name, N newTable)
     {
         files::g_files.clear();
         files::g_files[name] = dbc;
-        std::unique_ptr<T> wow(newTable()), ours(newTable()), base(newTable());
+        std::unique_ptr<T> wow(newTable()), ours(newTable());
         WowLoad(*wow);
         NativeLoad(*ours);
-        baseline(*base);
         std::string why;
         const bool same = Same(*wow, *ours, DbcStrings(dbc), why);
         Check(same && wow->db.m_numRecords > 0, (std::string(label) + ": the replaced load gives Wow.exe's own table" + (same ? "" : " (" + why + ")")).c_str());
-        Check(Same(*wow, *base, DbcStrings(dbc), why), (std::string(label) + ": the baseline gives Wow.exe's own table").c_str());
         std::printf("     %s: %d rows, ids %d-%d, kept %zu bytes (file %zu)\n", label, wow->db.m_numRecords, wow->db.m_minID,
                     wow->db.m_maxID, wow->Kept(DbcStrings(dbc)), dbc.size());
     }
@@ -194,8 +183,8 @@ int main(int argc, char** argv)
     files::g_files["listfile.csv"] = std::vector<uint8_t>(listfile.begin(), listfile.end());
     const std::vector<uint8_t> keep = files::g_files["listfile.csv"];
     wxl_db2::names::Name(1);
-    StockCase<TextureTable>("made-up GroundEffectTexture.dbc", MadeUpTextureDbc(), kTextureDbc, NewTexture, [](TextureTable& t) { Baseline(t); });
-    StockCase<DoodadTable>("made-up GroundEffectDoodad.dbc", MadeUpDoodadDbc(), kDoodadDbc, NewDoodad, [](DoodadTable& t) { Baseline(t); });
+    StockCase<TextureTable>("made-up GroundEffectTexture.dbc", MadeUpTextureDbc(), kTextureDbc, NewTexture);
+    StockCase<DoodadTable>("made-up GroundEffectDoodad.dbc", MadeUpDoodadDbc(), kDoodadDbc, NewDoodad);
     // Every archive copy of the client's own files (WXL_DB2_GROUND_DBC: a folder of .dbc files; skipped without).
     if (const char* dir = std::getenv("WXL_DB2_GROUND_DBC"); dir && *dir)
         for (const auto& entry : std::filesystem::directory_iterator(dir))
@@ -209,9 +198,9 @@ int main(int argc, char** argv)
             const std::string label = entry.path().filename().string();
             // Another column count is a layout Wow.exe itself refuses (fatally): not one of the client's.
             if (columns == 11 && label.find("Texture") != std::string::npos)
-                StockCase<TextureTable>(label.c_str(), dbc, kTextureDbc, NewTexture, [](TextureTable& t) { Baseline(t); });
+                StockCase<TextureTable>(label.c_str(), dbc, kTextureDbc, NewTexture);
             else if (columns == 3 && label.find("Doodad") != std::string::npos)
-                StockCase<DoodadTable>(label.c_str(), dbc, kDoodadDbc, NewDoodad, [](DoodadTable& t) { Baseline(t); });
+                StockCase<DoodadTable>(label.c_str(), dbc, kDoodadDbc, NewDoodad);
         }
     TextureUnion();
     files::g_files["listfile.csv"] = keep;

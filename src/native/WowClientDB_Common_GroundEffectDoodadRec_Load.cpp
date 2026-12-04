@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // WowClientDB_Common<GroundEffectDoodadRec>::Load with the table filled from a retail DB2 when the archives hold one (tables/GroundEffectTables).
 
-// baseline: gen/WowClientDB_Common_GroundEffectDoodadRec_Load.gen.cpp 0x6dc8d32c817cfeff
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "tables/GroundEffectTables.hpp"
 
 #include <new>
@@ -15,7 +14,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
 
     namespace
     {

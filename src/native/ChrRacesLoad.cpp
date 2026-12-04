@@ -6,9 +6,8 @@
 // Once its races are joined, CharBaseInfo takes the retail classes of those its file has no row for
 // (tables/RaceClassTables): CharBaseInfo and ChrClasses load before ChrRaces (StaticDBLoadAll 0x006337D0).
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/RaceClassTables.hpp"
 #include "tables/RaceTables.hpp"
@@ -21,7 +20,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
 
     namespace
     {

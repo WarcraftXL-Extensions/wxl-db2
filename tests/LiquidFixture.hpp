@@ -4,7 +4,7 @@
 #pragma once
 
 #include "StockImage.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/StockFiles.hpp"
 
@@ -32,7 +32,7 @@ namespace test
         explicit Table(uintptr_t loadRecords)
         {
             slots[3] = reinterpret_cast<void*>(loadRecords);
-            static_cast<wxl_db2::gen::WowClientDB_Base&>(db).vftable = slots;
+            static_cast<wxl_db2::client::WowClientDB_Base&>(db).vftable = slots;
             db.m_maxID = -1;
             db.m_minID = 0xFFFFFFF;
         }
@@ -50,8 +50,8 @@ namespace test
         }
     };
 
-    using TypeTable = Table<wxl_db2::gen::WowClientDB_LiquidTypeRec>;
-    using MaterialTable = Table<wxl_db2::gen::WowClientDB_LiquidMaterialRec>;
+    using TypeTable = Table<wxl_db2::client::WowClientDB_LiquidTypeRec>;
+    using MaterialTable = Table<wxl_db2::client::WowClientDB_LiquidMaterialRec>;
 
     inline TypeTable* NewType() { return new TypeTable(off::WowClientDB_LiquidTypeRec::LoadRecords); }
     inline MaterialTable* NewMaterial() { return new MaterialTable(off::WowClientDB_LiquidMaterialRec::LoadRecords); }
@@ -70,7 +70,7 @@ namespace test
     /// Wow.exe's own GetRecord on a table (called on its IDatabase part, as the client calls it).
     inline const void* WowGetRecord(TypeTable& t, int32_t id)
     {
-        auto* part = static_cast<wxl_db2::gen::IDatabase_LiquidTypeRec*>(&t.db);
+        auto* part = static_cast<wxl_db2::client::IDatabase_LiquidTypeRec*>(&t.db);
         return reinterpret_cast<off::WowClientDB_LiquidTypeRec::GetRecordFn>(off::WowClientDB_LiquidTypeRec::GetRecord)(part, nullptr, id);
     }
 
@@ -78,13 +78,13 @@ namespace test
     template <class Rec>
     bool IsString(size_t at);
     template <>
-    inline bool IsString<wxl_db2::gen::LiquidTypeRec>(size_t at)
+    inline bool IsString<wxl_db2::client::LiquidTypeRec>(size_t at)
     {
-        return at == offsetof(wxl_db2::gen::LiquidTypeRec, m_name) ||
-               (at >= offsetof(wxl_db2::gen::LiquidTypeRec, m_texture) && at < offsetof(wxl_db2::gen::LiquidTypeRec, m_color));
+        return at == offsetof(wxl_db2::client::LiquidTypeRec, m_name) ||
+               (at >= offsetof(wxl_db2::client::LiquidTypeRec, m_texture) && at < offsetof(wxl_db2::client::LiquidTypeRec, m_color));
     }
     template <>
-    inline bool IsString<wxl_db2::gen::LiquidMaterialRec>(size_t) { return false; }
+    inline bool IsString<wxl_db2::client::LiquidMaterialRec>(size_t) { return false; }
 
     /// Two loads of one file the same: state, every record (strings at the same offsets), the index, `strings` bytes.
     template <class T>

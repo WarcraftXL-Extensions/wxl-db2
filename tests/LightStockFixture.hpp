@@ -26,7 +26,7 @@
 
 namespace test::light
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     namespace tables = wxl_db2::tables;
     namespace catalog = wxl_db2::catalog;
     using tables::LightTable;

@@ -24,7 +24,7 @@ namespace wxl_db2::spellvisual
         // The client's scale = AttachedEffectScale x Scale, held within Min/MaxAllowedScale of the attachment's world
         // scale (CEffect::UpdateAttachment 0x006F8C50); the three multiplied keep that window around the scaled model
         // (guessed: retail applies the attach's scale after its window).
-        void ApplyScale(gen::SpellVisualEffectNameRec& n, float scale)
+        void ApplyScale(client::SpellVisualEffectNameRec& n, float scale)
         {
             n.m_scale *= scale;
             n.m_minAllowedScale *= scale;
@@ -95,7 +95,7 @@ namespace wxl_db2::spellvisual
                     lost.unscaledAttaches += static_cast<uint32_t>(users.size());
                     continue;
                 }
-                gen::SpellVisualEffectNameRec copy = out.names[at];
+                client::SpellVisualEffectNameRec copy = out.names[at];
                 const std::string path = out.paths[at], label = out.labels[at];
                 copy.m_id = static_cast<int32_t>(next++);
                 ApplyScale(copy, scale);

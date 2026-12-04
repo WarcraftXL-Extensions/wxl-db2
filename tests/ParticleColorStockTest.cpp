@@ -26,16 +26,16 @@
 namespace test
 {
     template <>
-    inline bool IsString<wxl_db2::gen::ParticleColorRec>(size_t) { return false; }
+    inline bool IsString<wxl_db2::client::ParticleColorRec>(size_t) { return false; }
 }
 
 namespace
 {
     using namespace test;
-    using wxl_db2::gen::ParticleColorRec;
+    using wxl_db2::client::ParticleColorRec;
     namespace tables = wxl_db2::tables;
 
-    using T = test::Table<wxl_db2::gen::WowClientDB_ParticleColor>;
+    using T = test::Table<wxl_db2::client::WowClientDB_ParticleColor>;
     constexpr const char* kDbc = "dbfilesclient\\particlecolor.dbc";
     constexpr const char* kDb2 = "dbfilesclient\\particlecolor.db2";
 

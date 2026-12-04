@@ -88,9 +88,9 @@ namespace wxl_db2::itemvisual
     /// The client's rows made from the retail tables, ids as Blizzard numbers them (the effects: synthetic).
     struct Built
     {
-        std::vector<gen::ItemVisualEffectsRec> effects;  // m_model points into `paths`
+        std::vector<client::ItemVisualEffectsRec> effects;  // m_model points into `paths`
         std::vector<std::string> paths;
-        std::vector<gen::ItemVisualsRec> visuals;
+        std::vector<client::ItemVisualsRec> visuals;
         std::vector<uint32_t> visualEmitters;            // per `visuals` row
         std::vector<Enchantment> enchantments;           // every retail row that names a visual or none
         Lost lost;

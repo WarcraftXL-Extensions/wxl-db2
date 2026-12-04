@@ -18,12 +18,12 @@ namespace wxl_db2::tables
 {
     namespace
     {
-        static_assert(sizeof(gen::ZoneMusicRec) == bindings::kZoneMusic.recordSize);
-        static_assert(sizeof(gen::SoundAmbienceRec) == bindings::kSoundAmbience.recordSize);
-        static_assert(sizeof(gen::ZoneIntroMusicTableRec) == bindings::kZoneIntroMusicTable.recordSize);
-        static_assert(sizeof(gen::TerrainTypeRec) == bindings::kTerrainType.recordSize);
-        static_assert(sizeof(gen::TerrainTypeSoundsRec) == bindings::kTerrainTypeSounds.recordSize);
-        static_assert(sizeof(gen::FootstepTerrainLookupRec) == bindings::kFootstepTerrainLookup.recordSize);
+        static_assert(sizeof(client::ZoneMusicRec) == bindings::kZoneMusic.recordSize);
+        static_assert(sizeof(client::SoundAmbienceRec) == bindings::kSoundAmbience.recordSize);
+        static_assert(sizeof(client::ZoneIntroMusicTableRec) == bindings::kZoneIntroMusicTable.recordSize);
+        static_assert(sizeof(client::TerrainTypeRec) == bindings::kTerrainType.recordSize);
+        static_assert(sizeof(client::TerrainTypeSoundsRec) == bindings::kTerrainTypeSounds.recordSize);
+        static_assert(sizeof(client::FootstepTerrainLookupRec) == bindings::kFootstepTerrainLookup.recordSize);
 
         constexpr size_t kCount = static_cast<size_t>(SoundTable::Count);
         const TableBinding* const kBindings[kCount] = {
@@ -35,7 +35,7 @@ namespace wxl_db2::tables
         ClientTable View(void* db)
         {
             // Every WowClientDB<T> has one layout (SoundRecords.hpp): any record type gives the same view.
-            auto* d = static_cast<gen::WowClientDB_Sound<gen::TerrainTypeSoundsRec>*>(db);
+            auto* d = static_cast<client::WowClientDB_Sound<client::TerrainTypeSoundsRec>*>(db);
             return {&d->m_loaded, &d->m_numRecords, &d->m_maxID, &d->m_minID, &d->m_strings,
                     reinterpret_cast<void**>(&d->m_records), reinterpret_cast<void***>(&d->m_recordsById)};
         }
@@ -57,9 +57,9 @@ namespace wxl_db2::tables
 
     const char* SoundTableName(SoundTable table) { return kBindings[Index(table)]->table; }
 
-    FootstepCheck KeepFootstepsInBounds(gen::WowClientDB_Sound<gen::TerrainTypeRec>& types,
-                                        const gen::WowClientDB_Sound<gen::TerrainTypeSoundsRec>& sounds,
-                                        gen::WowClientDB_Sound<gen::FootstepTerrainLookupRec>& lookups)
+    FootstepCheck KeepFootstepsInBounds(client::WowClientDB_Sound<client::TerrainTypeRec>& types,
+                                        const client::WowClientDB_Sound<client::TerrainTypeSoundsRec>& sounds,
+                                        client::WowClientDB_Sound<client::FootstepTerrainLookupRec>& lookups)
     {
         FootstepCheck check;
         // InitFootstepSounds: count = g_terrainTypeSoundsDB.m_maxID + 1, whether the table loaded or not.
@@ -67,7 +67,7 @@ namespace wxl_db2::tables
         const auto outside = [&](int32_t slot) { return slot < 0 || slot >= check.soundSlots; };
         if (types.m_loaded && types.m_recordsById)
             for (int32_t i = 0; i <= types.m_maxID - types.m_minID; ++i)
-                if (gen::TerrainTypeRec* rec = types.m_recordsById[i]; rec && outside(rec->m_soundID))
+                if (client::TerrainTypeRec* rec = types.m_recordsById[i]; rec && outside(rec->m_soundID))
                 {
                     types.m_recordsById[i] = nullptr;
                     ++check.typesHidden;
@@ -75,7 +75,7 @@ namespace wxl_db2::tables
         if (lookups.m_loaded && lookups.m_records)
             for (int32_t r = 0; r < lookups.m_numRecords; ++r)
             {
-                gen::FootstepTerrainLookupRec& rec = lookups.m_records[r];
+                client::FootstepTerrainLookupRec& rec = lookups.m_records[r];
                 // A negative terrain sound is already skipped by the client.
                 if (rec.m_terrainSoundID >= 0 && outside(rec.m_terrainSoundID))
                 {
@@ -94,9 +94,9 @@ namespace wxl_db2::tables
     void CheckClientFootsteps()
     {
         namespace off = wxl::offsets;
-        auto* types = reinterpret_cast<gen::WowClientDB_Sound<gen::TerrainTypeRec>*>(off::g_terrainTypeDB);
-        auto* sounds = reinterpret_cast<gen::WowClientDB_Sound<gen::TerrainTypeSoundsRec>*>(off::g_terrainTypeSoundsDB);
-        auto* lookups = reinterpret_cast<gen::WowClientDB_Sound<gen::FootstepTerrainLookupRec>*>(off::g_footstepTerrainLookupDB);
+        auto* types = reinterpret_cast<client::WowClientDB_Sound<client::TerrainTypeRec>*>(off::g_terrainTypeDB);
+        auto* sounds = reinterpret_cast<client::WowClientDB_Sound<client::TerrainTypeSoundsRec>*>(off::g_terrainTypeSoundsDB);
+        auto* lookups = reinterpret_cast<client::WowClientDB_Sound<client::FootstepTerrainLookupRec>*>(off::g_footstepTerrainLookupDB);
         static bool s_done = false;
         if (s_done || !types->m_loaded || !sounds->m_loaded || !lookups->m_loaded)
             return;

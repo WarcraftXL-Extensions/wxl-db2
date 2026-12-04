@@ -100,9 +100,9 @@ namespace wxl_db2::spellvisual
         /// The first segment of an animation kit, its AnimID; -1 when none.
         int32_t FirstSegmentAnim(uint32_t animKit) const;
         /// A visual's projectile: the first row of its missile set.
-        void Missile(const wdc5::Row& r, gen::SpellVisualRec& v);
+        void Missile(const wdc5::Row& r, client::SpellVisualRec& v);
         /// The projectile's attachments of a visual.
-        void Attachments(const wdc5::Row& r, gen::SpellVisualRec& v) const;
+        void Attachments(const wdc5::Row& r, client::SpellVisualRec& v) const;
 
         /// The visuals, by id: the kit of each moment, the first event of a slot filling it.
         void Visuals();

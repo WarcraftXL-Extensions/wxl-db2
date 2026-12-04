@@ -3,7 +3,7 @@
 
 #include "tables/LiquidTables.hpp"
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/gen/LiquidMaterialBinding.gen.hpp"
 #include "tables/gen/LiquidTypeBinding.gen.hpp"
@@ -15,8 +15,8 @@ namespace wxl_db2::tables
 {
     namespace
     {
-        static_assert(sizeof(gen::LiquidTypeRec) == bindings::kLiquidType.recordSize);
-        static_assert(sizeof(gen::LiquidMaterialRec) == bindings::kLiquidMaterial.recordSize);
+        static_assert(sizeof(client::LiquidTypeRec) == bindings::kLiquidType.recordSize);
+        static_assert(sizeof(client::LiquidMaterialRec) == bindings::kLiquidMaterial.recordSize);
 
         Report g_type, g_material;
 
@@ -34,47 +34,47 @@ namespace wxl_db2::tables
 
     bool LoadLiquidType(void* db, const char* file, int32_t line)
     {
-        auto* table = static_cast<gen::WowClientDB_LiquidTypeRec*>(db);
+        auto* table = static_cast<client::WowClientDB_LiquidTypeRec*>(db);
         return LoadNative(bindings::kLiquidType, View(table), file, line, g_type) == Outcome::Loaded;
     }
 
     bool LoadLiquidMaterial(void* db, const char* file, int32_t line)
     {
-        auto* table = static_cast<gen::WowClientDB_LiquidMaterialRec*>(db);
+        auto* table = static_cast<client::WowClientDB_LiquidMaterialRec*>(db);
         return LoadNative(bindings::kLiquidMaterial, View(table), file, line, g_material) == Outcome::Loaded;
     }
 
     void AddLiquidType(void* db, const char* file, int32_t line, uint32_t stringBytes)
     {
-        auto* table = static_cast<gen::WowClientDB_LiquidTypeRec*>(db);
+        auto* table = static_cast<client::WowClientDB_LiquidTypeRec*>(db);
         AddNative(bindings::kLiquidType, View(table), stringBytes, file, line, g_type);
     }
 
     void AddLiquidMaterial(void* db, const char* file, int32_t line, uint32_t stringBytes)
     {
-        auto* table = static_cast<gen::WowClientDB_LiquidMaterialRec*>(db);
+        auto* table = static_cast<client::WowClientDB_LiquidMaterialRec*>(db);
         AddNative(bindings::kLiquidMaterial, View(table), stringBytes, file, line, g_material);
     }
 
     void LoadLiquidTypeTable(void* db, const char* file, int32_t line)
     {
-        native::WowClientDB_Common_LiquidTypeRec_Load(static_cast<gen::WowClientDB_LiquidTypeRec*>(db), nullptr, file, line);
+        native::WowClientDB_Common_LiquidTypeRec_Load(static_cast<client::WowClientDB_LiquidTypeRec*>(db), nullptr, file, line);
     }
 
     void LoadLiquidMaterialTable(void* db, const char* file, int32_t line)
     {
-        native::WowClientDB_Common_LiquidMaterialRec_Load(static_cast<gen::WowClientDB_LiquidMaterialRec*>(db), nullptr,
+        native::WowClientDB_Common_LiquidMaterialRec_Load(static_cast<client::WowClientDB_LiquidMaterialRec*>(db), nullptr,
                                                           file, line);
     }
 
     void LoadStockImageLiquidTables(const char* file, int32_t line)
     {
         namespace off = wxl::offsets;
-        auto* type = reinterpret_cast<gen::WowClientDB_LiquidTypeRec*>(off::g_liquidTypeDB);
-        auto* material = reinterpret_cast<gen::WowClientDB_LiquidMaterialRec*>(off::g_liquidMaterialDB);
+        auto* type = reinterpret_cast<client::WowClientDB_LiquidTypeRec*>(off::g_liquidTypeDB);
+        auto* material = reinterpret_cast<client::WowClientDB_LiquidMaterialRec*>(off::g_liquidMaterialDB);
         g_typeSlots[3] = reinterpret_cast<void*>(off::WowClientDB_LiquidTypeRec::LoadRecords);
         g_materialSlots[3] = reinterpret_cast<void*>(off::WowClientDB_LiquidMaterialRec::LoadRecords);
-        gen::WowClientDB_Base* bases[2] = {type, material};
+        client::WowClientDB_Base* bases[2] = {type, material};
         void** slots[2] = {g_typeSlots, g_materialSlots};
         for (int k = 0; k < 2; ++k)
             if (!bases[k]->vftable)

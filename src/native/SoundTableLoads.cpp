@@ -5,9 +5,8 @@
 // FootstepTerrainLookup 0x0063F9D0), only the record's file name, column count and row size differ (checked in each:
 // `cmp eax, <columns>` at +0x12D, `cmp eax, <row size>` at +0x181). The copy below is the ground effect one's.
 
-// baseline: gen/WowClientDB_Common_GroundEffectTextureRec_Load.gen.cpp 0x00b196e0c408d347
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "tables/SoundTables.hpp"
 
@@ -23,7 +22,7 @@
 
 namespace wxl_db2::native
 {
-    using namespace wxl_db2::gen;
+    using namespace wxl_db2::client;
     using tables::SoundTable;
 
     namespace
@@ -190,6 +189,6 @@ namespace wxl_db2::tables
 {
     void LoadSoundTable(SoundTable table, void* db, const char* file, int32_t line)
     {
-        native::Load(table, static_cast<gen::WowClientDB_Base*>(db), file, line);
+        native::Load(table, static_cast<client::WowClientDB_Base*>(db), file, line);
     }
 }

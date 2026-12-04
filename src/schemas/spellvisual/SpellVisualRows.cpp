@@ -19,7 +19,7 @@ namespace wxl_db2::spellvisual
         const Table& eventTable = t[RetailTables::Event];
         for (const wdc5::Row* r : visualRows)
         {
-            gen::SpellVisualRec v{};
+            client::SpellVisualRec v{};
             v.m_id = static_cast<int32_t>(r->id);
             v.m_animEventSoundID = static_cast<int32_t>(visuals.Value(*r, "AnimEventSoundID"));
             for (int e = 0; e < 3; ++e)
@@ -64,9 +64,9 @@ namespace wxl_db2::spellvisual
                 }
             };
             if (const uint32_t state = visuals.Value(*r, "StateKit"))
-                set(offsetof(gen::SpellVisualRec, m_stateKit), state);
+                set(offsetof(client::SpellVisualRec, m_stateKit), state);
             if (const uint32_t targeting = visuals.Value(*r, "MissileTargetingKit"))
-                set(offsetof(gen::SpellVisualRec, m_missileTargetingKit), targeting);
+                set(offsetof(client::SpellVisualRec, m_missileTargetingKit), targeting);
             if (const auto it = events.find(r->id); it != events.end())
                 for (const wdc5::Row* e : it->second)
                 {
@@ -85,12 +85,12 @@ namespace wxl_db2::spellvisual
                         continue;
                     set(slot, kit);
                 }
-            for (int32_t slot : { offsetof(gen::SpellVisualRec, m_precastKit), offsetof(gen::SpellVisualRec, m_castKit),
-                                  offsetof(gen::SpellVisualRec, m_impactKit), offsetof(gen::SpellVisualRec, m_stateKit),
-                                  offsetof(gen::SpellVisualRec, m_stateDoneKit), offsetof(gen::SpellVisualRec, m_channelKit),
-                                  offsetof(gen::SpellVisualRec, m_casterImpactKit), offsetof(gen::SpellVisualRec, m_targetImpactKit),
-                                  offsetof(gen::SpellVisualRec, m_missileTargetingKit), offsetof(gen::SpellVisualRec, m_instantAreaKit),
-                                  offsetof(gen::SpellVisualRec, m_impactAreaKit), offsetof(gen::SpellVisualRec, m_persistentAreaKit) })
+            for (int32_t slot : { offsetof(client::SpellVisualRec, m_precastKit), offsetof(client::SpellVisualRec, m_castKit),
+                                  offsetof(client::SpellVisualRec, m_impactKit), offsetof(client::SpellVisualRec, m_stateKit),
+                                  offsetof(client::SpellVisualRec, m_stateDoneKit), offsetof(client::SpellVisualRec, m_channelKit),
+                                  offsetof(client::SpellVisualRec, m_casterImpactKit), offsetof(client::SpellVisualRec, m_targetImpactKit),
+                                  offsetof(client::SpellVisualRec, m_missileTargetingKit), offsetof(client::SpellVisualRec, m_instantAreaKit),
+                                  offsetof(client::SpellVisualRec, m_impactAreaKit), offsetof(client::SpellVisualRec, m_persistentAreaKit) })
                 WantKit(static_cast<uint32_t>(*reinterpret_cast<int32_t*>(rec + slot)));
             // A spell the client channels plays the channel kit (UpdateChannelEffects 0x0072BC70): a visual retail
             // gives none (Blizzard: channelled in 3.3.5, not in retail, its hands in the precast kit) plays its precast
@@ -101,11 +101,11 @@ namespace wxl_db2::spellvisual
                 persistent.insert(static_cast<uint32_t>(v.m_persistentAreaKit));
             // The kits that last on a unit (its aura's state, its channel) and those played at a place (missile
             // targeting, the area kits).
-            for (int32_t slot : { offsetof(gen::SpellVisualRec, m_stateKit), offsetof(gen::SpellVisualRec, m_channelKit) })
+            for (int32_t slot : { offsetof(client::SpellVisualRec, m_stateKit), offsetof(client::SpellVisualRec, m_channelKit) })
                 if (const int32_t kit = *reinterpret_cast<int32_t*>(rec + slot))
                     lasting.insert(static_cast<uint32_t>(kit));
-            for (int32_t slot : { offsetof(gen::SpellVisualRec, m_missileTargetingKit), offsetof(gen::SpellVisualRec, m_instantAreaKit),
-                                  offsetof(gen::SpellVisualRec, m_impactAreaKit), offsetof(gen::SpellVisualRec, m_persistentAreaKit) })
+            for (int32_t slot : { offsetof(client::SpellVisualRec, m_missileTargetingKit), offsetof(client::SpellVisualRec, m_instantAreaKit),
+                                  offsetof(client::SpellVisualRec, m_impactAreaKit), offsetof(client::SpellVisualRec, m_persistentAreaKit) })
                 if (const int32_t kit = *reinterpret_cast<int32_t*>(rec + slot))
                     placed.insert(static_cast<uint32_t>(kit));
             out.visuals.push_back(v);
