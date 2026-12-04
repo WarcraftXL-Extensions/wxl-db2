@@ -10,6 +10,7 @@
 #include "api/Services.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <vector>
 
 using namespace wxl;
@@ -148,6 +149,49 @@ namespace wxl_db2
 
         uint32_t __cdecl ZoneLightIds(int mapId, uint32_t* out, uint32_t max) { return light::ZoneLightIds(mapId, out, max); }
 
+        uint32_t __cdecl LightRows(WXL_LightRow* out, uint32_t max)
+        {
+            if (!out) max = 0;
+            std::vector<light::LightRow> rows(max);
+            const uint32_t count = light::LightRows(rows.data(), max);
+            for (uint32_t i = 0; i < count && i < max; ++i)
+            {
+                const light::LightRow& r = rows[i];
+                WXL_LightRow& o = out[i];
+                o.id = r.id;
+                o.continentId = r.continentId;
+                CopyArray(r.coords, o.gameCoords);
+                o.falloffStart = r.falloffStart;
+                o.falloffEnd = r.falloffEnd;
+                std::copy(std::begin(r.params), std::end(r.params), o.paramsIds);
+            }
+            return count;
+        }
+
+        uint32_t __cdecl ParamsRows(WXL_LightParamsRow* out, uint32_t max)
+        {
+            if (!out) max = 0;
+            std::vector<light::ParamsRow> rows(max);
+            const uint32_t count = light::ParamsRows(rows.data(), max);
+            for (uint32_t i = 0; i < count && i < max; ++i)
+            {
+                const light::ParamsRow& r = rows[i];
+                out[i] = { r.id, r.highlightSky, r.lightSkyboxId, r.cloudTypeId, r.flags, r.glow,
+                           r.waterShallowAlpha, r.waterDeepAlpha, r.oceanShallowAlpha, r.oceanDeepAlpha };
+            }
+            return count;
+        }
+
+        uint32_t __cdecl SkyboxRows(WXL_LightSkyboxRow* out, uint32_t max)
+        {
+            if (!out) max = 0;
+            std::vector<light::SkyboxRow> rows(max);
+            const uint32_t count = light::SkyboxRows(rows.data(), max);
+            for (uint32_t i = 0; i < count && i < max; ++i)
+                out[i] = { rows[i].id, rows[i].name, rows[i].flags, rows[i].skyboxFdid, rows[i].celestialSkyboxFdid };
+            return count;
+        }
+
         void __cdecl SetMapOverride(int mapId) { light::SetMapOverride(mapId); }
         int __cdecl MapOverride() { return light::MapOverride(); }
         void __cdecl SetTimeOverride(float timeHalfMinutes) { light::SetTimeOverride(timeHalfMinutes); }
@@ -160,7 +204,8 @@ namespace wxl_db2
             WXL_DB2_ENTRY(StatusCounts), WXL_DB2_ENTRY(Evaluate), WXL_DB2_ENTRY(Current),
             WXL_DB2_ENTRY(SetMapOverride), WXL_DB2_ENTRY(MapOverride), WXL_DB2_ENTRY(SetTimeOverride),
             WXL_DB2_ENTRY(TimeOverride), WXL_DB2_ENTRY(WorldTimeHalfMinutes), WXL_DB2_ENTRY(EvaluateParams),
-            WXL_DB2_ENTRY(ZoneLightsAt), WXL_DB2_ENTRY(ZoneLightIds),
+            WXL_DB2_ENTRY(ZoneLightsAt), WXL_DB2_ENTRY(ZoneLightIds), WXL_DB2_ENTRY(LightRows),
+            WXL_DB2_ENTRY(ParamsRows), WXL_DB2_ENTRY(SkyboxRows),
         };
     }
 

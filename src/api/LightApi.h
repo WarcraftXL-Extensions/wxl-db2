@@ -65,6 +65,35 @@ typedef struct WXL_ZoneLightHit
     float depth;        ///< yards inside the polygon's edge; negative outside
 } WXL_ZoneLightHit;
 
+/// A Light row as the retail table holds it: game coordinates and falloffs in yards (all three coordinates 0: the map's
+/// global light), the eight LightParams sets (clear, clear underwater, storm, storm underwater, death, three more; 0 none).
+typedef struct WXL_LightRow
+{
+    uint32_t id;
+    int32_t  continentId;
+    float    gameCoords[3];
+    float    falloffStart, falloffEnd;
+    uint32_t paramsIds[8];
+} WXL_LightRow;
+
+/// A LightParams row's columns besides its day curves; the integer columns raw.
+typedef struct WXL_LightParamsRow
+{
+    uint32_t id;
+    uint32_t highlightSky, lightSkyboxId, cloudTypeId, flags;
+    float    glow;
+    float    waterShallowAlpha, waterDeepAlpha, oceanShallowAlpha, oceanDeepAlpha;
+} WXL_LightParamsRow;
+
+/// A LightSkybox row; `name` is the table's string (valid for the process, "" when the row holds none), often a label
+/// and not a path: the model is the one SkyboxFileDataID names.
+typedef struct WXL_LightSkyboxRow
+{
+    uint32_t    id;
+    const char* name;
+    uint32_t    flags, skyboxFdid, celestialSkyboxFdid;
+} WXL_LightSkyboxRow;
+
 typedef struct WXL_LightApi
 {
     uint32_t structSize;
@@ -110,6 +139,13 @@ typedef struct WXL_LightApi
 
     /// The Light ids the map's zone lights name, at most `max` written. @return how many the map has.
     uint32_t(__cdecl* ZoneLightIds)(int mapId, uint32_t* out, uint32_t max);
+
+    /// The rows of Light, LightParams and LightSkybox in file order, copies and rows of id 0 included, at most `max`
+    /// written (`out` may be NULL, to count). @return how many the table holds; 0 while the tables do not load, and for
+    /// LightSkybox when the data holds none. The first call loads the tables.
+    uint32_t(__cdecl* LightRows)(WXL_LightRow* out, uint32_t max);
+    uint32_t(__cdecl* ParamsRows)(WXL_LightParamsRow* out, uint32_t max);
+    uint32_t(__cdecl* SkyboxRows)(WXL_LightSkyboxRow* out, uint32_t max);
 } WXL_LightApi;
 
 #ifdef __cplusplus

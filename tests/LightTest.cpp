@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <direct.h>
@@ -159,6 +160,73 @@ int main()
                 named = named && name && tables->skybox->Value(k, "SkyboxFileDataID") != 0;
             }
         Check(named, "LightSkybox: each row a name (a label or a path) and a skybox FileDataID");
+    }
+
+    // The row reads wxl.light hands out: every row in file order, by the same columns as above.
+    {
+        const light::LightTables* tables = light::LoadedTables();
+        const wxl_db2::Table& lights = *tables->light;
+        const wxl_db2::Table& paramsTable = *tables->params;
+
+        Check(light::LightRows(nullptr, 0) == status.lights && light::ParamsRows(nullptr, 0) == status.params &&
+                  light::SkyboxRows(nullptr, 0) == status.skyboxes,
+              "the row reads count every row the status counts (no output buffer)");
+
+        std::vector<light::LightRow> lightRows(status.lights);
+        Check(light::LightRows(lightRows.data(), static_cast<uint32_t>(lightRows.size())) == status.lights,
+              "LightRows returns the table's row count");
+        bool sameOrder = lightRows.size() == lights.Rows().size();
+        for (size_t i = 0; sameOrder && i < lightRows.size(); ++i)
+            sameOrder = lightRows[i].id == lights.Rows()[i].id;
+        Check(sameOrder, "LightRows: every row, in file order");
+        const auto findLight = [&](uint32_t id) {
+            for (const light::LightRow& r : lightRows)
+                if (r.id == id) return &r;
+            return static_cast<const light::LightRow*>(nullptr);
+        };
+        const light::LightRow* g = findLight(13346);
+        Check(g && g->continentId == 2706 && g->coords[0] == 0.0f && g->coords[1] == 0.0f && g->coords[2] == 0.0f &&
+                  g->params[0] == 6412 && g->params[1] == 9 && g->params[4] == 3 && g->params[7] == 0,
+              "LightRows 13346: map 2706, no coordinates (the global light), sets 6412, 9 and 3");
+        const light::LightRow* p = findLight(13506);
+        Check(p && p->continentId == 2706 && Near(p->coords[0], inside[0]) && Near(p->coords[1], inside[1]) &&
+                  Near(p->coords[2], inside[2]) && p->falloffEnd > p->falloffStart && p->falloffStart > 90.0f &&
+                  p->params[0] == 6463,
+              "LightRows 13506: game coordinates, falloffs in yards, set 6463");
+
+        // A short buffer gets the first rows and the full count back.
+        light::LightRow two[2];
+        Check(light::LightRows(two, 2) == status.lights && two[0].id == lights.Rows()[0].id && two[1].id == lights.Rows()[1].id,
+              "LightRows with a short buffer: the first rows written, the full count returned");
+
+        std::vector<light::ParamsRow> paramsRows(status.params);
+        Check(light::ParamsRows(paramsRows.data(), static_cast<uint32_t>(paramsRows.size())) == status.params,
+              "ParamsRows returns the table's row count");
+        const light::ParamsRow* set6412 = nullptr;
+        for (const light::ParamsRow& r : paramsRows)
+            if (r.id == 6412) set6412 = &r;
+        Check(set6412 && Near(set6412->glow, 0.25f) && set6412->flags == 256 && set6412->lightSkyboxId == 0 &&
+                  set6412->highlightSky == paramsTable.Value(*paramsTable.Find(6412), "HighlightSky"),
+              "ParamsRows 6412: glow, flags, no skybox, HighlightSky raw");
+        Check(set6412 && Near(set6412->waterShallowAlpha, global.waterShallowAlpha) &&
+                  Near(set6412->oceanDeepAlpha, global.oceanDeepAlpha) && set6412->cloudTypeId == global.cloudTypeId,
+              "ParamsRows 6412: the alphas and the cloud type are the ones Evaluate fills");
+
+        const uint32_t skyboxCount = light::SkyboxRows(nullptr, 0);
+        std::vector<light::SkyboxRow> skyboxRows(skyboxCount);
+        Check(light::SkyboxRows(skyboxRows.data(), skyboxCount) == skyboxCount, "SkyboxRows returns the table's row count");
+        bool skyboxesRead = true;
+        for (size_t i = 0; skyboxesRead && i < skyboxRows.size(); ++i)
+        {
+            const light::SkyboxRow& r = skyboxRows[i];
+            const wxl_db2::wdc5::Row& row = tables->skybox->Rows()[i];
+            const char* name = tables->skybox->String(row, "Name");
+            skyboxesRead = r.id == row.id && r.name && name && std::strcmp(r.name, name) == 0 &&
+                           r.skyboxFdid == tables->skybox->Value(row, "SkyboxFileDataID") &&
+                           r.celestialSkyboxFdid == tables->skybox->Value(row, "CelestialSkyboxFileDataID") &&
+                           r.flags == tables->skybox->Value(row, "Flags");
+        }
+        Check(skyboxesRead, "SkyboxRows: id, name, flags and both FileDataIDs of every row, in file order");
     }
 
     const light::LightState none = light::Evaluate(99999, far, 0.0f);

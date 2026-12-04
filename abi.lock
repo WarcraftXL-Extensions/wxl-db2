@@ -2480,7 +2480,7 @@ struct WXL_LegacyLook size=20 align=4
   10 | uint8_t[2] padding
   12 | uint32_t namedOptions
   16 | uint32_t matchedOptions
-struct WXL_LightApi size=64 align=4
+struct WXL_LightApi size=76 align=4
   0 | uint32_t structSize
   4 | uint32_t apiVersion
   8 | int (*)(void) __attribute__((cdecl)) StatusLoaded
@@ -2497,10 +2497,37 @@ struct WXL_LightApi size=64 align=4
   52 | int (*)(uint32_t, float, WXL_LightState *) __attribute__((cdecl)) EvaluateParams
   56 | uint32_t (*)(int, const float *, float, WXL_ZoneLightHit *, uint32_t) __attribute__((cdecl)) ZoneLightsAt
   60 | uint32_t (*)(int, uint32_t *, uint32_t) __attribute__((cdecl)) ZoneLightIds
+  64 | uint32_t (*)(WXL_LightRow *, uint32_t) __attribute__((cdecl)) LightRows
+  68 | uint32_t (*)(WXL_LightParamsRow *, uint32_t) __attribute__((cdecl)) ParamsRows
+  72 | uint32_t (*)(WXL_LightSkyboxRow *, uint32_t) __attribute__((cdecl)) SkyboxRows
+struct WXL_LightParamsRow size=40 align=4
+  0 | uint32_t id
+  4 | uint32_t highlightSky
+  8 | uint32_t lightSkyboxId
+  12 | uint32_t cloudTypeId
+  16 | uint32_t flags
+  20 | float glow
+  24 | float waterShallowAlpha
+  28 | float waterDeepAlpha
+  32 | float oceanShallowAlpha
+  36 | float oceanDeepAlpha
 struct WXL_LightRgb size=12 align=4
   0 | float r
   4 | float g
   8 | float b
+struct WXL_LightRow size=60 align=4
+  0 | uint32_t id
+  4 | int32_t continentId
+  8 | float[3] gameCoords
+  20 | float falloffStart
+  24 | float falloffEnd
+  28 | uint32_t[8] paramsIds
+struct WXL_LightSkyboxRow size=20 align=4
+  0 | uint32_t id
+  4 | const char * name
+  8 | uint32_t flags
+  12 | uint32_t skyboxFdid
+  16 | uint32_t celestialSkyboxFdid
 struct WXL_LightState size=492 align=4
   0 | int valid
   4 | uint32_t lightId
