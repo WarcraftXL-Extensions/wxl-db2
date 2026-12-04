@@ -23,7 +23,7 @@ namespace wxl_db2::bindings
         {0x04C, Kind::String, 1, 4, Cast::Copy}, // m_texture[4] <- Texture[4]
         {0x050, Kind::String, 1, 5, Cast::Copy}, // m_texture[5] <- Texture[5]
         {0x008, Kind::Int, 2, 0, Cast::Copy}, // m_flags <- Flags
-        {0x00C, Kind::Int, 3, 0, Cast::Unsigned8}, // m_soundBank <- SoundBank
+        {0x00C, Kind::Int, 3, 0, Cast::Unsigned8}, // m_basicType <- SoundBank
         {0x018, Kind::Float, 6, 0, Cast::Copy}, // m_maxDarkenDepth <- MaxDarkenDepth
         {0x01C, Kind::Float, 7, 0, Cast::Copy}, // m_fogDarkenIntensity <- FogDarkenIntensity
         {0x020, Kind::Float, 8, 0, Cast::Copy}, // m_ambDarkenIntensity <- AmbDarkenIntensity

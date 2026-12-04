@@ -1,0 +1,16 @@
+COLUMNS
+int ID
+string Name
+float Box
+float Bounds
+int Sound
+int Extra // a column no record field holds
+
+LAYOUT 0000BB01
+BUILD 1.0.0.1
+$id$ID<32>
+Name
+Box[6]
+Bounds[6]
+Sound<8>
+Extra<32>

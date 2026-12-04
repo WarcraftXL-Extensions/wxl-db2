@@ -15,12 +15,12 @@ namespace wxl_db2::bindings
     // Record offset, kind, physical field, element, cast.
     inline constexpr Bound kGameObjectDisplayInfoBound[] = {
         {0x000, Kind::Id, 0, 0, Cast::Copy}, // m_id <- ID
-        {0x030, Kind::Float, 0, 0, Cast::Copy}, // m_geoBox[0] <- GeoBox[0]
-        {0x034, Kind::Float, 0, 1, Cast::Copy}, // m_geoBox[1] <- GeoBox[1]
-        {0x038, Kind::Float, 0, 2, Cast::Copy}, // m_geoBox[2] <- GeoBox[2]
-        {0x03C, Kind::Float, 0, 3, Cast::Copy}, // m_geoBox[3] <- GeoBox[3]
-        {0x040, Kind::Float, 0, 4, Cast::Copy}, // m_geoBox[4] <- GeoBox[4]
-        {0x044, Kind::Float, 0, 5, Cast::Copy}, // m_geoBox[5] <- GeoBox[5]
+        {0x030, Kind::Float, 0, 0, Cast::Copy}, // m_geoBoxMin[0] <- GeoBox[0]
+        {0x034, Kind::Float, 0, 1, Cast::Copy}, // m_geoBoxMin[1] <- GeoBox[1]
+        {0x038, Kind::Float, 0, 2, Cast::Copy}, // m_geoBoxMin[2] <- GeoBox[2]
+        {0x03C, Kind::Float, 0, 3, Cast::Copy}, // m_geoBoxMax[0] <- GeoBox[3]
+        {0x040, Kind::Float, 0, 4, Cast::Copy}, // m_geoBoxMax[1] <- GeoBox[4]
+        {0x044, Kind::Float, 0, 5, Cast::Copy}, // m_geoBoxMax[2] <- GeoBox[5]
         {0x004, Kind::FileName, 1, 0, Cast::Copy}, // m_modelName <- the name of FileDataID
     };
 

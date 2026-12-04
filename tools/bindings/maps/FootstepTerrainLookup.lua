@@ -5,5 +5,4 @@ return {
     table = "FootstepTerrainLookup",
     record = "FootstepTerrainLookupRec",
     file = "DBFilesClient\\FootstepTerrainLookup.db2",
-    names = { SoundIDSplash = "m_soundIdsplash" },
 }

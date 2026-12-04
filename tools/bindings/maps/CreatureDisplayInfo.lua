@@ -4,7 +4,7 @@ return {
     table = "CreatureDisplayInfo",
     record = "CreatureDisplayInfoRec",
     file = "DBFilesClient\\CreatureDisplayInfo.db2",
-    names = { NPCSoundID = "m_NPCSoundID" },
+    names = { NPCSoundID = "m_npcsoundID" },
     -- CCharacterComponent::ReplaceMonsterSkin (0x004F20C0) puts the model's folder in front of each name: a skin is
     -- written as its file's base name, without the extension, as the client's own rows hold them. The retail fourth
     -- skin has no field.

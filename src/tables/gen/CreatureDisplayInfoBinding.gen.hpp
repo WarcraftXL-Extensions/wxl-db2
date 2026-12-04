@@ -16,6 +16,7 @@ namespace wxl_db2::bindings
     inline constexpr Bound kCreatureDisplayInfoBound[] = {
         {0x000, Kind::Id, 0, 0, Cast::Copy}, // m_id <- ID
         {0x004, Kind::Int, 1, 0, Cast::Unsigned16}, // m_modelID <- ModelID
+        {0x028, Kind::Int, 3, 0, Cast::Sign8}, // m_sizeClass <- SizeClass
         {0x010, Kind::Float, 4, 0, Cast::Copy}, // m_creatureModelScale <- CreatureModelScale
         {0x014, Kind::Int, 5, 0, Cast::Unsigned8}, // m_creatureModelAlpha <- CreatureModelAlpha
         {0x00C, Kind::Int, 7, 0, Cast::Copy}, // m_extendedDisplayInfoID <- ExtendedDisplayInfoID
@@ -30,7 +31,7 @@ namespace wxl_db2::bindings
     inline constexpr Untranslated kCreatureDisplayInfoUntranslated[] = {
         {0x008, 2, "SoundID", "m_soundID"}, // a retail CreatureSoundData id, a table wxl-db2 does not add to
         {0x02C, 6, "BloodID", "m_bloodID"}, // a retail UnitBlood id, a table wxl-db2 does not add to
-        {0x030, 8, "NPCSoundID", "m_NPCSoundID"}, // a retail NPCSounds id, a table wxl-db2 does not add to
+        {0x030, 8, "NPCSoundID", "m_npcsoundID"}, // a retail NPCSounds id, a table wxl-db2 does not add to
         {0x034, 9, "ParticleColorID", "m_particleColorID"}, // a retail ParticleColor id, a table wxl-db2 does not add to
         {0x03C, 12, "ObjectEffectPackageID", "m_objectEffectPackageID"}, // a retail ObjectEffectPackage id, a table wxl-db2 does not add to
     };
@@ -47,14 +48,12 @@ namespace wxl_db2::bindings
 
     // Record fields no column fills (the constructor's value):
     //   0x008 m_soundID
-    //   0x028 m_bloodLevel
     //   0x02C m_bloodID
-    //   0x030 m_NPCSoundID
+    //   0x030 m_npcsoundID
     //   0x034 m_particleColorID
     //   0x038 m_creatureGeosetData
     //   0x03C m_objectEffectPackageID
     // Columns never decoded:
-    //   SizeClass: no field in CreatureDisplayInfoRec
     //   PortraitCreatureDisplayInfoID: no field in CreatureDisplayInfoRec
     //   AnimReplacementSetID: no field in CreatureDisplayInfoRec
     //   Flags: no field in CreatureDisplayInfoRec

@@ -18,7 +18,7 @@ namespace wxl_db2::bindings
         {0x004, Kind::Int, 0, 0, Cast::Unsigned16}, // m_creatureFootstepID <- CreatureFootstepID
         {0x008, Kind::Int, 1, 0, Cast::Sign8}, // m_terrainSoundID <- TerrainSoundID
         {0x00C, Kind::Int, 2, 0, Cast::Copy}, // m_soundID <- SoundID
-        {0x010, Kind::Int, 3, 0, Cast::Copy}, // m_soundIdsplash <- SoundIDSplash
+        {0x010, Kind::Int, 3, 0, Cast::Copy}, // m_soundIDSplash <- SoundIDSplash
     };
 
     // Record fields no column fills (the constructor's value): none

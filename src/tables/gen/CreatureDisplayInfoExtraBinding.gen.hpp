@@ -41,17 +41,17 @@ namespace wxl_db2::bindings
     //   0x014 m_hairStyleID
     //   0x018 m_hairColorID
     //   0x01C m_facialHairID
-    //   0x020 m_NPCItemDisplay[0]
-    //   0x024 m_NPCItemDisplay[1]
-    //   0x028 m_NPCItemDisplay[2]
-    //   0x02C m_NPCItemDisplay[3]
-    //   0x030 m_NPCItemDisplay[4]
-    //   0x034 m_NPCItemDisplay[5]
-    //   0x038 m_NPCItemDisplay[6]
-    //   0x03C m_NPCItemDisplay[7]
-    //   0x040 m_NPCItemDisplay[8]
-    //   0x044 m_NPCItemDisplay[9]
-    //   0x048 m_NPCItemDisplay[10]
+    //   0x020 m_npcitemDisplay[0]
+    //   0x024 m_npcitemDisplay[1]
+    //   0x028 m_npcitemDisplay[2]
+    //   0x02C m_npcitemDisplay[3]
+    //   0x030 m_npcitemDisplay[4]
+    //   0x034 m_npcitemDisplay[5]
+    //   0x038 m_npcitemDisplay[6]
+    //   0x03C m_npcitemDisplay[7]
+    //   0x040 m_npcitemDisplay[8]
+    //   0x044 m_npcitemDisplay[9]
+    //   0x048 m_npcitemDisplay[10]
     //   0x04C m_flags
     // Columns never decoded:
     //   DisplayClassID: no field in CreatureDisplayInfoExtraRec

@@ -388,7 +388,9 @@ The tests, declared in the root `CMakeLists.txt`:
 - `wxl-db2-liquid-bindings` loads a newer client's liquid tables (`WXL_DB2_DIR`) and compares each row
   with another reader's dump (`WXL_DB2_ORACLE`), alone and beside the client's own `.dbc`
   (`WXL_DB2_STOCK_DBC`); `wxl-db2-bindings` checks the committed bindings
-  against the table definitions (`WXL_DBD_DIR`). Both are skipped without those folders;
+  against the table definitions (`WXL_DBD_DIR`) and the client records of the SDK's offsets headers (`WXL_SDK_INCLUDE`,
+  found beside the WarcraftXL package). Both are skipped without those folders; `wxl-db2-bindings-tool` runs the
+  binding writer on its fixture;
 - `wxl-db2-liquid-export` loads a map's reduced liquid tables (`WXL_DB2_EXPORT_DIR`) beside the full retail files
   (`WXL_DB2_REFERENCE_DIR`): every row equal, then beside the client's `.dbc` (`WXL_DB2_STOCK_DBC`) every type found;
   `wxl-db2-light-test` evaluates the lighting of a `DBFilesClient\` folder (`WXL_DB2_LIGHT_ROOT`, `WXL_DB2_LIGHT_EXPECT`

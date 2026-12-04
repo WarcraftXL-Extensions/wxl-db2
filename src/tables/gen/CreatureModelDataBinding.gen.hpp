@@ -15,12 +15,12 @@ namespace wxl_db2::bindings
     // Record offset, kind, physical field, element, cast.
     inline constexpr Bound kCreatureModelDataBound[] = {
         {0x000, Kind::Id, 0, 0, Cast::Copy}, // m_id <- ID
-        {0x044, Kind::Float, 0, 0, Cast::Copy}, // m_geoBox[0] <- GeoBox[0]
-        {0x048, Kind::Float, 0, 1, Cast::Copy}, // m_geoBox[1] <- GeoBox[1]
-        {0x04C, Kind::Float, 0, 2, Cast::Copy}, // m_geoBox[2] <- GeoBox[2]
-        {0x050, Kind::Float, 0, 3, Cast::Copy}, // m_geoBox[3] <- GeoBox[3]
-        {0x054, Kind::Float, 0, 4, Cast::Copy}, // m_geoBox[4] <- GeoBox[4]
-        {0x058, Kind::Float, 0, 5, Cast::Copy}, // m_geoBox[5] <- GeoBox[5]
+        {0x044, Kind::Float, 0, 0, Cast::Copy}, // m_geoBoxMinX <- GeoBox[0]
+        {0x048, Kind::Float, 0, 1, Cast::Copy}, // m_geoBoxMinY <- GeoBox[1]
+        {0x04C, Kind::Float, 0, 2, Cast::Copy}, // m_geoBoxMinZ <- GeoBox[2]
+        {0x050, Kind::Float, 0, 3, Cast::Copy}, // m_geoBoxMaxX <- GeoBox[3]
+        {0x054, Kind::Float, 0, 4, Cast::Copy}, // m_geoBoxMaxY <- GeoBox[4]
+        {0x058, Kind::Float, 0, 5, Cast::Copy}, // m_geoBoxMaxZ <- GeoBox[5]
         {0x004, Kind::Int, 1, 0, Cast::Copy}, // m_flags <- Flags
         {0x008, Kind::FileName, 2, 0, Cast::Copy}, // m_modelName <- the name of FileDataID
         {0x01C, Kind::Float, 7, 0, Cast::Copy}, // m_footprintTextureLength <- FootprintTextureLength

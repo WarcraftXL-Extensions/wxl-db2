@@ -9,6 +9,7 @@ return {
         FileDataID = { field = "m_modelName", extension = "m2" },
     },
     names = {
+        GeoBox = { "m_geoBoxMinX", "m_geoBoxMinY", "m_geoBoxMinZ", "m_geoBoxMaxX", "m_geoBoxMaxY", "m_geoBoxMaxZ" },
         FootstepCameraEffectID = "m_footstepShakeSize",
         DeathThudCameraEffectID = "m_deathThudShakeSize",
     },

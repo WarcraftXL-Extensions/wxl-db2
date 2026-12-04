@@ -5,6 +5,7 @@ return {
     table = "GameObjectDisplayInfo",
     record = "GameObjectDisplayInfoRec",
     file = "DBFilesClient\\GameObjectDisplayInfo.db2",
+    names = { GeoBox = { "m_geoBoxMin", "m_geoBoxMax" } },
     files = {
         FileDataID = { field = "m_modelName", extension = "m2" },
     },

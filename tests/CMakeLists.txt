@@ -7,6 +7,10 @@ set(WXL_DB2_STOCK_DBC "$ENV{WXL_DB2_STOCK_DBC}" CACHE PATH "A folder of the clie
 set(WXL_DB2_DIR "$ENV{WXL_DB2_DIR}" CACHE PATH "A folder holding dbfilesclient\\ of a newer client")
 set(WXL_DB2_ORACLE "$ENV{WXL_DB2_ORACLE}" CACHE PATH "The independent reader's dump of the retail liquid tables")
 set(WXL_DBD_DIR "$ENV{WXL_DBD_DIR}" CACHE PATH "The table definitions (.dbd) the bindings were written from")
+# The SDK's offsets headers (wxl/offsets/<Rec>.hpp), which give the client records the bindings fill. WarcraftXL_DIR is
+# <prefix>/lib/cmake/WarcraftXL, the headers are in <prefix>/include.
+get_filename_component(WXL_SDK_PREFIX "${WarcraftXL_DIR}/../../.." ABSOLUTE)
+find_path(WXL_SDK_INCLUDE wxl/offsets/LightRec.hpp HINTS "${WXL_SDK_PREFIX}/include")
 
 wxl_add_stock_test(wxl-db2-liquid-stock SOURCES LiquidStockTest.cpp ${WXL_DB2_GEN} LINK wxl-db2-tables)
 target_include_directories(wxl-db2-liquid-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -25,8 +29,15 @@ set_tests_properties(wxl-db2-liquid-bindings PROPERTIES LABELS corpus
 find_program(WXL_LUAJIT NAMES luajit luajit-2.1)
 if(WXL_LUAJIT)
     add_test(NAME wxl-db2-bindings COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/bindings/check.lua" "${PROJECT_SOURCE_DIR}")
+    # Empty when find_path found nothing, so the check is skipped rather than run on a missing folder.
+    set(WXL_SDK_INCLUDE_ENV "")
+    if(WXL_SDK_INCLUDE)
+        set(WXL_SDK_INCLUDE_ENV "${WXL_SDK_INCLUDE}")
+    endif()
     set_tests_properties(wxl-db2-bindings PROPERTIES SKIP_RETURN_CODE 77
-        ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_DB2_DIR=${WXL_DB2_DIR}")
+        ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_DB2_DIR=${WXL_DB2_DIR};WXL_SDK_INCLUDE=${WXL_SDK_INCLUDE_ENV}")
+    # The binding writer on its fixture: the SDK header reader and a column filling a list of fields.
+    add_test(NAME wxl-db2-bindings-tool COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/bindings/tests/test.lua")
     # The catalogue generator on its fixture, and the committed catalogue against the definitions (skipped without them).
     add_test(NAME wxl-db2-catalog COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/tests/test.lua")
     add_test(NAME wxl-db2-catalog-check COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/check.lua" "${PROJECT_SOURCE_DIR}")

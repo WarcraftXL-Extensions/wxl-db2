@@ -1,12 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Writes a table's binding: which client record field each retail column fills, from a .dbd, the file's layout
--- and the client's record layout.
+-- and the client's record layout in the SDK's offsets headers (<include dir>/wxl/offsets/<Rec>.hpp).
 --
 --   luajit tools/bindings/bind.lua --map tools/bindings/maps/LiquidType.lua --dbd <dir or file.dbd>
---          (--db2 <file.db2> | --layout <hex>) [--types src/gen/Types.gen.hpp] [--out <file>] [--check]
+--          (--db2 <file.db2> | --layout <hex>) --sdk <include dir> [--out <file>] [--check]
 --
 -- A record field takes the column of its name by rule (`MaxDarkenDepth` fills `m_maxDarkenDepth`), or the map's
--- name; arrays bind element by element up to the shorter. A record field without a column, or whose column the
+-- name; arrays bind element by element up to the shorter. A map may name a list of fields for one column: the
+-- column's elements fill the fields' elements in turn (`GeoBox[6]` into six scalars, or into two arrays of 3).
+-- A field the map names must exist in the record. A record field without a column, or whose column the
 -- map marks as meaning something else in the client, keeps the record constructor's value; a column no field
 -- takes is never decoded. Both are listed in the output. A FileDataID column the map names in `files` fills a
 -- path field with the id's canonical name (its extension, and the folder the client puts in front of the field).
@@ -23,7 +25,7 @@ local function usage(why)
     os.exit(2)
 end
 
-local opts = { types = "src/gen/Types.gen.hpp" }
+local opts = {}
 local i = 1
 while i <= #arg do
     local a = arg[i]
@@ -52,9 +54,10 @@ end
 local layout = opts.layout and tonumber(opts.layout, 16) or (opts.db2 and layoutOf(opts.db2))
 if not layout then usage("--db2 or --layout is required") end
 if not opts.dbd then usage("--dbd is required") end
+if not opts.sdk then usage("--sdk is required (the folder holding wxl/offsets)") end
 local dbdPath = opts.dbd:match("%.dbd$") and opts.dbd or (opts.dbd .. "/" .. map.table .. ".dbd")
 local def = dbd.Read(dbdPath, layout)
-local record = rec.Read(opts.types, map.record)
+local record = rec.Read(opts.sdk, map.record)
 
 local function ruleName(column)
     return "m_" .. column:sub(1, 1):lower() .. column:sub(2)
@@ -83,6 +86,7 @@ end
 
 local bound, untranslated, unread, filled, files = {}, {}, {}, {}, {}
 local idField = map.id or "m_id"
+if map.id and not byField[map.id] then error("bind: no field " .. map.id .. " in " .. record.name) end
 if byField[idField] then
     bound[#bound + 1] = { offset = byField[idField].offset, kind = "Id", field = 0, element = 0, cast = "Copy",
                           what = idField .. " <- " .. (idColumn or "the row id") }
@@ -95,12 +99,32 @@ if map.generated then
                           what = map.generated .. " <- " .. (idColumn or "the row id") }
     filled[map.generated] = { [0] = true }
 end
+
+-- The record elements a bound column fills in order: each element of each named field in turn.
+local function slotsOf(column, names)
+    local slots = {}
+    for _, name in ipairs(names) do
+        local t = type(name) == "string" and byField[name]
+        if not t then error(string.format("bind: %s names %s, no field of %s", column, tostring(name), record.name)) end
+        for e = 0, t.count - 1 do slots[#slots + 1] = { field = t, element = e } end
+    end
+    return slots
+end
+
 for _, f in ipairs(physical) do
     if f.id then goto continue end
     local file = (map.files or {})[f.name]
-    local name = file and file.field or (map.names or {})[f.name] or ruleName(f.name)
-    local target = byField[name]
+    local mapped = (map.names or {})[f.name]
+    local name = file and file.field or mapped or ruleName(f.name)
+    local listed = type(name) == "table"
+    local target = not listed and byField[name] or nil
     local why = (map.untranslated or {})[f.name]
+    if listed and (file or why or #name == 0) then
+        error(string.format("bind: %s names a list of fields, which only a bound column can", f.name))
+    end
+    if mapped and not listed and not target then
+        error(string.format("bind: the map names %s for %s, no field of %s", tostring(mapped), f.name, record.name))
+    end
     if file then
         if not target or target.type ~= "string" or f.type ~= "int" then
             error(string.format("bind: %s is not an id column filling the path %s::%s", f.name, record.name, name))
@@ -125,27 +149,34 @@ for _, f in ipairs(physical) do
         end
     elseif why and target then
         untranslated[#untranslated + 1] = { offset = target.offset, field = f.index, column = f.name, rec = name, why = why }
-    elseif not target then
+    elseif not target and not listed then
         unread[#unread + 1] = { column = f.name, from = 0, to = f.count, why = "no field in " .. record.name }
     else
         local want = (f.type == "locstring") and "string" or f.type
-        if want ~= target.type then
-            error(string.format("bind: %s is a %s column, %s::%s a %s", f.name, f.type, record.name, name, target.ctype))
+        local names = listed and name or { name }
+        local slots = slotsOf(f.name, names)
+        for _, s in ipairs(slots) do
+            if want ~= s.field.type then
+                error(string.format("bind: %s is a %s column, %s::%s a %s", f.name, f.type, record.name, s.field.name,
+                                    s.field.ctype))
+            end
         end
-        local n = math.min(f.count, target.count)
-        filled[name] = {}
+        local n = math.min(f.count, #slots)
         for e = 0, n - 1 do
+            local s = slots[e + 1]
+            local el = s.field.count > 1 and ("[" .. s.element .. "]") or ""
             bound[#bound + 1] = {
-                offset = target.offset + e * 4, kind = want == "string" and "String" or (want == "float" and "Float" or "Int"),
+                offset = s.field.offset + s.element * 4,
+                kind = want == "string" and "String" or (want == "float" and "Float" or "Int"),
                 field = f.index, element = e, cast = cast(f),
-                what = string.format("%s%s <- %s%s", name, target.count > 1 and ("[" .. e .. "]") or "", f.name,
-                                     f.count > 1 and ("[" .. e .. "]") or ""),
+                what = string.format("%s%s <- %s%s", s.field.name, el, f.name, f.count > 1 and ("[" .. e .. "]") or ""),
             }
-            filled[name][e] = true
+            filled[s.field.name] = filled[s.field.name] or {}
+            filled[s.field.name][s.element] = true
         end
         if f.count > n then
-            unread[#unread + 1] = { column = f.name, from = n, to = f.count, why = record.name .. "::" .. name ..
-                                    " holds " .. target.count }
+            unread[#unread + 1] = { column = f.name, from = n, to = f.count, why = record.name .. "::" ..
+                                    table.concat(names, ", ") .. (#names > 1 and " hold " or " holds ") .. #slots }
         end
     end
     ::continue::
