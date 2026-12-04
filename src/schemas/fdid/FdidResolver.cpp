@@ -5,8 +5,9 @@
 #include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/TextureFileData.gen.hpp"
 #include "names/PackNames.hpp"
-#include "table/Db2Table.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -21,19 +22,11 @@ namespace wxl_db2::fdid
 {
     namespace
     {
-        constexpr Field kTextureFileDataFields[] = {
-            { "ID" }, { "UsageType" }, { "MaterialResourcesID" },
-        };
-        constexpr Definition kTextureFileData{
-            "texturefiledata", "DBFilesClient\\texturefiledata.db2", 0xBD7C74C2u, kTextureFileDataFields,
-        };
-
         // TextureFileData.UsageType: 0 a material's base texture, 1 its specular map (_s), 2 its emissive map (_e).
         constexpr uint32_t kEmissiveUsageType = 2; // tried when the hinted usage type is absent
 
         using UsageList = std::vector<std::pair<uint32_t, uint32_t>>; // usage type, FileDataID
 
-        Table g_textureData;
         std::unordered_map<uint32_t, UsageList> g_texturesByMaterial;
         std::once_flag g_loadOnce;
 
@@ -41,18 +34,20 @@ namespace wxl_db2::fdid
         {
             const Stopwatch watch;
             std::string error;
-            if (!g_textureData.Load(kTextureFileData, &error))
+            // Held only while the index is built: the index keeps ids, not rows.
+            const catalog::Held textureData = catalog::Hold(catalog::kTextureFileData, &error);
+            if (!textureData)
             {
                 Log::Warn("db2-fdid: TextureFileData did not decode ({}); every lookup keyed on a material resource id"
                           " will resolve to nothing", error.empty() ? "no reason given" : error.c_str());
                 return;
             }
-            const size_t usage = g_textureData.FieldIndex("UsageType");
-            const size_t material = g_textureData.FieldIndex("MaterialResourcesID");
-            for (const wdc5::Row& row : g_textureData.Rows())
-                g_texturesByMaterial[g_textureData.Value(row, material)].push_back({g_textureData.Value(row, usage), row.id});
+            const size_t usage = textureData->FieldIndex("UsageType");
+            const size_t material = textureData->FieldIndex("MaterialResourcesID");
+            for (const wdc5::Row& row : textureData->Rows())
+                g_texturesByMaterial[textureData->Value(row, material)].push_back({textureData->Value(row, usage), row.id});
             Log::Info("db2-fdid: TextureFileData {} rows, {} materials; read, decoded and indexed in {:.2f} ms",
-                      g_textureData.Rows().size(), g_texturesByMaterial.size(), watch.Ms());
+                      textureData->Rows().size(), g_texturesByMaterial.size(), watch.Ms());
         }
 
         uint32_t TextureForMaterial(uint32_t materialResourcesId, uint32_t usageHint)

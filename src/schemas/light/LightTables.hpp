@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The four lighting tables, resident, with the indexes Evaluate walks.
+// The four lighting tables, held for the session, with the indexes Evaluate walks.
 
 #pragma once
 
 #include "LightColumns.hpp"
 #include "LightStore.hpp"
 
+#include "catalog/Catalog.hpp"
 #include "table/Db2Table.hpp"
 
 #include <array>
@@ -49,8 +50,9 @@ namespace wxl_db2::light
 
     struct LightTables
     {
-        Table light, data, params, skybox;
-        bool skyboxLoaded = false;
+        // Held for the session: the day curves point into data's rows, and the row readers walk the others. An absent
+        // skybox is an empty handle.
+        catalog::Held light, data, params, skybox;
         std::unordered_map<int, std::vector<ZonePolygon>> zonesByMap; // ZoneLight rows by map (file order); absent tables: none
 
         std::unordered_map<int, std::vector<LightPoint>> pointsByMap;  // file order within a map
@@ -63,6 +65,7 @@ namespace wxl_db2::light
         Indices<std::size(kDataIds)> dataIds{};
         Indices<std::size(kParamsIds)> paramsIds{};
         Indices<std::size(kParamsFloats)> paramsFloats{};
+        Indices<std::size(kParamsIntegers)> paramsIntegers{};
         Indices<std::size(kParamsVectors)> paramsVectors{};
         Indices<std::size(kSkyboxIds)> skyboxIds{};
     };

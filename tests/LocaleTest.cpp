@@ -4,9 +4,9 @@
 // chrraces.db2), a table read from DBFilesClient\frFR\ first, the plain file when its header names another locale, and
 // the plain file for an enUS client. The real-file checks are skipped without the folders.
 
+#include "catalog/gen/ChrRaces.gen.hpp"
 #include "table/Db2Table.hpp"
 #include "table/TableLocale.hpp"
-#include "tables/RetailRaces.hpp"
 
 #include "Check.hpp"
 
@@ -49,9 +49,8 @@ namespace
     std::string RaceName(uint32_t id)
     {
         Table t;
-        const Definition d{"ChrRaces", tables::kRetailChrRacesFile, tables::kRetailChrRacesLayout, tables::kRetailChrRacesFields};
         std::string error;
-        if (!t.Load(d, &error))
+        if (!t.Load(catalog::kChrRacesDefinition, &error))
             return "load failed: " + error;
         const wdc5::Row* row = t.Find(id);
         const char* s = row ? t.String(*row, "Name_lang") : nullptr;

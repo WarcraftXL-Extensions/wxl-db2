@@ -5,24 +5,22 @@
 
 #include "Guard.hpp"
 #include "api/Db2Api.h"
+#include "catalog/Prefetched.hpp"
 #include "table/Db2Table.hpp"
-#include "table/TableLocale.hpp"
 
 #include "api/Services.hpp"
 
 #include <wxl/Log.hpp>
-
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <deque>
 #include <exception>
-#include <future>
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 using namespace wxl;
@@ -100,29 +98,10 @@ namespace wxl_db2
             return true;
         }
 
-        double Milliseconds()
+        /// The tables Prefetch started, by the key of their definition. Only the main thread touches the map.
+        std::unordered_map<std::string, std::unique_ptr<catalog::Prefetched>>& PendingTables()
         {
-            static LARGE_INTEGER frequency{};
-            if (!frequency.QuadPart) QueryPerformanceFrequency(&frequency);
-            LARGE_INTEGER now;
-            QueryPerformanceCounter(&now);
-            return double(now.QuadPart) * 1000.0 / double(frequency.QuadPart);
-        }
-
-        /// A table whose file Prefetch read, decoded on a thread of its own. Only the main thread touches the map; the thread reads
-        /// `definition` and `bytes`, and writes `decodeMs` before its result is ready.
-        struct Pending
-        {
-            std::unique_ptr<OwnedDefinition>    definition;
-            std::vector<uint8_t>                bytes;
-            std::string                         path, why;
-            bool                                localized = false;
-            double                              started = 0, decodeMs = 0;
-            std::future<std::unique_ptr<Table>> table;
-        };
-        std::unordered_map<std::string, std::unique_ptr<Pending>>& PendingTables()
-        {
-            static std::unordered_map<std::string, std::unique_ptr<Pending>> pending;
+            static std::unordered_map<std::string, std::unique_ptr<catalog::Prefetched>> pending;
             return pending;
         }
 
@@ -132,33 +111,9 @@ namespace wxl_db2
             auto& pending = PendingTables();
             const auto found = pending.find(owned.key);
             if (found == pending.end()) return nullptr;
-            const std::unique_ptr<Pending> entry = std::move(found->second);
+            const std::unique_ptr<catalog::Prefetched> entry = std::move(found->second);
             pending.erase(found);
-            const double asked = Milliseconds();
-            std::unique_ptr<Table> table;
-            try
-            {
-                table = entry->table.get();
-            }
-            catch (...)
-            {
-            }
-            const double waited = Milliseconds() - asked;
-            if (!table)
-            {
-                wxl::Log::Warn("db2: {} was not decoded on its own thread: read again now", entry->path);
-                return nullptr;
-            }
-            if (entry->localized) locale::Note(entry->path, true, {});
-            else if (!locale::Current().empty()) locale::Note(entry->path, false, entry->why);
-            // What the table holds in memory for the rest of the session (a 32-bit client's address space is counted): its own vectors.
-            const wdc5::Footprint bytes = table->Measure();
-            wxl::Log::Info("db2: {} decoded on a thread of its own in {:.0f} ms ({} rows); asked for {:.0f} ms after its file was read, "
-                           "{:.1f} ms waited; {:.1f} MiB held (rows {:.1f}, values {:.1f}, strings {:.1f}, id index {:.1f}, layout {:.2f})",
-                           entry->path, entry->decodeMs, table->Rows().size(), asked - entry->started, waited, bytes.Total() / 1048576.0,
-                           bytes.rowBytes / 1048576.0, bytes.valueBytes / 1048576.0, bytes.stringBytes / 1048576.0,
-                           bytes.indexBytes / 1048576.0, bytes.metaBytes / 1048576.0);
-            return table.release();
+            return entry->Take().release();
         }
 
         void* LoadTable(const WXL_Db2Definition* definition, const uint8_t* fieldKinds, char* errorBuf, size_t errorBufSize)
@@ -184,34 +139,14 @@ namespace wxl_db2
 
         int __cdecl Prefetch(const WXL_Db2Definition* definition, const uint8_t* fieldKinds)
         {
-            auto owned = std::make_unique<OwnedDefinition>();
+            auto owned = std::make_shared<OwnedDefinition>();
             if (!Own(definition, fieldKinds, *owned, nullptr, 0)) return 0;
             auto& pending = PendingTables();
             if (pending.count(owned->key)) return 1;
-            auto entry = std::make_unique<Pending>();
-            if (!ReadTableBytes(owned->filename, entry->bytes, entry->path, entry->localized, entry->why)) return 0;
-            entry->definition = std::move(owned);
-            entry->started    = Milliseconds();
-            Pending* const raw = entry.get();
-            raw->table = std::async(std::launch::async, [raw]() -> std::unique_ptr<Table> {
-                const double start = Milliseconds();
-                std::unique_ptr<Table> table;
-                try
-                {
-                    table = std::make_unique<Table>();
-                    std::string error;
-                    if (!table->LoadBytes(raw->definition->View(), raw->bytes.data(), raw->bytes.size(), &error)) table.reset();
-                }
-                catch (...)
-                {
-                    table.reset();
-                }
-                std::vector<uint8_t>().swap(raw->bytes); // the decoded table holds its own copy of what it keeps
-                raw->decodeMs = Milliseconds() - start;
-                return table;
-            });
-            const std::string key = raw->definition->key;
-            pending.emplace(key, std::move(entry));
+            // The definition's views point into `owned`, which the prefetch keeps until its table is taken.
+            std::unique_ptr<catalog::Prefetched> entry = catalog::Prefetched::Start(owned->View(), owned);
+            if (!entry) return 0;
+            pending.emplace(owned->key, std::move(entry));
             return 1;
         }
 

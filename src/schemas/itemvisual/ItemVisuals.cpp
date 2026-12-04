@@ -1,31 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The retail weapon enchantment visual tables: declarations, and the client's rows they make.
+// The retail weapon enchantment visual tables: their load from the catalogue, and the client's rows they make.
 
 #include "ItemVisuals.hpp"
+
+#include "catalog/gen/ItemVisuals.gen.hpp"
+#include "catalog/gen/SpellItemEnchantment.gen.hpp"
 
 #include <algorithm>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <unordered_map>
+#include <utility>
 
 namespace wxl_db2::itemvisual
 {
     namespace
     {
-        // The 12.1.7 layouts (WoWDBDefs): the id in the id list. ItemVisuals 4D7EF22C.
-        constexpr Field kVisualFields[] = { { "SpellVisualKitId1" }, { "SpellVisualKitId2" }, { "ModelFileID", 5 } };
-        // SpellItemEnchantment 952B72B2.
-        constexpr Field kEnchantmentFields[] = {
-            { "Name_lang", 1, true }, { "HordeName_lang", 1, true }, { "Duration" }, { "Charges" }, { "Effect", 3 },
-            { "EffectPointsMin", 3 }, { "EffectArg", 3 }, { "Flags" }, { "EffectScalingPoints", 3 }, { "ScalingClass" },
-            { "ScalingClassRestricted" }, { "Condition_ID" }, { "RequiredSkillID" }, { "RequiredSkillRank" },
-            { "MinLevel" }, { "MaxLevel" }, { "IconFileDataID" }, { "ItemLevelMin" }, { "ItemLevelMax" },
-            { "TransmogUseConditionID" }, { "TransmogCost" }, { "ItemSquishEraID" }, { "ItemVisual" }, { "ItemLevel" },
-        };
-
-        constexpr Definition kDefinitions[RetailTables::Count] = {
-            { "itemvisuals", "itemvisuals.db2", 0, kVisualFields },
-            { "spellitemenchantment", "spellitemenchantment.db2", 0, kEnchantmentFields },
+        // The entries in Index order.
+        constexpr const catalog::Entry* kEntries[RetailTables::Count] = {
+            &catalog::kItemVisuals,
+            &catalog::kSpellItemEnchantment,
         };
 
         // Above this, a value read from a FileDataID column is not an id (as wowkit reads them).
@@ -43,25 +38,34 @@ namespace wxl_db2::itemvisual
         }
     }
 
-    const char* RetailTables::FileName(Index i) { return kDefinitions[i].filename.data(); }
+    const char* RetailTables::FileName(Index i) { return kEntries[i]->definition->filename.data(); }
 
     bool RetailTables::Load(std::string* error)
     {
+        catalog::Held held[Count];
         for (int i = 0; i < Count; ++i)
-            if (!m_tables[i].Load(kDefinitions[i], error))
-            {
-                for (Table& t : m_tables)
-                    t = Table{};
+        {
+            held[i] = catalog::Hold(*kEntries[i], error);
+            if (!held[i])
                 return false;
-            }
+        }
+        for (int i = 0; i < Count; ++i)
+            m_tables[i] = std::move(held[i]);
         return true;
     }
 
     bool RetailTables::LoadBytes(const std::vector<uint8_t> (&files)[Count], std::string* error)
     {
+        catalog::Held held[Count];
         for (int i = 0; i < Count; ++i)
-            if (!m_tables[i].LoadBytes(kDefinitions[i], files[i].data(), files[i].size(), error))
+        {
+            auto table = std::make_shared<Table>();
+            if (!table->LoadBytes(*kEntries[i]->definition, files[i].data(), files[i].size(), error))
                 return false;
+            held[i] = catalog::Held(std::move(table));
+        }
+        for (int i = 0; i < Count; ++i)
+            m_tables[i] = std::move(held[i]);
         return true;
     }
 

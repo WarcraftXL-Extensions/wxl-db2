@@ -90,13 +90,19 @@ namespace
 
     void Log(bool, const char* text) { std::printf("     log: %s\n", text); }
 
-    /// Wow.exe's load and the replaced load of the .dbc alone (no retail table): the same table.
+    /// Wow.exe's load of the .dbc alone.
     template <class R>
-    void Alone(const Spec& s, const std::vector<uint8_t>& dbc, std::unique_ptr<T<R>>& wow)
+    void Wow(const Spec& s, std::unique_ptr<T<R>>& wow)
     {
         wow.reset(new T<R>(s.loadRecords));
-        std::unique_ptr<T<R>> alone(new T<R>(s.loadRecords));
         reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(s.load)(&wow->db, nullptr, "test", 1);
+    }
+
+    /// The replaced load of the .dbc alone (no retail table), against Wow.exe's table: the same table.
+    template <class R>
+    void Alone(const Spec& s, const std::vector<uint8_t>& dbc, const std::unique_ptr<T<R>>& wow)
+    {
+        std::unique_ptr<T<R>> alone(new T<R>(s.loadRecords));
         kNatives[static_cast<size_t>(s.table)](&alone->db, nullptr, "test", 1);
         std::string why;
         Check(Same(*wow, *alone, DbcStrings(dbc), why) && wow->db.m_numRecords > 0,
@@ -150,15 +156,15 @@ namespace
         }
         tables::SetItemVisualLog(&Log);
 
-        // The .dbc alone.
+        // Wow.exe's tables from the .dbc alone.
         tables::SetRetailItemVisuals(true, 15);
         tables::ResetItemVisuals();
         std::unique_ptr<T<ItemVisualEffectsRec>> wowEffects;
         std::unique_ptr<T<ItemVisualsRec>> wowVisuals;
         std::unique_ptr<T<SpellItemEnchantmentRec>> wowEnchantments;
-        Alone(kSpecs[0], dbcs[0], wowEffects);
-        Alone(kSpecs[1], dbcs[1], wowVisuals);
-        Alone(kSpecs[2], dbcs[2], wowEnchantments);
+        Wow(kSpecs[0], wowEffects);
+        Wow(kSpecs[1], wowVisuals);
+        Wow(kSpecs[2], wowEnchantments);
 
         // Beside the retail tables and models.
         std::error_code ec;
@@ -206,6 +212,15 @@ namespace
         const SpellItemEnchantmentRec* mongoose = Rec(enchantments->db, 2673);
         Check(mongoose && mongoose->m_itemVisual == 155, "SpellItemEnchantment: 2673 (Mongoose) keeps 155");
         files::g_folders.clear();
+
+        // The retail tables absent from the data: the .dbc alone. Last, because the catalogue keeps a table it could not
+        // read refused for the process.
+        files::g_files.erase("dbfilesclient\\itemvisuals.db2");
+        files::g_files.erase("dbfilesclient\\spellitemenchantment.db2");
+        tables::ResetItemVisuals();
+        Alone(kSpecs[0], dbcs[0], wowEffects);
+        Alone(kSpecs[1], dbcs[1], wowVisuals);
+        Alone(kSpecs[2], dbcs[2], wowEnchantments);
     }
 }
 

@@ -90,7 +90,6 @@ namespace wxl_db2::light
 
     inline constexpr FloatColumn kParamsFloats[] = {
         { "Glow", &LightState::glow },
-        { "HighlightSky", &LightState::highlightSky },
         { "WaterShallowAlpha", &LightState::waterShallowAlpha },
         { "WaterDeepAlpha", &LightState::waterDeepAlpha },
         { "OceanShallowAlpha", &LightState::oceanShallowAlpha },
@@ -99,6 +98,11 @@ namespace wxl_db2::light
         { "SunAzimuth", &LightState::sunAzimuth },
         { "SunAttenuationStart", &LightState::sunAttenuationStart },
         { "SunAttenuationEnd", &LightState::sunAttenuationEnd },
+    };
+
+    // Integer columns the state holds as floats (HighlightSky is a 0 or 1 flag): converted by value, not reinterpreted.
+    inline constexpr FloatColumn kParamsIntegers[] = {
+        { "HighlightSky", &LightState::highlightSky },
     };
 
     inline constexpr ArrayColumn<3> kParamsVectors[] = {

@@ -5,6 +5,7 @@
 
 #include "AppearanceStore.hpp"
 
+#include "catalog/Catalog.hpp"
 #include "table/Db2Table.hpp"
 
 #include <unordered_map>
@@ -44,13 +45,14 @@ namespace wxl_db2::appearance
 
     struct AppearanceTables
     {
-        Table raceModel, chrModel, option, choice, element, geoset, skinnedModel;
-        Table material, textureLayer, displayInfo, modelData, creatureGeoset;
-        Table textureLayout, textureSection;
-        Table req, reqChoice, conversion; // optional: empty when the set has none
-        Table displayOption;              // optional: CreatureDisplayInfoOption
-        Table boneSet, itemGeoModify, condModel; // optional: the targets of a choice's other elements
-        Table races;                             // optional: the retail ChrRaces, for a race's bit (PlayableRaceBit)
+        // Held for the session: the lookups read the rows through the handles, and the indexes point into them.
+        catalog::Held raceModel, chrModel, option, choice, element, geoset, skinnedModel;
+        catalog::Held material, textureLayer, displayInfo, modelData, creatureGeoset;
+        catalog::Held textureLayout, textureSection;
+        catalog::Held req, reqChoice, conversion; // optional: empty when the set has none
+        catalog::Held displayOption;              // optional: CreatureDisplayInfoOption
+        catalog::Held boneSet, itemGeoModify, condModel; // optional: the targets of a choice's other elements
+        catalog::Held races;                             // ChrRaces, read as optional: a race's bit (PlayableRaceBit)
 
         std::unordered_map<uint64_t, uint32_t> modelByRaceSex; // RaceSexKey -> ChrModel id
         RowIndex elementsByChoice;

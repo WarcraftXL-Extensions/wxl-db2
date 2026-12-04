@@ -97,6 +97,7 @@ namespace wxl_db2::tables
                 Log(false, "spell visuals: retail rows off (RetailSpellVisuals): the client's own tables");
                 return;
             }
+            // The thirteen tables are held on this stack alone: g_built keeps copies, so they are let go when Read returns.
             spellvisual::RetailTables t;
             std::string error;
             if (!t.Load(&error))

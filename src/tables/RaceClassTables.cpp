@@ -3,6 +3,8 @@
 
 #include "tables/RaceClassTables.hpp"
 
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/CharBaseInfo.gen.hpp"
 #include "gen/Types.gen.hpp"
 #include "table/Db2Table.hpp"
 
@@ -22,15 +24,6 @@ namespace wxl_db2::tables
     namespace
     {
         namespace off = wxl::offsets;
-
-        // charbaseinfo.db2 12.1.7 (WoWDBDefs CharBaseInfo.dbd, layout FEC46FB7): every physical field in file order,
-        // the id not inline.
-        constexpr Field kCharBaseInfoFields[] = {
-            { "RaceID" }, { "ClassID" }, { "OtherFactionRaceID" },
-        };
-        constexpr Definition kCharBaseInfo{
-            "charbaseinfo", "DBFilesClient\\charbaseinfo.db2", 0xFEC46FB7u, kCharBaseInfoFields,
-        };
 
         const TableBinding kBinding = {
             "CharBaseInfo", "DBFilesClient\\charbaseinfo.db2", 0xFEC46FB7u, sizeof(CharBaseInfoRec), {}, {}, {}, {},
@@ -112,9 +105,10 @@ namespace wxl_db2::tables
             Log(false, "race classes: CharBaseInfo, ChrClasses or ChrRaces not loaded: the client's own CharBaseInfo");
             return;
         }
-        Table retail;
+        // Held for this join alone: let go (freed unless another holder has it) when it returns.
         std::string error;
-        if (!retail.Load(kCharBaseInfo, &error))
+        const catalog::Held retail = catalog::Hold(catalog::kCharBaseInfo, &error);
+        if (!retail)
         {
             Log(false, "race classes: no retail charbaseinfo.db2 (" + error + "): the client's own CharBaseInfo");
             return;
@@ -129,8 +123,8 @@ namespace wxl_db2::tables
             const uint8_t* rec = base.m_records + size_t(i) * sizeof(CharBaseInfoRec);
             filePairs.insert({rec[0], rec[1]});
         }
-        for (const wdc5::Row& row : retail.Rows())
-            retailPairs.insert({retail.Value(row, "RaceID"), retail.Value(row, "ClassID")});
+        for (const wdc5::Row& row : retail->Rows())
+            retailPairs.insert({retail->Value(row, "RaceID"), retail->Value(row, "ClassID")});
         std::set<uint32_t> held;
         std::map<uint32_t, std::set<uint32_t>> own;
         for (const auto& [race, cls] : filePairs)
@@ -146,9 +140,9 @@ namespace wxl_db2::tables
 
         std::map<uint32_t, std::set<uint32_t>> add, unknown;
         std::set<uint32_t> heldRetail, noRace;
-        for (const wdc5::Row& row : retail.Rows())
+        for (const wdc5::Row& row : retail->Rows())
         {
-            const uint32_t race = retail.Value(row, "RaceID"), cls = retail.Value(row, "ClassID");
+            const uint32_t race = retail->Value(row, "RaceID"), cls = retail->Value(row, "ClassID");
             if (race < 1 || race > 255 || cls < 1 || cls > 255 || filePairs.count({race, cls}))
                 continue;
             if (held.count(race))

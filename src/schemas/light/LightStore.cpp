@@ -123,7 +123,7 @@ namespace wxl_db2::light
     {
         const LightTables* tables = LoadedTables();
         if (!tables) return 0;
-        const Table& t = tables->light;
+        const Table& t = *tables->light;
         const size_t continent = t.FieldIndex("ContinentID");
         const size_t coords = t.FieldIndex("GameCoords");
         const size_t start = t.FieldIndex("GameFalloffStart");
@@ -151,7 +151,7 @@ namespace wxl_db2::light
     {
         const LightTables* tables = LoadedTables();
         if (!tables) return 0;
-        const Table& t = tables->params;
+        const Table& t = *tables->params;
         const size_t highlight = t.FieldIndex("HighlightSky");
         const size_t skybox = t.FieldIndex("LightSkyboxID");
         const size_t cloud = t.FieldIndex("CloudTypeID");
@@ -184,8 +184,8 @@ namespace wxl_db2::light
     uint32_t SkyboxRows(SkyboxRow* out, uint32_t max)
     {
         const LightTables* tables = LoadedTables();
-        if (!tables || !tables->skyboxLoaded) return 0;
-        const Table& t = tables->skybox;
+        if (!tables || !tables->skybox) return 0;
+        const Table& t = *tables->skybox;
         const size_t flags = t.FieldIndex("Flags");
         const size_t fdid = t.FieldIndex("SkyboxFileDataID");
         const size_t celestial = t.FieldIndex("CelestialSkyboxFileDataID");

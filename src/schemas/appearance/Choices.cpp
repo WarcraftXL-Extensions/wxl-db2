@@ -22,14 +22,14 @@ namespace wxl_db2::appearance
         /// The option a choice belongs to, 0 when the choice is unknown.
         uint32_t OptionOf(const AppearanceTables& t, uint32_t choiceId)
         {
-            const wdc5::Row* choice = t.choice.Find(choiceId);
-            return choice ? t.choice.Value(*choice, "ChrCustomizationOptionID") : 0;
+            const wdc5::Row* choice = t.choice->Find(choiceId);
+            return choice ? t.choice->Value(*choice, "ChrCustomizationOptionID") : 0;
         }
 
         const wdc5::Row* ReqOf(const AppearanceTables& t, const wdc5::Row& choice)
         {
-            const uint32_t req = t.choice.Value(choice, "ChrCustomizationReqID");
-            return req ? t.req.Find(req) : nullptr;
+            const uint32_t req = t.choice->Value(choice, "ChrCustomizationReqID");
+            return req ? t.req->Find(req) : nullptr;
         }
 
         /// Whether a choice may stand with the others chosen: its requirement's class (ClassMask, a class's bit
@@ -38,11 +38,11 @@ namespace wxl_db2::appearance
         bool Allowed(const AppearanceTables& t, const wdc5::Row& choice, uint32_t classId,
                      const std::unordered_map<uint32_t, uint32_t>& chosen)
         {
-            const uint32_t reqId = t.choice.Value(choice, "ChrCustomizationReqID");
+            const uint32_t reqId = t.choice->Value(choice, "ChrCustomizationReqID");
             if (!reqId) return true;
-            if (const wdc5::Row* req = t.req.Find(reqId))
+            if (const wdc5::Row* req = t.req->Find(reqId))
             {
-                const uint32_t classes = t.req.Value(*req, "ClassMask");
+                const uint32_t classes = t.req->Value(*req, "ClassMask");
                 if (classes && classes != kAllClasses && !ClassMaskTakes(classes, ClassFor(classId))) return false;
             }
             const auto needs = t.reqChoicesByReq.find(reqId);
@@ -64,7 +64,7 @@ namespace wxl_db2::appearance
             for (const wdc5::Row* choice : *choices)
             {
                 const wdc5::Row* req = ReqOf(t, *choice);
-                if (req && !(t.req.Value(*req, "ReqType") & 1)) continue;
+                if (req && !(t.req->Value(*req, "ReqType") & 1)) continue;
                 if (Allowed(t, *choice, classId, chosen)) return choice->id;
             }
             return 0;
@@ -74,8 +74,8 @@ namespace wxl_db2::appearance
         {
             const RowList* elements = RowsOf(t.elementsByChoice, choiceId);
             for (const wdc5::Row* element : elements ? *elements : RowList{})
-                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationGeosetID"))
-                    if (const wdc5::Row* geoset = t.geoset.Find(id); geoset && t.geoset.Value(*geoset, "GeosetType") == group) return true;
+                if (const uint32_t id = t.element->Value(*element, "ChrCustomizationGeosetID"))
+                    if (const wdc5::Row* geoset = t.geoset->Find(id); geoset && t.geoset->Value(*geoset, "GeosetType") == group) return true;
             return false;
         }
 
@@ -89,7 +89,7 @@ namespace wxl_db2::appearance
             if (!choices || !classId) return 0;
             for (const wdc5::Row* choice : *choices)
                 if (const wdc5::Row* req = ReqOf(t, *choice))
-                    if (t.req.Value(*req, "ClassMask") == (1u << (classId - 1)) && ShowsGroup(t, choice->id, kEyeEffects))
+                    if (t.req->Value(*req, "ClassMask") == (1u << (classId - 1)) && ShowsGroup(t, choice->id, kEyeEffects))
                         return choice->id;
             return 0;
         }
@@ -119,9 +119,9 @@ namespace wxl_db2::appearance
             std::unordered_map<uint32_t, bool> open; // option -> one of its choices is open
             for (const wdc5::Row* row : it->second)
             {
-                const wdc5::Row* choice = t->choice.Find(t->conversion.Value(*row, "ChrCustomizationChoiceID"));
+                const wdc5::Row* choice = t->choice->Find(t->conversion->Value(*row, "ChrCustomizationChoiceID"));
                 if (!choice) continue;
-                const uint32_t of = t->choice.Value(*choice, "ChrCustomizationOptionID");
+                const uint32_t of = t->choice->Value(*choice, "ChrCustomizationOptionID");
                 if (!of || std::none_of(options->begin(), options->end(), [&](const wdc5::Row* o) { return o->id == of; }))
                     continue;
                 open[of] = open[of] || EntryVerdict(*t, who, of, choice->id, nullptr).rule == WXL_RULE_ACCEPTED;
@@ -158,10 +158,10 @@ namespace wxl_db2::appearance
             std::unordered_map<uint32_t, bool> dependent; // option -> taken from a row of a dependency
             for (const wdc5::Row* row : it->second)
             {
-                const uint32_t depends = t.conversion.Value(*row, "DependentOptionID");
-                if (depends >= 1 && depends <= 5 && legacyBytes[depends - 1] != t.conversion.Value(*row, "DependentData"))
+                const uint32_t depends = t.conversion->Value(*row, "DependentOptionID");
+                if (depends >= 1 && depends <= 5 && legacyBytes[depends - 1] != t.conversion->Value(*row, "DependentData"))
                     continue;
-                const uint32_t choice = t.conversion.Value(*row, "ChrCustomizationChoiceID");
+                const uint32_t choice = t.conversion->Value(*row, "ChrCustomizationChoiceID");
                 const uint32_t of = OptionOf(t, choice);
                 if (!of || !OfModel(options, of)) continue;
                 if (dependent[of] && !depends) continue;
@@ -181,7 +181,7 @@ namespace wxl_db2::appearance
         bool NeedsMet(const AppearanceTables& t, const wdc5::Row& choice, const RowList& options,
                       const std::unordered_map<uint32_t, uint32_t>& chosen)
         {
-            const uint32_t reqId = t.choice.Value(choice, "ChrCustomizationReqID");
+            const uint32_t reqId = t.choice->Value(choice, "ChrCustomizationReqID");
             if (!reqId) return true;
             const auto needs = t.reqChoicesByReq.find(reqId);
             if (needs == t.reqChoicesByReq.end()) return true;
@@ -257,7 +257,7 @@ namespace wxl_db2::appearance
                 {
                     if (fixed.count(option->id)) continue;
                     const auto it = chosen.find(option->id);
-                    const wdc5::Row* choice = it != chosen.end() ? t->choice.Find(it->second) : nullptr;
+                    const wdc5::Row* choice = it != chosen.end() ? t->choice->Find(it->second) : nullptr;
                     if (choice && Allowed(*t, *choice, classId, chosen)) continue;
                     if (const uint32_t first = FirstAllowed(*t, option->id, classId, chosen))
                         chosen[option->id] = first;
@@ -347,7 +347,7 @@ namespace wxl_db2::appearance
             for (const wdc5::Row* option : *options)
             {
                 const auto it = chosen.find(option->id);
-                const wdc5::Row* choice = it != chosen.end() ? t->choice.Find(it->second) : nullptr;
+                const wdc5::Row* choice = it != chosen.end() ? t->choice->Find(it->second) : nullptr;
                 if (const auto g = givenAt.find(option->id); g != givenAt.end())
                 {
                     if (choice && NeedsMet(*t, *choice, *options, chosen)) continue;

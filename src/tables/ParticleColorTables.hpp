@@ -23,12 +23,8 @@ namespace wxl_db2::tables
     /// Whether the retail rows join the client's table (Db2Settings::RetailParticleColors). Set before it loads.
     void SetRetailParticleColors(bool on);
 
-    /// The retail table's declaration (12.1.7 layout D58506F1, the id in the id list: Start[3], Mid[3], End[3]; any
-    /// layout hash of these fields: an export may rewrite it).
-    const Definition& ParticleColorDefinition();
-
-    /// The client's records the retail table makes, by id (one per row, copies included; the rows of id 0, those of the
-    /// sections under an encryption key, left out).
+    /// The client's records the retail table (catalog::kParticleColor: Start[3], MID[3], End[3]) makes, by id (one per
+    /// row, copies included; the rows of id 0, those of the sections under an encryption key, left out).
     void BuildParticleColors(const Table& retail, std::vector<gen::ParticleColorRec>& out);
 
     /// After the client's own load of ParticleColor (`db` its WowClientDB<ParticleColorRec>, `stringBytes` its file's

@@ -30,11 +30,11 @@ namespace wxl_db2::appearance
             std::unordered_map<uint32_t, bool> dependent;
             for (const wdc5::Row* row : it->second)
             {
-                const uint32_t depends = t.conversion.Value(*row, "DependentOptionID");
+                const uint32_t depends = t.conversion->Value(*row, "DependentOptionID");
                 if (depends >= 1 && depends <= 5 && known[depends - 1] &&
-                    bytes[depends - 1] != t.conversion.Value(*row, "DependentData"))
+                    bytes[depends - 1] != t.conversion->Value(*row, "DependentData"))
                     continue;
-                const uint32_t choice = t.conversion.Value(*row, "ChrCustomizationChoiceID");
+                const uint32_t choice = t.conversion->Value(*row, "ChrCustomizationChoiceID");
                 const uint32_t of = OwnOption(t, choice);
                 const auto option = t.optionRules.find(of);
                 if (option == t.optionRules.end() || option->second.chrModel != chrModel) continue;
@@ -49,10 +49,10 @@ namespace wxl_db2::appearance
         /// green and blue apart, squared) when both have one, the OrderIndex's otherwise.
         void Distance(const AppearanceTables& t, uint32_t wanted, uint32_t named, uint64_t& colour, uint64_t& order)
         {
-            const wdc5::Row* a = t.choice.Find(wanted);
-            const wdc5::Row* b = t.choice.Find(named);
+            const wdc5::Row* a = t.choice->Find(wanted);
+            const wdc5::Row* b = t.choice->Find(named);
             if (!a || !b) return;
-            const uint32_t ca = t.choice.Value(*a, "SwatchColor"), cb = t.choice.Value(*b, "SwatchColor");
+            const uint32_t ca = t.choice->Value(*a, "SwatchColor"), cb = t.choice->Value(*b, "SwatchColor");
             if (ca && cb)
             {
                 for (int shift = 0; shift < 24; shift += 8)
@@ -62,8 +62,8 @@ namespace wxl_db2::appearance
                 }
                 return;
             }
-            const int64_t d = static_cast<int64_t>(static_cast<int32_t>(t.choice.Value(*a, "OrderIndex"))) -
-                              static_cast<int32_t>(t.choice.Value(*b, "OrderIndex"));
+            const int64_t d = static_cast<int64_t>(static_cast<int32_t>(t.choice->Value(*a, "OrderIndex"))) -
+                              static_cast<int32_t>(t.choice->Value(*b, "OrderIndex"));
             order += static_cast<uint64_t>(d < 0 ? -d : d);
         }
     }
@@ -75,7 +75,7 @@ namespace wxl_db2::appearance
         const AppearanceTables* t = LoadedTables();
         const uint32_t chrModel = t ? ModelOf(*t, chrRaceId, sex) : 0;
         const RowList* options = chrModel ? RowsOf(t->optionsByModel, chrModel) : nullptr;
-        if (!options || t->conversion.Rows().empty()) return false;
+        if (!options || t->conversion->Rows().empty()) return false;
 
         // The look by option (the last of an option stands).
         std::unordered_map<uint32_t, uint32_t> look;
@@ -99,7 +99,7 @@ namespace wxl_db2::appearance
                 if (it == t->conversionsByKey.end()) continue;
                 if (!n) values[byte].push_back(static_cast<uint8_t>(value));
                 for (const wdc5::Row* row : it->second)
-                    if (const uint32_t depends = t->conversion.Value(*row, "DependentOptionID");
+                    if (const uint32_t depends = t->conversion->Value(*row, "DependentOptionID");
                         depends >= 1 && depends <= 5 && depends != byte + 1)
                         dependsOn[byte] |= 1u << (depends - 1);
             }

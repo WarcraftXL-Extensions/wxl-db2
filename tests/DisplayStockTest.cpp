@@ -12,6 +12,7 @@
 // Skipped (77) without the two folders.
 
 #include "LiquidFixture.hpp"
+#include "catalog/gen/ChrRaces.gen.hpp"
 #include "tables/DisplayTables.hpp"
 #include "table/Db2Table.hpp"
 #include "tables/RaceClassTables.hpp"
@@ -141,26 +142,8 @@ namespace
     /// The ids past 32 of a chrraces.db2 and their PlayableRaceBit, by the declared table (the file's own layout).
     void PastRaces(const std::vector<uint8_t>& bytes, std::vector<int32_t>& ids, std::vector<int32_t>& bits)
     {
-        static constexpr wxl_db2::Field kFields[] = {
-            { "ClientPrefix" }, { "ClientFileString" }, { "Name_lang" }, { "Name_female_lang" },
-            { "Name_lowercase_lang" }, { "Name_female_lowercase_lang" }, { "Lore_name_lang" },
-            { "Lore_name_female_lang" }, { "Lore_name_lower_lang" }, { "Lore_name_lower_female_lang" },
-            { "LoreDescription_lang" }, { "Short_name_lang" }, { "Short_name_female_lang" }, { "Short_name_lower_lang" },
-            { "Short_name_lower_female_lang" }, { "Flags" }, { "FactionID" }, { "CinematicSequenceID" },
-            { "ResSicknessSpellID" }, { "SplashSoundID" }, { "CreateScreenFileDataID" }, { "SelectScreenFileDataID" },
-            { "LowResScreenFileDataID" }, { "AlteredFormStartVisualKitID", 3 }, { "AlteredFormFinishVisualKitID", 3 },
-            { "HeritageArmorAchievementID" }, { "StartingLevel" }, { "UiDisplayOrder" }, { "PlayableRaceBit" },
-            { "TransmogrifyDisabledSlotMask" }, { "AlteredFormCustomizeOffsetFallback", 3 },
-            { "AlteredFormCustomizeRotationFallback" }, { "Field_9_1_0_38312_030", 3 }, { "Field_9_1_0_38312_031", 3 },
-            { "BaseLanguage" }, { "CreatureType" }, { "Alliance" }, { "Race_related" }, { "UnalteredVisualRaceID" },
-            { "DefaultClassID" }, { "NeutralRaceID" }, { "MaleModelFallbackRaceID" }, { "MaleModelFallbackSex" },
-            { "FemaleModelFallbackRaceID" }, { "FemaleModelFallbackSex" }, { "MaleTextureFallbackRaceID" },
-            { "MaleTextureFallbackSex" }, { "FemaleTextureFallbackRaceID" }, { "FemaleTextureFallbackSex" },
-            { "HelmetAnimScalingRaceID" }, { "UnalteredVisualCustomizationRaceID" },
-        };
-        static constexpr wxl_db2::Definition kDefinition{"chrraces", "DBFilesClient\\chrraces.db2", 0x4F44C796u, kFields};
         wxl_db2::Table table;
-        if (!table.LoadBytes(kDefinition, bytes.data(), bytes.size()))
+        if (!table.LoadBytes(wxl_db2::catalog::kChrRacesDefinition, bytes.data(), bytes.size()))
             return;
         for (const wxl_db2::wdc5::Row& row : table.Rows())
             if (row.id > uint32_t(tables::kLastRace))

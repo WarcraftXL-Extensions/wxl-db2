@@ -5,6 +5,8 @@
 #include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
+#include "catalog/gen/SoundKit.gen.hpp"
+#include "catalog/gen/SoundKitEntry.gen.hpp"
 #include "names/PackNames.hpp"
 
 #include "wxl/Log.hpp"
@@ -12,44 +14,59 @@
 #include <algorithm>
 #include <bit>
 #include <cstdio>
+#include <memory>
 #include <mutex>
+#include <utility>
 
 namespace wxl_db2::sound
 {
     namespace
     {
-        // 12.1.7 (layout A7FB0451): the id in the id list, then 16 fields.
-        constexpr Field kKitFields[] = {
-            { "SoundType" }, { "VolumeFloat" }, { "Flags" }, { "MinDistance" }, { "DistanceCutoff" }, { "EAXDef" },
-            { "SoundKitAdvancedID" }, { "VolumeVariationPlus" }, { "VolumeVariationMinus" }, { "PitchVariationPlus" },
-            { "PitchVariationMinus" }, { "DialogType" }, { "PitchAdjust" }, { "BusOverwriteID" }, { "MaxInstances" },
-            { "SoundMixGroupID" },
-        };
-        // 12.1.7 (layout 8F82FF7D): the id in the id list, then 5 fields.
-        constexpr Field kEntryFields[] = {
-            { "SoundKitID" }, { "FileDataID" }, { "Frequency" }, { "Volume" }, { "PlayerConditionID" },
-        };
-        // Any layout of these fields: a map's export rewrites the tables (its layout hash may differ).
-        constexpr Definition kKitTable = { "soundkit", "soundkit.db2", 0, kKitFields };
-        constexpr Definition kEntryTable = { "soundkitentry", "soundkitentry.db2", 0, kEntryFields };
-
         float AsFloat(uint32_t v) { return std::bit_cast<float>(v); }
+
+        /// Decodes `bytes` as the entry's table into `held` (a table of the process's own, not the catalogue's shared one).
+        bool Decode(catalog::Held& held, const catalog::Entry& entry, const void* bytes, size_t size, std::string* error)
+        {
+            auto table = std::make_shared<Table>();
+            if (!table->LoadBytes(*entry.definition, bytes, size, error))
+                return false;
+            held = catalog::Held(std::move(table));
+            return true;
+        }
     }
 
     bool KitTables::Load(std::string* error)
     {
-        if (!m_kits.Load(kKitTable, error) || !m_entries.Load(kEntryTable, error))
+        m_kits = catalog::Hold(catalog::kSoundKit, error);
+        if (m_kits)
+            m_entries = catalog::Hold(catalog::kSoundKitEntry, error);
+        if (!m_kits || !m_entries)
+        {
+            Release();
             return false;
+        }
         Index();
         return InRange(error);
     }
 
     bool KitTables::LoadBytes(const void* kits, size_t kitBytes, const void* entries, size_t entryBytes, std::string* error)
     {
-        if (!m_kits.LoadBytes(kKitTable, kits, kitBytes, error) || !m_entries.LoadBytes(kEntryTable, entries, entryBytes, error))
+        if (!Decode(m_kits, catalog::kSoundKit, kits, kitBytes, error) ||
+            !Decode(m_entries, catalog::kSoundKitEntry, entries, entryBytes, error))
+        {
+            Release();
             return false;
+        }
         Index();
         return InRange(error);
+    }
+
+    void KitTables::Release()
+    {
+        m_kits.Reset();
+        m_entries.Reset();
+        m_byKit.clear();
+        m_maxId = 0;
     }
 
     // A kit id past kMaxKitId (a damaged row) would size the client's kit array past what its allocator gives.
@@ -60,25 +77,24 @@ namespace wxl_db2::sound
         if (error)
             *error = "soundkit.db2: a kit id of " + std::to_string(m_maxId) + " is past the " + std::to_string(kMaxKitId) +
                      " the client's kit array may hold";
-        m_byKit.clear();
-        m_maxId = 0;
+        Release();
         return false;
     }
 
     void KitTables::Index()
     {
         m_byKit.clear();
-        const auto& rows = m_entries.Rows();
+        const auto& rows = m_entries->Rows();
         m_byKit.reserve(rows.size());
         for (uint32_t r = 0; r < rows.size(); ++r)
-            m_byKit.emplace_back(m_entries.Value(rows[r], size_t(0)), r);
+            m_byKit.emplace_back(m_entries->Value(rows[r], size_t(0)), r);
         // A kit's entries by entry id: the same order whatever order a file (a map's export) lists them in.
         std::sort(m_byKit.begin(), m_byKit.end(), [&](const auto& a, const auto& b) {
             return a.first != b.first ? a.first < b.first : rows[a.second].id < rows[b.second].id;
         });
         m_byKit.shrink_to_fit();
         m_maxId = 0;
-        for (const wdc5::Row& row : m_kits.Rows())
+        for (const wdc5::Row& row : m_kits->Rows())
             m_maxId = std::max(m_maxId, row.id);
     }
 
@@ -89,29 +105,29 @@ namespace wxl_db2::sound
 
     bool KitTables::Find(uint32_t id, Kit& out) const
     {
-        const wdc5::Row* row = m_kits.Find(id);
+        const wdc5::Row* row = m_kits->Find(id);
         if (!row)
             return false;
         out = Kit{};
         out.id = id;
-        out.soundType = m_kits.Value(*row, size_t(0));
-        out.volume = AsFloat(m_kits.Value(*row, size_t(1)));
-        out.flags = m_kits.Value(*row, size_t(2));
-        out.minDistance = AsFloat(m_kits.Value(*row, size_t(3)));
-        out.distanceCutoff = AsFloat(m_kits.Value(*row, size_t(4)));
-        out.advancedId = m_kits.Value(*row, size_t(6));
+        out.soundType = m_kits->Value(*row, size_t(0));
+        out.volume = AsFloat(m_kits->Value(*row, size_t(1)));
+        out.flags = m_kits->Value(*row, size_t(2));
+        out.minDistance = AsFloat(m_kits->Value(*row, size_t(3)));
+        out.distanceCutoff = AsFloat(m_kits->Value(*row, size_t(4)));
+        out.advancedId = m_kits->Value(*row, size_t(6));
         auto it = std::lower_bound(m_byKit.begin(), m_byKit.end(), id, [](const auto& p, uint32_t k) { return p.first < k; });
-        const auto& rows = m_entries.Rows();
+        const auto& rows = m_entries->Rows();
         for (; it != m_byKit.end() && it->first == id; ++it)
         {
             const wdc5::Row& e = rows[it->second];
             KitFile f;
             f.entryId = e.id;
-            f.fileDataId = m_entries.Value(e, size_t(1));
+            f.fileDataId = m_entries->Value(e, size_t(1));
             // Frequency<u8>: a pallet stores 32 bits, other bits may lie above the 8 (12.1.7: 0x0082FE01 for 1).
-            f.frequency = m_entries.Value(e, size_t(2)) & 0xFF;
-            f.volume = AsFloat(m_entries.Value(e, size_t(3)));
-            f.condition = m_entries.Value(e, size_t(4));
+            f.frequency = m_entries->Value(e, size_t(2)) & 0xFF;
+            f.volume = AsFloat(m_entries->Value(e, size_t(3)));
+            f.condition = m_entries->Value(e, size_t(4));
             out.files.push_back(f);
         }
         return true;

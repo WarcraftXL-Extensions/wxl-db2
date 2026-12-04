@@ -30,9 +30,11 @@ set_target_properties(wxl-db2-tables PROPERTIES
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # Names by FileDataID for the process: the content packs' listfile indexes, published as wxl.fdid (the package lets
-# a stock-image harness hand the same table to its code).
+# a stock-image harness hand the same table to its code), and the catalogue's shared tables, which every store holds.
 file(GLOB WXL_DB2_NAMES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/names/*.cpp")
 list(APPEND WXL_DB2_NAMES_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/schemas/fdid/FdidResolver.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/Catalog.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/Prefetched.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/TableLocale.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/io/ClientFile.cpp")

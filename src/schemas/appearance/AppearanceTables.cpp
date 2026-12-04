@@ -1,11 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The appearance tables: declarations (every physical field, in file order), loading and indexing.
+// The appearance tables: held from the catalogue for the session, and indexed.
 
 #include "AppearanceTables.hpp"
 #include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
-#include "tables/RetailRaces.hpp"
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/CharComponentTextureLayouts.gen.hpp"
+#include "catalog/gen/CharComponentTextureSections.gen.hpp"
+#include "catalog/gen/ChrCustItemGeoModify.gen.hpp"
+#include "catalog/gen/ChrCustomizationBoneSet.gen.hpp"
+#include "catalog/gen/ChrCustomizationChoice.gen.hpp"
+#include "catalog/gen/ChrCustomizationCondModel.gen.hpp"
+#include "catalog/gen/ChrCustomizationConversion.gen.hpp"
+#include "catalog/gen/ChrCustomizationElement.gen.hpp"
+#include "catalog/gen/ChrCustomizationGeoset.gen.hpp"
+#include "catalog/gen/ChrCustomizationMaterial.gen.hpp"
+#include "catalog/gen/ChrCustomizationOption.gen.hpp"
+#include "catalog/gen/ChrCustomizationReq.gen.hpp"
+#include "catalog/gen/ChrCustomizationReqChoice.gen.hpp"
+#include "catalog/gen/ChrCustomizationSkinnedModel.gen.hpp"
+#include "catalog/gen/ChrModel.gen.hpp"
+#include "catalog/gen/ChrModelTextureLayer.gen.hpp"
+#include "catalog/gen/ChrRaceXChrModel.gen.hpp"
+#include "catalog/gen/ChrRaces.gen.hpp"
+#include "catalog/gen/CreatureDisplayInfo.gen.hpp"
+#include "catalog/gen/CreatureDisplayInfoGeosetData.gen.hpp"
+#include "catalog/gen/CreatureDisplayInfoOption.gen.hpp"
+#include "catalog/gen/CreatureModelData.gen.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -18,249 +40,19 @@ namespace wxl_db2::appearance
 {
     namespace
     {
-        constexpr Field kChrRaceXChrModelFields[] = {
-            { "ChrRacesID" }, { "ChrModelID" }, { "Sex" }, { "AllowedTransmogSlots" },
-        };
-        constexpr Definition kChrRaceXChrModel{
-            "chrracexchrmodel", "DBFilesClient\\chrracexchrmodel.db2", 0xA203BC29u, kChrRaceXChrModelFields,
-        };
-
-        constexpr Field kChrModelFields[] = {
-            { "FaceCustomizationOffset", 3 }, { "CustomizeOffset", 3 }, { "ID" }, { "Sex" },
-            { "DisplayID" }, { "CharComponentTextureLayoutID" }, { "Flags" },
-            { "SkeletonFileDataID" }, { "ModelFallbackChrModelID" }, { "TextureFallbackChrModelID" },
-            { "HelmVisFallbackChrModelID" }, { "CustomizeScale" }, { "CustomizeFacing" },
-            { "CameraDistanceOffset" }, { "BarberShopCameraOffsetScale" },
-            { "BarberShopCameraRotationFacing" }, { "BarberShopCameraRotationOffset" },
-        };
-        constexpr Definition kChrModel{
-            "chrmodel", "DBFilesClient\\chrmodel.db2", 0x03FAB755u, kChrModelFields,
-        };
-
-        constexpr Field kChrCustomizationOptionFields[] = {
-            { "Name_lang" }, { "ID" }, { "SecondaryID" }, { "Flags" }, { "ChrModelID" },
-            { "OrderIndex" }, { "ChrCustomizationCategoryID" }, { "OptionType" },
-            { "BarberShopCostModifier" }, { "ChrCustomizationID" }, { "Requirement" },
-            { "SecondaryOrderIndex" }, { "AddedInPatch" },
-        };
-        constexpr Definition kChrCustomizationOption{
-            "chrcustomizationoption", "DBFilesClient\\chrcustomizationoption.db2", 0xDCC2A86Eu,
-            kChrCustomizationOptionFields,
-        };
-
-        constexpr Field kChrCustomizationChoiceFields[] = {
-            { "Name_lang" }, { "ID" }, { "ChrCustomizationOptionID" }, { "ChrCustomizationReqID" },
-            { "ChrCustomizationVisReqID" }, { "OrderIndex" }, { "UiOrderIndex" }, { "Flags" },
-            { "AddedInPatch" }, { "SoundKitID" }, { "SwatchColor", 2 },
-        };
-        constexpr Definition kChrCustomizationChoice{
-            "chrcustomizationchoice", "DBFilesClient\\chrcustomizationchoice.db2", 0x9559C358u,
-            kChrCustomizationChoiceFields,
-        };
-
-        constexpr Field kChrCustomizationElementFields[] = {
-            { "ChrCustomizationChoiceID" }, { "RelatedChrCustomizationChoiceID" },
-            { "ChrCustomizationGeosetID" }, { "ChrCustomizationSkinnedModelID" },
-            { "ChrCustomizationMaterialID" }, { "ChrCustomizationBoneSetID" },
-            { "ChrCustomizationCondModelID" }, { "ChrCustomizationDisplayInfoID" },
-            { "ChrCustItemGeoModifyID" }, { "ChrCustomizationVoiceID" }, { "AnimKitID" },
-            { "ParticleColorID" }, { "ChrCustGeoComponentLinkID" },
-        };
-        constexpr Definition kChrCustomizationElement{
-            "chrcustomizationelement", "DBFilesClient\\chrcustomizationelement.db2", 0x6483C37Eu,
-            kChrCustomizationElementFields,
-        };
-
-        constexpr Field kChrCustomizationGeosetFields[] = {
-            { "GeosetType" }, { "GeosetID" }, { "Modifier" },
-        };
-        constexpr Definition kChrCustomizationGeoset{
-            "chrcustomizationgeoset", "DBFilesClient\\chrcustomizationgeoset.db2", 0xBF55F2FBu,
-            kChrCustomizationGeosetFields,
-        };
-
-        constexpr Field kChrCustomizationSkinnedModelFields[] = {
-            { "CollectionsFileDataID" }, { "GeosetType" }, { "GeosetID" }, { "Modifier" }, { "Flags" },
-        };
-        constexpr Definition kChrCustomizationSkinnedModel{
-            "chrcustomizationskinnedmodel", "DBFilesClient\\chrcustomizationskinnedmodel.db2", 0x4C32AA8Au,
-            kChrCustomizationSkinnedModelFields,
-        };
-
-        constexpr Field kChrCustomizationMaterialFields[] = {
-            { "ChrModelTextureTargetID" }, { "MaterialResourcesID" },
-        };
-        constexpr Definition kChrCustomizationMaterial{
-            "chrcustomizationmaterial", "DBFilesClient\\chrcustomizationmaterial.db2", 0xBE9767E9u,
-            kChrCustomizationMaterialFields,
-        };
-
-        // Also a relation target of ChrModelTextureLayer: the set does not validate without it.
-        constexpr Field kCharComponentTextureLayoutsFields[] = {
-            { "Width" }, { "Height" },
-        };
-        constexpr Definition kCharComponentTextureLayouts{
-            "charcomponenttexturelayouts", "DBFilesClient\\charcomponenttexturelayouts.db2", 0x0B9AF134u,
-            kCharComponentTextureLayoutsFields,
-        };
-
-        constexpr Field kChrModelTextureLayerFields[] = {
-            { "TextureType" }, { "Layer" }, { "Flags" }, { "BlendMode" },
-            { "TextureSectionTypeBitMask" }, { "TextureSectionTypeBitMask2" },
-            { "Field_9_0_1_34365_006", 3 }, { "ChrModelTextureTargetID", 2 },
-        };
-        constexpr Relation kChrModelTextureLayerRelations[] = {
-            { "CharComponentTextureLayoutsID", RelationSource::ParentId, {}, 0, "charcomponenttexturelayouts" },
-        };
-        constexpr Definition kChrModelTextureLayer{
-            "chrmodeltexturelayer", "DBFilesClient\\chrmodeltexturelayer.db2", 0xD0583FB4u,
-            kChrModelTextureLayerFields, kChrModelTextureLayerRelations,
-        };
-
-        constexpr Field kCreatureDisplayInfoFields[] = {
-            { "ID" }, { "ModelID" }, { "SoundID" }, { "SizeClass" }, { "CreatureModelScale" },
-            { "CreatureModelAlpha" }, { "BloodID" }, { "ExtendedDisplayInfoID" }, { "NPCSoundID" },
-            { "ParticleColorID" }, { "PortraitCreatureDisplayInfoID" },
-            { "PortraitTextureFileDataID" }, { "ObjectEffectPackageID" }, { "AnimReplacementSetID" },
-            { "Flags" }, { "StateSpellVisualKitID" }, { "PlayerOverrideScale" },
-            { "PetInstanceScale" }, { "UnarmedWeaponType" }, { "MountPoofSpellVisualKitID" },
-            { "DissolveEffectID" }, { "Gender" }, { "DissolveOutEffectID" },
-            { "CreatureModelMinLod" }, { "ConditionalCreatureModelID" }, { "MountMaxBankingAngle" },
-            { "Field_11_0_0_54210_026" }, { "TextureVariationFileDataID", 4 },
-        };
-        constexpr Definition kCreatureDisplayInfo{
-            "creaturedisplayinfo", "DBFilesClient\\creaturedisplayinfo.db2", 0x7275F5F6u, kCreatureDisplayInfoFields,
-        };
-
-        constexpr Field kCreatureModelDataFields[] = {
-            { "GeoBox", 6 }, { "Flags" }, { "FileDataID" }, { "WalkSpeed" }, { "RunSpeed" },
-            { "BloodID" }, { "FootprintTextureID" }, { "FootprintTextureLength" },
-            { "FootprintTextureWidth" }, { "FootprintParticleScale" }, { "FoleyMaterialID" },
-            { "FootstepCameraEffectID" }, { "DeathThudCameraEffectID" }, { "SoundID" },
-            { "SizeClass" }, { "CollisionWidth" }, { "CollisionHeight" }, { "WorldEffectScale" },
-            { "CreatureGeosetDataID" }, { "HoverHeight" }, { "AttachedEffectScale" },
-            { "ModelScale" }, { "MissileCollisionRadius" }, { "MissileCollisionPush" },
-            { "MissileCollisionRaise" }, { "MountHeight" }, { "OverrideLootEffectScale" },
-            { "OverrideNameScale" }, { "OverrideSelectionRadius" }, { "TamedPetBaseScale" },
-            { "MountScaleOtherIndex" }, { "MountScaleSelf" }, { "Field_11_0_0_54210_032" },
-            { "MountScaleOther", 2 },
-        };
-        constexpr Definition kCreatureModelData{
-            "creaturemodeldata", "DBFilesClient\\creaturemodeldata.db2", 0x0F5449F8u, kCreatureModelDataFields,
-        };
-
-        constexpr Field kCreatureDisplayInfoGeosetDataFields[] = {
-            { "GeosetIndex" }, { "GeosetValue" },
-        };
-        constexpr Relation kCreatureDisplayInfoGeosetDataRelations[] = {
-            { "CreatureDisplayInfoID", RelationSource::ParentId, {}, 0, "creaturedisplayinfo" },
-        };
-        constexpr Definition kCreatureDisplayInfoGeosetData{
-            "creaturedisplayinfogeosetdata", "DBFilesClient\\creaturedisplayinfogeosetdata.db2", 0x5E539080u,
-            kCreatureDisplayInfoGeosetDataFields, kCreatureDisplayInfoGeosetDataRelations,
-        };
-
-        // Field order read from the file's values: field 0 repeats the layout id, field 1 runs 0..14,
-        // and the next four tile each layout exactly (layout 1 covers 1024x1024).
-        constexpr Field kCharComponentTextureSectionsFields[] = {
-            { "CharComponentTextureLayoutID" }, { "SectionType" },
-            { "X" }, { "Y" }, { "Width" }, { "Height" }, { "OverlapSectionMask" },
-        };
-        constexpr Relation kCharComponentTextureSectionsRelations[] = {
-            { "LayoutID", RelationSource::ParentId, {}, 0, "charcomponenttexturelayouts" },
-        };
-        constexpr Definition kCharComponentTextureSections{
-            "charcomponenttexturesections", "DBFilesClient\\charcomponenttexturesections.db2", 0x2173BA71u,
-            kCharComponentTextureSectionsFields, kCharComponentTextureSectionsRelations,
-        };
-
-        // The links between choices (wowdev ChrCustomizationReq / ReqChoice) and the client's five appearance bytes
-        // to choices (ChrCustomizationConversion): optional, a set without them builds recipes as before.
-        constexpr Field kChrCustomizationReqFields[] = {
-            { "ReqSource_lang" }, { "ReqType" }, { "ClassMask" }, { "RegionGroupMask" }, { "ReqAchievementID" },
-            { "ReqQuestID" }, { "OverrideArchive" }, { "ReqItemModifiedAppearanceID" }, { "RaceMasks", 2 },
-        };
-        constexpr Definition kChrCustomizationReq{
-            "chrcustomizationreq", "DBFilesClient\\chrcustomizationreq.db2", 0xCA154412u, kChrCustomizationReqFields, {}, false,
-        };
-
-        constexpr Field kChrCustomizationReqChoiceFields[] = {
-            { "ChrCustomizationChoiceID" },
-        };
-        constexpr Relation kChrCustomizationReqChoiceRelations[] = {
-            { "ChrCustomizationReqID", RelationSource::ParentId, {}, 0, "chrcustomizationreq" },
-        };
-        constexpr Definition kChrCustomizationReqChoice{
-            "chrcustomizationreqchoice", "DBFilesClient\\chrcustomizationreqchoice.db2", 0xF925BC6Fu,
-            kChrCustomizationReqChoiceFields, kChrCustomizationReqChoiceRelations, false,
-        };
-
-        constexpr Field kChrCustomizationConversionFields[] = {
-            { "ChrRacesID" }, { "Sex" }, { "OptionID" }, { "Data" }, { "ChrCustomizationChoiceID" },
-            { "DependentOptionID" }, { "DependentData" }, { "Field_3_4_0_45166_007" },
-        };
-        constexpr Definition kChrCustomizationConversion{
-            "chrcustomizationconversion", "DBFilesClient\\chrcustomizationconversion.db2", 0x98D50CBDu,
-            kChrCustomizationConversionFields, {}, false,
-        };
-
-        // The choices of an NPC's look (wowdev WoWDBDefs CreatureDisplayInfoOption, layout 2F331C33 in 12.1.7: ID, option,
-        // choice, and CreatureDisplayInfoExtraID in the relationship block): optional, a set without it takes an NPC's
-        // choices from the client's appearance bytes. The extra row is its relationship parent, read as the row's
-        // parent id; CreatureDisplayInfoExtra is not declared here, so no Relation names it.
-        constexpr Field kCreatureDisplayInfoOptionFields[] = {
-            { "ChrCustomizationOptionID" }, { "ChrCustomizationChoiceID" },
-        };
-        constexpr Definition kCreatureDisplayInfoOption{
-            "creaturedisplayinfooption", "DBFilesClient\\creaturedisplayinfooption.db2", 0x2F331C33u,
-            kCreatureDisplayInfoOptionFields, {}, false,
-        };
-
-        // The other targets of a choice's elements (wowdev WoWDBDefs, the 12.1.7 layouts): a face's bone set, the
-        // changes a skin makes to its items' geosets, the model a choice swaps in. Optional: a set without one leaves
-        // those elements counted and undescribed.
-        constexpr Field kChrCustomizationBoneSetFields[] = {
-            { "BoneFileDataID" }, { "ModelFileDataID" },
-        };
-        constexpr Definition kChrCustomizationBoneSet{
-            "chrcustomizationboneset", "DBFilesClient\\chrcustomizationboneset.db2", 0xCC2CFF6Eu,
-            kChrCustomizationBoneSetFields, {}, false,
-        };
-
-        constexpr Field kChrCustItemGeoModifyFields[] = {
-            { "GeosetType" }, { "Original" }, { "Override" },
-        };
-        constexpr Definition kChrCustItemGeoModify{
-            "chrcustitemgeomodify", "DBFilesClient\\chrcustitemgeomodify.db2", 0x2986E1F3u, kChrCustItemGeoModifyFields, {}, false,
-        };
-
-        constexpr Field kChrCustomizationCondModelFields[] = {
-            { "CreatureModelDataID" }, { "Field_9_0_1_34081_001", 4 },
-        };
-        constexpr Definition kChrCustomizationCondModel{
-            "chrcustomizationcondmodel", "DBFilesClient\\chrcustomizationcondmodel.db2", 0x601A4522u,
-            kChrCustomizationCondModelFields, {}, false,
-        };
-
-        // The retail ChrRaces (tables/RetailRaces.hpp), for PlayableRaceBit: the bit a requirement's RaceMasks names a
-        // race by. Optional: without it a race of 32 or less has the bit race - 1, a higher one none.
-        constexpr Definition kChrRaces{
-            "chrraces", tables::kRetailChrRacesFile, tables::kRetailChrRacesLayout, tables::kRetailChrRacesFields, {}, false,
-        };
-
-        constexpr Definition kDefinitions[] = {
-            kChrRaceXChrModel, kChrModel, kChrCustomizationOption, kChrCustomizationChoice,
-            kChrCustomizationElement, kChrCustomizationGeoset, kChrCustomizationSkinnedModel,
-            kChrCustomizationMaterial, kChrModelTextureLayer, kCreatureDisplayInfo,
-            kCreatureModelData, kCreatureDisplayInfoGeosetData, kCharComponentTextureLayouts,
-            kCharComponentTextureSections, kChrCustomizationReq, kChrCustomizationReqChoice, kChrCustomizationConversion,
-            kCreatureDisplayInfoOption, kChrCustomizationBoneSet, kChrCustItemGeoModify, kChrCustomizationCondModel,
-            kChrRaces,
-        };
-
         StoreStatus g_status;
         AppearanceTables g_tables;
         std::once_flag g_loadOnce;
+
+        /// Whether the store reads without `entry`. The generated definition says so for the optional tables (the
+        /// links between choices, the conversions, the NPC options and the other element targets: a set without them
+        /// builds recipes as before). ChrRaces is `required` there, but the store takes it as optional too: it only
+        /// names a race's bit for a requirement (PlayableRaceBit), and without it a race of 32 or less has the bit
+        /// race - 1, a higher one none.
+        bool Optional(const catalog::Entry& entry)
+        {
+            return !entry.definition->required || &entry == &catalog::kChrRaces;
+        }
 
         bool LoadTables()
         {
@@ -268,43 +60,58 @@ namespace wxl_db2::appearance
             StoreStatus& s = g_status;
             const struct
             {
-                Table* table;
+                const catalog::Entry* entry;
+                catalog::Held* table;
                 uint32_t* rows;
             } loads[] = {
-                { &t.raceModel, &s.raceModels },        { &t.chrModel, &s.chrModels },
-                { &t.option, &s.options },              { &t.choice, &s.choices },
-                { &t.element, &s.elements },            { &t.geoset, &s.geosets },
-                { &t.skinnedModel, &s.skinnedModels },  { &t.material, &s.materials },
-                { &t.textureLayer, &s.textureLayers },  { &t.displayInfo, &s.displayInfos },
-                { &t.modelData, &s.modelData },         { &t.creatureGeoset, &s.creatureGeosets },
-                { &t.textureLayout, &s.textureLayouts }, { &t.textureSection, &s.textureSections },
-                { &t.req, &s.reqs },                    { &t.reqChoice, &s.reqChoices },
-                { &t.conversion, &s.conversions },      { &t.displayOption, &s.displayOptions },
-                { &t.boneSet, &s.boneSets },            { &t.itemGeoModify, &s.itemGeoModifies },
-                { &t.condModel, &s.condModels },        { &t.races, &s.races },
+                { &catalog::kChrRaceXChrModel, &t.raceModel, &s.raceModels },
+                { &catalog::kChrModel, &t.chrModel, &s.chrModels },
+                { &catalog::kChrCustomizationOption, &t.option, &s.options },
+                { &catalog::kChrCustomizationChoice, &t.choice, &s.choices },
+                { &catalog::kChrCustomizationElement, &t.element, &s.elements },
+                { &catalog::kChrCustomizationGeoset, &t.geoset, &s.geosets },
+                { &catalog::kChrCustomizationSkinnedModel, &t.skinnedModel, &s.skinnedModels },
+                { &catalog::kChrCustomizationMaterial, &t.material, &s.materials },
+                { &catalog::kChrModelTextureLayer, &t.textureLayer, &s.textureLayers },
+                { &catalog::kCreatureDisplayInfo, &t.displayInfo, &s.displayInfos },
+                { &catalog::kCreatureModelData, &t.modelData, &s.modelData },
+                { &catalog::kCreatureDisplayInfoGeosetData, &t.creatureGeoset, &s.creatureGeosets },
+                { &catalog::kCharComponentTextureLayouts, &t.textureLayout, &s.textureLayouts },
+                { &catalog::kCharComponentTextureSections, &t.textureSection, &s.textureSections },
+                { &catalog::kChrCustomizationReq, &t.req, &s.reqs },
+                { &catalog::kChrCustomizationReqChoice, &t.reqChoice, &s.reqChoices },
+                { &catalog::kChrCustomizationConversion, &t.conversion, &s.conversions },
+                { &catalog::kCreatureDisplayInfoOption, &t.displayOption, &s.displayOptions },
+                { &catalog::kChrCustomizationBoneSet, &t.boneSet, &s.boneSets },
+                { &catalog::kChrCustItemGeoModify, &t.itemGeoModify, &s.itemGeoModifies },
+                { &catalog::kChrCustomizationCondModel, &t.condModel, &s.condModels },
+                { &catalog::kChrRaces, &t.races, &s.races },
             };
-            static_assert(std::size(loads) == std::size(kDefinitions));
 
             bool allOk = true;
-            for (size_t i = 0; i < std::size(loads); ++i)
+            for (const auto& load : loads)
             {
                 std::string tableError;
-                if (loads[i].table->Load(kDefinitions[i], &tableError))
+                *load.table = catalog::Hold(*load.entry, &tableError);
+                if (*load.table)
                 {
-                    *loads[i].rows = static_cast<uint32_t>(loads[i].table->Rows().size());
+                    *load.rows = static_cast<uint32_t>(load.table->Get()->Rows().size());
                     continue;
                 }
                 // An optional table missing leaves its links out (logged), the recipes still built.
-                if (!kDefinitions[i].required)
+                if (Optional(*load.entry))
                 {
-                    Log::Info("appearance: {} not read ({}): built without it", std::string(kDefinitions[i].name).c_str(),
+                    Log::Info("appearance: {} not read ({}): built without it", std::string(load.entry->definition->name).c_str(),
                               tableError.c_str());
                     continue;
                 }
                 allOk = false;
                 if (!s.error.empty()) s.error += " | ";
-                s.error += std::string(kDefinitions[i].name) + ": " + tableError;
+                s.error += std::string(load.entry->definition->name) + ": " + tableError;
             }
+            // The store refuses the set: it keeps none of it.
+            if (!allOk)
+                for (const auto& load : loads) load.table->Reset();
             return allOk;
         }
 
@@ -323,49 +130,51 @@ namespace wxl_db2::appearance
         void BuildIndexes()
         {
             AppearanceTables& t = g_tables;
-            for (const wdc5::Row& row : t.raceModel.Rows())
-                t.modelByRaceSex[RaceSexKey(t.raceModel.Value(row, "ChrRacesID"), t.raceModel.Value(row, "Sex"))] =
-                    t.raceModel.Value(row, "ChrModelID");
-            for (const wdc5::Row& row : t.element.Rows())
-                t.elementsByChoice[t.element.Value(row, "ChrCustomizationChoiceID")].push_back(&row);
-            for (const wdc5::Row& row : t.textureLayer.Rows()) t.layersByLayout[row.parentId].push_back(&row);
-            for (const wdc5::Row& row : t.creatureGeoset.Rows()) t.geosetsByDisplay[row.parentId].push_back(&row);
-            // Filed under the layout the section states, its relationship parent when it states none.
-            for (const wdc5::Row& row : t.textureSection.Rows())
+            for (const wdc5::Row& row : t.raceModel->Rows())
+                t.modelByRaceSex[RaceSexKey(t.raceModel->Value(row, "ChrRacesID"), t.raceModel->Value(row, "Sex"))] =
+                    t.raceModel->Value(row, "ChrModelID");
+            for (const wdc5::Row& row : t.element->Rows())
+                t.elementsByChoice[t.element->Value(row, "ChrCustomizationChoiceID")].push_back(&row);
+            for (const wdc5::Row& row : t.textureLayer->Rows()) t.layersByLayout[row.parentId].push_back(&row);
+            for (const wdc5::Row& row : t.creatureGeoset->Rows()) t.geosetsByDisplay[row.parentId].push_back(&row);
+            // Filed under the layout the section states (CharComponentTextureLayoutID), its relationship parent when it
+            // states none.
+            for (const wdc5::Row& row : t.textureSection->Rows())
             {
-                const uint32_t layout = t.textureSection.Value(row, "CharComponentTextureLayoutID");
+                const uint32_t layout = t.textureSection->Value(row, "CharComponentTextureLayoutID");
                 t.sectionsByLayout[layout ? layout : row.parentId].push_back(&row);
             }
 
-            for (const wdc5::Row& row : t.option.Rows())
-                t.optionsByModel[t.option.Value(row, "ChrModelID")].push_back(&row);
-            for (const wdc5::Row& row : t.choice.Rows())
-                t.choicesByOption[t.choice.Value(row, "ChrCustomizationOptionID")].push_back(&row);
-            SortByOrderIndex(t.optionsByModel, t.option);
-            SortByOrderIndex(t.choicesByOption, t.choice);
+            for (const wdc5::Row& row : t.option->Rows())
+                t.optionsByModel[t.option->Value(row, "ChrModelID")].push_back(&row);
+            for (const wdc5::Row& row : t.choice->Rows())
+                t.choicesByOption[t.choice->Value(row, "ChrCustomizationOptionID")].push_back(&row);
+            SortByOrderIndex(t.optionsByModel, *t.option);
+            SortByOrderIndex(t.choicesByOption, *t.choice);
 
-            for (const wdc5::Row& row : t.reqChoice.Rows())
-                t.reqChoicesByReq[row.parentId].push_back(t.reqChoice.Value(row, "ChrCustomizationChoiceID"));
-            for (const wdc5::Row& row : t.conversion.Rows())
-                t.conversionsByKey[ConversionKey(t.conversion.Value(row, "ChrRacesID"), t.conversion.Value(row, "Sex"),
-                                                 t.conversion.Value(row, "OptionID"), t.conversion.Value(row, "Data"))]
+            for (const wdc5::Row& row : t.reqChoice->Rows())
+                t.reqChoicesByReq[row.parentId].push_back(t.reqChoice->Value(row, "ChrCustomizationChoiceID"));
+            for (const wdc5::Row& row : t.conversion->Rows())
+                t.conversionsByKey[ConversionKey(t.conversion->Value(row, "ChrRacesID"), t.conversion->Value(row, "Sex"),
+                                                 t.conversion->Value(row, "OptionID"), t.conversion->Value(row, "Data"))]
                     .push_back(&row);
-            // An extra row's choices in row order (the table's own order: one row per option of the look).
+            // An extra row's choices in row order (the table's own order: one row per option of the look). The extra
+            // row (CreatureDisplayInfoExtraID) is the row's relationship parent, read as its parent id.
             std::vector<const wdc5::Row*> options;
-            for (const wdc5::Row& row : t.displayOption.Rows()) options.push_back(&row);
+            for (const wdc5::Row& row : t.displayOption->Rows()) options.push_back(&row);
             std::sort(options.begin(), options.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
             for (const wdc5::Row* row : options)
                 if (row->parentId)
-                    t.choicesByExtra[row->parentId].push_back(t.displayOption.Value(*row, "ChrCustomizationChoiceID"));
+                    t.choicesByExtra[row->parentId].push_back(t.displayOption->Value(*row, "ChrCustomizationChoiceID"));
             // A ChrModel drawn by a display (ChrModel.DisplayID) is drawn by every display of that display's model.
-            for (const wdc5::Row& row : t.raceModel.Rows())
+            for (const wdc5::Row& row : t.raceModel->Rows())
             {
-                const uint32_t chrModel = t.raceModel.Value(row, "ChrModelID");
-                const wdc5::Row* model = t.chrModel.Find(chrModel);
-                const wdc5::Row* display = model ? t.displayInfo.Find(t.chrModel.Value(*model, "DisplayID")) : nullptr;
+                const uint32_t chrModel = t.raceModel->Value(row, "ChrModelID");
+                const wdc5::Row* model = t.chrModel->Find(chrModel);
+                const wdc5::Row* display = model ? t.displayInfo->Find(t.chrModel->Value(*model, "DisplayID")) : nullptr;
                 if (!display) continue;
-                t.chrModelByCreatureModel[t.displayInfo.Value(*display, "ModelID")] = {
-                    chrModel, t.raceModel.Value(row, "ChrRacesID"), t.raceModel.Value(row, "Sex")};
+                t.chrModelByCreatureModel[t.displayInfo->Value(*display, "ModelID")] = {
+                    chrModel, t.raceModel->Value(row, "ChrRacesID"), t.raceModel->Value(row, "Sex")};
             }
         }
 
@@ -375,28 +184,28 @@ namespace wxl_db2::appearance
         void BuildRules()
         {
             AppearanceTables& t = g_tables;
-            for (const wdc5::Row& row : t.req.Rows())
+            for (const wdc5::Row& row : t.req->Rows())
             {
                 ReqRule& rule = t.reqRules[row.id];
-                rule.reqType = t.req.Value(row, "ReqType");
-                rule.classMask = t.req.Value(row, "ClassMask");
-                rule.raceMask = static_cast<uint64_t>(t.req.Value(row, "RaceMasks", 0)) |
-                                static_cast<uint64_t>(t.req.Value(row, "RaceMasks", 1)) << 32;
-                rule.earned = t.req.Value(row, "ReqAchievementID") || t.req.Value(row, "ReqQuestID") ||
-                              t.req.Value(row, "ReqItemModifiedAppearanceID");
+                rule.reqType = t.req->Value(row, "ReqType");
+                rule.classMask = t.req->Value(row, "ClassMask");
+                rule.raceMask = static_cast<uint64_t>(t.req->Value(row, "RaceMasks", 0)) |
+                                static_cast<uint64_t>(t.req->Value(row, "RaceMasks", 1)) << 32;
+                rule.earned = t.req->Value(row, "ReqAchievementID") || t.req->Value(row, "ReqQuestID") ||
+                              t.req->Value(row, "ReqItemModifiedAppearanceID");
             }
-            for (const wdc5::Row& row : t.option.Rows())
-                t.optionRules[row.id] = {t.option.Value(row, "ChrModelID"), t.option.Value(row, "Requirement")};
-            for (const wdc5::Row& row : t.choice.Rows())
-                if (const uint32_t option = t.choice.Value(row, "ChrCustomizationOptionID"); t.optionRules.count(option))
-                    t.choiceRules[row.id] = {option, t.choice.Value(row, "ChrCustomizationReqID")};
+            for (const wdc5::Row& row : t.option->Rows())
+                t.optionRules[row.id] = {t.option->Value(row, "ChrModelID"), t.option->Value(row, "Requirement")};
+            for (const wdc5::Row& row : t.choice->Rows())
+                if (const uint32_t option = t.choice->Value(row, "ChrCustomizationOptionID"); t.optionRules.count(option))
+                    t.choiceRules[row.id] = {option, t.choice->Value(row, "ChrCustomizationReqID")};
 
             std::vector<const wdc5::Row*> needs;
-            for (const wdc5::Row& row : t.reqChoice.Rows()) needs.push_back(&row);
+            for (const wdc5::Row& row : t.reqChoice->Rows()) needs.push_back(&row);
             std::sort(needs.begin(), needs.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
             for (const wdc5::Row* row : needs)
             {
-                const auto choice = t.choiceRules.find(t.reqChoice.Value(*row, "ChrCustomizationChoiceID"));
+                const auto choice = t.choiceRules.find(t.reqChoice->Value(*row, "ChrCustomizationChoiceID"));
                 const auto rule = t.reqRules.find(row->parentId);
                 if (choice == t.choiceRules.end() || rule == t.reqRules.end()) continue;
                 auto& groups = rule->second.needs;
@@ -406,8 +215,8 @@ namespace wxl_db2::appearance
                 group->choices.push_back(choice->first);
             }
 
-            for (const wdc5::Row& row : t.races.Rows())
-                if (const uint32_t bit = t.races.Value(row, "PlayableRaceBit"); bit < 32)
+            for (const wdc5::Row& row : t.races->Rows())
+                if (const uint32_t bit = t.races->Value(row, "PlayableRaceBit"); bit < 32)
                     t.raceBits[row.id] = static_cast<uint8_t>(bit);
 
             uint32_t notForPlayers = 0, earned = 0, needing = 0, groups = 0;
@@ -428,15 +237,6 @@ namespace wxl_db2::appearance
         void Load()
         {
             const Stopwatch watch;
-            std::string error;
-            if (!ValidateDefinitions(kDefinitions, &error))
-            {
-                g_status.failed = true;
-                g_status.error = error;
-                Log::Warn("appearance: {}", error.c_str());
-                return;
-            }
-
             const bool ok = LoadTables();
             g_status.loaded = ok;
             g_status.failed = !ok;

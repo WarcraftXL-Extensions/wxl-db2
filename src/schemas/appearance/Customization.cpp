@@ -40,9 +40,9 @@ namespace wxl_db2::appearance
         const wdc5::Row* row = t ? RowAt(t->optionsByModel, chrModelId, index) : nullptr;
         if (!row) return false;
         out.id = row->id;
-        out.optionType = t->option.Value(*row, "OptionType");
-        out.orderIndex = t->option.Value(*row, "OrderIndex");
-        out.flags = t->option.Value(*row, "Flags");
+        out.optionType = t->option->Value(*row, "OptionType");
+        out.orderIndex = t->option->Value(*row, "OrderIndex");
+        out.flags = t->option->Value(*row, "Flags");
         return true;
     }
 
@@ -58,19 +58,19 @@ namespace wxl_db2::appearance
         const wdc5::Row* row = t ? RowAt(t->choicesByOption, chrCustomizationOptionId, index) : nullptr;
         if (!row) return false;
         out.id = row->id;
-        out.orderIndex = t->choice.Value(*row, "OrderIndex");
-        out.uiOrderIndex = t->choice.Value(*row, "UiOrderIndex");
-        out.flags = t->choice.Value(*row, "Flags");
-        out.swatchColor = t->choice.Value(*row, "SwatchColor");
+        out.orderIndex = t->choice->Value(*row, "OrderIndex");
+        out.uiOrderIndex = t->choice->Value(*row, "UiOrderIndex");
+        out.flags = t->choice->Value(*row, "Flags");
+        out.swatchColor = t->choice->Value(*row, "SwatchColor");
         return true;
     }
 
     bool OptionInfo(uint32_t chrCustomizationOptionId, WXL_ChrOptionInfo& out)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* row = t ? t->option.Find(chrCustomizationOptionId) : nullptr;
+        const wdc5::Row* row = t ? t->option->Find(chrCustomizationOptionId) : nullptr;
         if (!row) return false;
-        const Table& o = t->option;
+        const Table& o = *t->option;
         out.id = row->id;
         out.chrModelId = o.Value(*row, "ChrModelID");
         out.categoryId = o.Value(*row, "ChrCustomizationCategoryID");
@@ -89,9 +89,9 @@ namespace wxl_db2::appearance
     bool ChoiceInfo(uint32_t chrCustomizationChoiceId, WXL_ChrChoiceInfo& out)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* row = t ? t->choice.Find(chrCustomizationChoiceId) : nullptr;
+        const wdc5::Row* row = t ? t->choice->Find(chrCustomizationChoiceId) : nullptr;
         if (!row) return false;
-        const Table& c = t->choice;
+        const Table& c = *t->choice;
         out.id = row->id;
         out.optionId = c.Value(*row, "ChrCustomizationOptionID");
         out.requirementId = c.Value(*row, "ChrCustomizationReqID");
@@ -109,38 +109,38 @@ namespace wxl_db2::appearance
     const char* OptionName(uint32_t chrCustomizationOptionId)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* row = t ? t->option.Find(chrCustomizationOptionId) : nullptr;
-        return row ? t->option.String(*row, "Name_lang") : nullptr;
+        const wdc5::Row* row = t ? t->option->Find(chrCustomizationOptionId) : nullptr;
+        return row ? t->option->String(*row, "Name_lang") : nullptr;
     }
 
     const char* ChoiceName(uint32_t chrCustomizationChoiceId)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* row = t ? t->choice.Find(chrCustomizationChoiceId) : nullptr;
-        return row ? t->choice.String(*row, "Name_lang") : nullptr;
+        const wdc5::Row* row = t ? t->choice->Find(chrCustomizationChoiceId) : nullptr;
+        return row ? t->choice->String(*row, "Name_lang") : nullptr;
     }
 
     uint32_t LayoutForModel(uint32_t chrModelId)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* model = t ? t->chrModel.Find(chrModelId) : nullptr;
-        return model ? t->chrModel.Value(*model, "CharComponentTextureLayoutID") : 0;
+        const wdc5::Row* model = t ? t->chrModel->Find(chrModelId) : nullptr;
+        return model ? t->chrModel->Value(*model, "CharComponentTextureLayoutID") : 0;
     }
 
     uint32_t DisplayForChrModel(uint32_t chrModelId)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* model = t ? t->chrModel.Find(chrModelId) : nullptr;
-        return model ? t->chrModel.Value(*model, "DisplayID") : 0;
+        const wdc5::Row* model = t ? t->chrModel->Find(chrModelId) : nullptr;
+        return model ? t->chrModel->Value(*model, "DisplayID") : 0;
     }
 
     bool LayoutSize(uint32_t layoutId, uint32_t& outWidth, uint32_t& outHeight)
     {
         const AppearanceTables* t = LoadedTables();
-        const wdc5::Row* layout = t ? t->textureLayout.Find(layoutId) : nullptr;
+        const wdc5::Row* layout = t ? t->textureLayout->Find(layoutId) : nullptr;
         if (!layout) return false;
-        outWidth = t->textureLayout.Value(*layout, "Width");
-        outHeight = t->textureLayout.Value(*layout, "Height");
+        outWidth = t->textureLayout->Value(*layout, "Width");
+        outHeight = t->textureLayout->Value(*layout, "Height");
         return outWidth != 0 && outHeight != 0;
     }
 
@@ -155,7 +155,7 @@ namespace wxl_db2::appearance
         const AppearanceTables* t = LoadedTables();
         const wdc5::Row* row = t ? RowAt(t->sectionsByLayout, layoutId, index) : nullptr;
         if (!row) return false;
-        const Table& sections = t->textureSection;
+        const Table& sections = *t->textureSection;
         out.sectionType = sections.Value(*row, "SectionType");
         out.x = sections.Value(*row, "X");
         out.y = sections.Value(*row, "Y");

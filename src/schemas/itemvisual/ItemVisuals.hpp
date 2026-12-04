@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "catalog/Catalog.hpp"
 #include "table/Db2Table.hpp"
 #include "tables/ItemVisualRecords.hpp"
 
@@ -21,7 +22,9 @@
 
 namespace wxl_db2::itemvisual
 {
-    /// The two retail tables (12.1.7 layouts; any layout hash of the same fields: an export rewrites them).
+    /// The two retail tables, held from the catalogue (12.1.7 layouts; any layout hash of the same fields: an export
+    /// rewrites them). The handles live as long as this object: the enchantments' names Build keeps point into the
+    /// tables, so the object lives as long as they are read.
     class RetailTables
     {
     public:
@@ -32,17 +35,18 @@ namespace wxl_db2::itemvisual
             Count,
         };
 
-        /// From the client's files (DBFilesClient\ItemVisuals.db2, SpellItemEnchantment.db2). False, with `error`, when
-        /// one is absent or does not decode: then none is used.
+        /// From the client's files (DBFilesClient\ItemVisuals.db2, SpellItemEnchantment.db2), held through the
+        /// catalogue. False, with `error`, when one is absent or does not decode: then none is used.
         bool Load(std::string* error);
-        /// From bytes in memory (tests), in Index order.
+        /// From bytes in memory (tests), in Index order, decoded with the catalogue's definitions and held by this
+        /// object alone.
         bool LoadBytes(const std::vector<uint8_t> (&files)[Count], std::string* error);
 
-        const Table& operator[](Index i) const { return m_tables[i]; }
+        const Table& operator[](Index i) const { return *m_tables[i]; }
         static const char* FileName(Index i);
 
     private:
-        Table m_tables[Count];
+        catalog::Held m_tables[Count];
     };
 
     /// What Build could not carry or left out, counted.

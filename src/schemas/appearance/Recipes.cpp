@@ -19,29 +19,29 @@ namespace wxl_db2::appearance
 
         uint32_t ModelFileFromDisplay(const AppearanceTables& t, uint32_t displayId)
         {
-            const wdc5::Row* display = t.displayInfo.Find(displayId);
+            const wdc5::Row* display = t.displayInfo->Find(displayId);
             if (!display) return 0;
-            const wdc5::Row* model = t.modelData.Find(t.displayInfo.Value(*display, "ModelID"));
-            return model ? t.modelData.Value(*model, "FileDataID") : 0;
+            const wdc5::Row* model = t.modelData->Find(t.displayInfo->Value(*display, "ModelID"));
+            return model ? t.modelData->Value(*model, "FileDataID") : 0;
         }
 
         void AddMaterialLayers(const AppearanceTables& t, uint32_t materialId, uint32_t layoutId, Recipe& out)
         {
-            const wdc5::Row* material = t.material.Find(materialId);
+            const wdc5::Row* material = t.material->Find(materialId);
             if (!material) return;
             const RowList* layers = RowsOf(t.layersByLayout, layoutId);
             if (!layers) return;
 
-            const uint32_t target = t.material.Value(*material, "ChrModelTextureTargetID");
-            const uint32_t resource = t.material.Value(*material, "MaterialResourcesID");
+            const uint32_t target = t.material->Value(*material, "ChrModelTextureTargetID");
+            const uint32_t resource = t.material->Value(*material, "MaterialResourcesID");
             for (const wdc5::Row* layer : *layers)
             {
-                if (t.textureLayer.Value(*layer, "ChrModelTextureTargetID") != target) continue;
+                if (t.textureLayer->Value(*layer, "ChrModelTextureTargetID") != target) continue;
                 out.layers.push_back({
-                    t.textureLayer.Value(*layer, "TextureType"),
-                    t.textureLayer.Value(*layer, "Layer"),
-                    t.textureLayer.Value(*layer, "BlendMode"),
-                    t.textureLayer.Value(*layer, "TextureSectionTypeBitMask"),
+                    t.textureLayer->Value(*layer, "TextureType"),
+                    t.textureLayer->Value(*layer, "Layer"),
+                    t.textureLayer->Value(*layer, "BlendMode"),
+                    t.textureLayer->Value(*layer, "TextureSectionTypeBitMask"),
                     resource,
                 });
             }
@@ -59,19 +59,19 @@ namespace wxl_db2::appearance
 
             for (const wdc5::Row* element : *elements)
             {
-                const uint32_t needs = t.element.Value(*element, "RelatedChrCustomizationChoiceID");
+                const uint32_t needs = t.element->Value(*element, "RelatedChrCustomizationChoiceID");
                 if (needs && !Contains(selected, selectedCount, needs)) continue;
 
-                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationGeosetID"))
-                    if (const wdc5::Row* geoset = t.geoset.Find(id))
-                        out.geosets.push_back(GeosetId(t.geoset.Value(*geoset, "GeosetType"), t.geoset.Value(*geoset, "GeosetID")));
-                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationSkinnedModelID"))
-                    if (const wdc5::Row* skinned = t.skinnedModel.Find(id))
+                if (const uint32_t id = t.element->Value(*element, "ChrCustomizationGeosetID"))
+                    if (const wdc5::Row* geoset = t.geoset->Find(id))
+                        out.geosets.push_back(GeosetId(t.geoset->Value(*geoset, "GeosetType"), t.geoset->Value(*geoset, "GeosetID")));
+                if (const uint32_t id = t.element->Value(*element, "ChrCustomizationSkinnedModelID"))
+                    if (const wdc5::Row* skinned = t.skinnedModel->Find(id))
                         out.attached.push_back({
-                            t.skinnedModel.Value(*skinned, "CollectionsFileDataID"),
-                            GeosetId(t.skinnedModel.Value(*skinned, "GeosetType"), t.skinnedModel.Value(*skinned, "GeosetID")),
+                            t.skinnedModel->Value(*skinned, "CollectionsFileDataID"),
+                            GeosetId(t.skinnedModel->Value(*skinned, "GeosetType"), t.skinnedModel->Value(*skinned, "GeosetID")),
                         });
-                if (const uint32_t id = t.element.Value(*element, "ChrCustomizationMaterialID"))
+                if (const uint32_t id = t.element->Value(*element, "ChrCustomizationMaterialID"))
                     AddMaterialLayers(t, id, layoutId, out);
             }
         }
@@ -85,26 +85,26 @@ namespace wxl_db2::appearance
         if (!t) return false;
         const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
         if (pair == t->modelByRaceSex.end()) return false;
-        const wdc5::Row* model = t->chrModel.Find(pair->second);
+        const wdc5::Row* model = t->chrModel->Find(pair->second);
         if (!model) return false;
 
-        out.skeletonFileDataId = t->chrModel.Value(*model, "SkeletonFileDataID");
-        out.textureLayoutId = t->chrModel.Value(*model, "CharComponentTextureLayoutID");
-        out.modelFileDataId = ModelFileFromDisplay(*t, t->chrModel.Value(*model, "DisplayID"));
+        out.skeletonFileDataId = t->chrModel->Value(*model, "SkeletonFileDataID");
+        out.textureLayoutId = t->chrModel->Value(*model, "CharComponentTextureLayoutID");
+        out.modelFileDataId = ModelFileFromDisplay(*t, t->chrModel->Value(*model, "DisplayID"));
         for (uint32_t i = 0; i < choiceCount; ++i) AddChoice(*t, choiceIds[i], out.textureLayoutId, choiceIds, choiceCount, out);
 
         // The geosets the chosen options govern: every geoset a choice of theirs names (an option decides its whole
         // group of geosets, the ones its other choices would show included).
         for (uint32_t i = 0; i < choiceCount; ++i)
         {
-            const wdc5::Row* choice = t->choice.Find(choiceIds[i]);
-            const RowList* siblings = choice ? RowsOf(t->choicesByOption, t->choice.Value(*choice, "ChrCustomizationOptionID")) : nullptr;
+            const wdc5::Row* choice = t->choice->Find(choiceIds[i]);
+            const RowList* siblings = choice ? RowsOf(t->choicesByOption, t->choice->Value(*choice, "ChrCustomizationOptionID")) : nullptr;
             for (const wdc5::Row* sibling : siblings ? *siblings : RowList{})
                 if (const RowList* elements = RowsOf(t->elementsByChoice, sibling->id))
                     for (const wdc5::Row* element : *elements)
-                        if (const uint32_t id = t->element.Value(*element, "ChrCustomizationGeosetID"))
-                            if (const wdc5::Row* geoset = t->geoset.Find(id))
-                                out.governed.push_back(GeosetId(t->geoset.Value(*geoset, "GeosetType"), t->geoset.Value(*geoset, "GeosetID")));
+                        if (const uint32_t id = t->element->Value(*element, "ChrCustomizationGeosetID"))
+                            if (const wdc5::Row* geoset = t->geoset->Find(id))
+                                out.governed.push_back(GeosetId(t->geoset->Value(*geoset, "GeosetType"), t->geoset->Value(*geoset, "GeosetID")));
         }
         std::sort(out.governed.begin(), out.governed.end());
         out.governed.erase(std::unique(out.governed.begin(), out.governed.end()), out.governed.end());
@@ -120,7 +120,7 @@ namespace wxl_db2::appearance
         const AppearanceTables* t = LoadedTables();
         if (!t) return false;
         const auto pair = t->modelByRaceSex.find(RaceSexKey(chrRaceId, sex));
-        if (pair == t->modelByRaceSex.end() || !t->chrModel.Find(pair->second)) return false;
+        if (pair == t->modelByRaceSex.end() || !t->chrModel->Find(pair->second)) return false;
 
         // The element's targets in the order of WXL_ELEMENT_*.
         static constexpr const char* kTargets[WXL_ELEMENT_KINDS] = {
@@ -136,36 +136,36 @@ namespace wxl_db2::appearance
             for (const wdc5::Row* element : *elements)
             {
                 // As the recipe takes it: an element of a related choice applies only with that choice.
-                const uint32_t needs = t->element.Value(*element, "RelatedChrCustomizationChoiceID");
+                const uint32_t needs = t->element->Value(*element, "RelatedChrCustomizationChoiceID");
                 if (needs && !Contains(choiceIds, choiceCount, needs)) continue;
                 for (uint32_t kind = 0; kind < WXL_ELEMENT_KINDS; ++kind)
-                    if (t->element.Value(*element, kTargets[kind])) ++out.elements[kind];
+                    if (t->element->Value(*element, kTargets[kind])) ++out.elements[kind];
 
-                if (const uint32_t id = t->element.Value(*element, "ChrCustomizationBoneSetID"))
+                if (const uint32_t id = t->element->Value(*element, "ChrCustomizationBoneSetID"))
                 {
-                    if (const wdc5::Row* set = t->boneSet.Find(id))
-                        out.boneSets.push_back({t->boneSet.Value(*set, "BoneFileDataID"), t->boneSet.Value(*set, "ModelFileDataID"),
+                    if (const wdc5::Row* set = t->boneSet->Find(id))
+                        out.boneSets.push_back({t->boneSet->Value(*set, "BoneFileDataID"), t->boneSet->Value(*set, "ModelFileDataID"),
                                                 choiceIds[i]});
                     else
                         ++out.missingRows;
                 }
-                if (const uint32_t id = t->element.Value(*element, "ChrCustItemGeoModifyID"))
+                if (const uint32_t id = t->element->Value(*element, "ChrCustItemGeoModifyID"))
                 {
-                    if (const wdc5::Row* change = t->itemGeoModify.Find(id))
-                        out.itemGeoModifies.push_back({t->itemGeoModify.Value(*change, "GeosetType"),
-                                                       t->itemGeoModify.Value(*change, "Original"),
-                                                       t->itemGeoModify.Value(*change, "Override")});
+                    if (const wdc5::Row* change = t->itemGeoModify->Find(id))
+                        out.itemGeoModifies.push_back({t->itemGeoModify->Value(*change, "GeosetType"),
+                                                       t->itemGeoModify->Value(*change, "Original"),
+                                                       t->itemGeoModify->Value(*change, "Override")});
                     else
                         ++out.missingRows;
                 }
-                if (const uint32_t id = t->element.Value(*element, "ChrCustomizationCondModelID"))
+                if (const uint32_t id = t->element->Value(*element, "ChrCustomizationCondModelID"))
                 {
-                    const wdc5::Row* cond = t->condModel.Find(id);
+                    const wdc5::Row* cond = t->condModel->Find(id);
                     if (cond && !out.condModelCreatureModelDataId)
                     {
-                        out.condModelCreatureModelDataId = t->condModel.Value(*cond, "CreatureModelDataID");
-                        const wdc5::Row* model = t->modelData.Find(out.condModelCreatureModelDataId);
-                        out.condModelFileDataId = model ? t->modelData.Value(*model, "FileDataID") : 0;
+                        out.condModelCreatureModelDataId = t->condModel->Value(*cond, "CreatureModelDataID");
+                        const wdc5::Row* model = t->modelData->Find(out.condModelCreatureModelDataId);
+                        out.condModelFileDataId = model ? t->modelData->Value(*model, "FileDataID") : 0;
                     }
                     else if (!cond)
                         ++out.missingRows;
@@ -187,13 +187,13 @@ namespace wxl_db2::appearance
         // shows group GeosetIndex + 1 at GeosetValue (wowdev M2/.skin "Creature Geoset Data Example", the retail
         // ApplyMonsterGeosets: mesh 100 * (GeosetIndex + 1) + GeosetValue). Display 122080 (gnoll2.m2): indexes 0..12
         // over the model's groups 1..13, 605 for index 5 value 5 where the model has 602..605.
-        const wdc5::Row* display = t->displayInfo.Find(creatureDisplayInfoId);
-        const wdc5::Row* model = display ? t->modelData.Find(t->displayInfo.Value(*display, "ModelID")) : nullptr;
-        if (!model || !t->modelData.Value(*model, "CreatureGeosetDataID")) return true;
+        const wdc5::Row* display = t->displayInfo->Find(creatureDisplayInfoId);
+        const wdc5::Row* model = display ? t->modelData->Find(t->displayInfo->Value(*display, "ModelID")) : nullptr;
+        if (!model || !t->modelData->Value(*model, "CreatureGeosetDataID")) return true;
         if (const RowList* geosets = RowsOf(t->geosetsByDisplay, creatureDisplayInfoId))
             for (const wdc5::Row* row : *geosets)
-                out.geosets.push_back(GeosetId(t->creatureGeoset.Value(*row, "GeosetIndex") + 1,
-                                               t->creatureGeoset.Value(*row, "GeosetValue")));
+                out.geosets.push_back(GeosetId(t->creatureGeoset->Value(*row, "GeosetIndex") + 1,
+                                               t->creatureGeoset->Value(*row, "GeosetValue")));
         return true;
     }
 }

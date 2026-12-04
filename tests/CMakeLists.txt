@@ -126,6 +126,11 @@ set_tests_properties(wxl-db2-appearance-rules PROPERTIES SKIP_RETURN_CODE 77
 # without) a table read from DBFilesClient\frFR\ first, else the plain file.
 # Prefetch's pieces (wxl.db2): a file read on the calling thread and decoded on another reads as Table::Load reads it.
 wxl_add_unit_test(wxl-db2-prefetch SOURCES PrefetchTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+
+# The catalogue's core (src/catalog): its definitions validated as one set, its ids, and its shared tables on made-up
+# files: one instance for the holders at a time, decoded again once every handle is gone, a prefetched table taken by
+# Hold, a refusal kept.
+wxl_add_unit_test(wxl-db2-catalog-core SOURCES CatalogTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_LOCALE_EN=$ENV{WXL_DB2_LOCALE_EN};WXL_DB2_LOCALE_FR=$ENV{WXL_DB2_LOCALE_FR}")

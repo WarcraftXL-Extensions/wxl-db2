@@ -5,6 +5,13 @@
 #include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/Light.gen.hpp"
+#include "catalog/gen/LightData.gen.hpp"
+#include "catalog/gen/LightParams.gen.hpp"
+#include "catalog/gen/LightSkybox.gen.hpp"
+#include "catalog/gen/ZoneLight.gen.hpp"
+#include "catalog/gen/ZoneLightPoint.gen.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -18,81 +25,6 @@ namespace wxl_db2::light
 {
     namespace
     {
-        // Every physical field is declared, in file order, unknown ones included: the decoder checks
-        // the count against the file.
-        constexpr Field kLightFields[] = {
-            { "GameCoords", 3 }, { "GameFalloffStart" }, { "GameFalloffEnd" },
-            { "ContinentID" }, { "LightParamsID", 8 },
-        };
-
-        // 12.1.7: ID inline, then the LightParams set it belongs to and its time (half-minutes in the low 16 bits).
-        // Fields 45 to 59 are columns of this build no consumer reads, kept so the count checks against the file.
-        constexpr Field kLightDataFields[] = {
-            { "ID" }, { "LightParamID" },
-            { "Time" },
-            { "DirectColor" }, { "AmbientColor" },
-            { "SkyTopColor" }, { "SkyMiddleColor" }, { "SkyBand1Color" }, { "SkyBand2Color" },
-            { "SkySmogColor" }, { "SkyFogColor" },
-            { "SunColor" }, { "CloudSunColor" }, { "CloudEmissiveColor" },
-            { "CloudLayer1AmbientColor" }, { "CloudLayer2AmbientColor" },
-            { "OceanCloseColor" }, { "OceanFarColor" }, { "RiverCloseColor" }, { "RiverFarColor" },
-            { "ShadowOpacity" }, // a packed grey, as the 3.3.5 band 8
-            { "FogEnd" }, { "FogScaler" }, { "FogDensity" },
-            { "FogHeight" }, { "FogHeightScaler" }, { "FogHeightDensity" }, { "FogZScalar" },
-            { "MainFogStartDist" }, { "MainFogEndDist" },
-            { "SunFogAngle" }, { "CloudDensity" },
-            { "ColorGradingFileDataID" }, { "DarkerColorGradingFileDataID" },
-            { "HorizonAmbientColor" }, { "GroundAmbientColor" },
-            { "EndFogColor" }, { "EndFogColorDistance" }, { "FogStartOffset" },
-            { "SunFogColor" }, { "SunFogStrength" },
-            { "FogHeightColor" }, { "EndFogHeightColor" },
-            { "Field_10_0_0_44649_042" }, { "Field_12_0_0_63854_043" },
-            { "Unknown045" }, { "Unknown046" }, { "Unknown047" }, { "Unknown048" }, { "Unknown049" },
-            { "Unknown050" }, { "Unknown051" }, { "Unknown052" }, { "Unknown053" }, { "Unknown054" },
-            { "Unknown055" }, { "Unknown056" }, { "Unknown057" }, { "Unknown058" }, { "Unknown059" },
-            { "FogHeightCoefficients", 4 }, { "MainFogCoefficients", 4 },
-            { "HeightDensityFogCoeff", 4 },
-        };
-
-        constexpr Relation kLightDataRelations[] = {
-            { "LightParamID", RelationSource::Field, "LightParamID", 0, "lightparams" },
-        };
-
-        // 12.1.7: 39 fields, the id in the id list. Fields 16 to 38 are columns no consumer reads.
-        constexpr Field kLightParamsFields[] = {
-            { "OverrideCelestialSphere", 3 }, { "OverrideSunPosition", 3 },
-            { "HighlightSky" }, { "LightSkyboxID" }, { "CloudTypeID" }, { "Glow" },
-            { "WaterShallowAlpha" }, { "WaterDeepAlpha" }, { "OceanShallowAlpha" }, { "OceanDeepAlpha" },
-            { "Flags" }, { "SsaoSettingsID" },
-            { "SunPolar" }, { "SunAzimuth" }, { "SunAttenuationStart" }, { "SunAttenuationEnd" },
-            { "Unknown016" }, { "Unknown017" }, { "Unknown018" }, { "Unknown019" }, { "Unknown020" },
-            { "Unknown021" }, { "Unknown022" }, { "Unknown023" }, { "Unknown024" }, { "Unknown025" },
-            { "Unknown026" }, { "Unknown027" }, { "Unknown028" }, { "Unknown029" }, { "Unknown030" },
-            { "Unknown031" }, { "Unknown032" }, { "Unknown033" }, { "Unknown034" }, { "Unknown035" },
-            { "Unknown036" }, { "Unknown037" }, { "Unknown038" },
-        };
-
-        constexpr Field kLightSkyboxFields[] = {
-            { "Name" }, { "Flags" }, { "SkyboxFileDataID" }, { "CelestialSkyboxFileDataID" },
-        };
-
-        // 12.1.7: a polygon of a map lit by a Light row, its points (x, y) in the child table, the rows' ids in the id list.
-        constexpr Field kZoneLightFields[] = {
-            { "Name" }, { "MapID" }, { "LightID" }, { "Flags" }, { "MinZ" }, { "MaxZ" }, { "Unknown006" }, { "Unknown007" },
-        };
-        constexpr Field kZoneLightPointFields[] = { { "Pos", 2 }, { "PointOrder" } };
-
-        constexpr Definition kDefinitions[] = {
-            { "light", "light.db2", 0, kLightFields },
-            { "lightdata", "lightdata.db2", 0, kLightDataFields, kLightDataRelations },
-            { "lightparams", "lightparams.db2", 0, kLightParamsFields },
-            { "lightskybox", "lightskybox.db2", 0, kLightSkyboxFields, {}, false },
-            { "zonelight", "zonelight.db2", 0, kZoneLightFields, {}, false },
-            { "zonelightpoint", "zonelightpoint.db2", 0, kZoneLightPointFields, {}, false },
-        };
-
-        Table g_zoneLights, g_zonePoints;
-
         // GameCoords and the falloffs of the retail table are the client's game coordinates already (yards, the
         // space Light.dbc rows reach after the stock client's TransformMapCoord, Wow.exe 0x007EAF60): no unit or axis
         // change. Checked on the table: Light 2 (-10666.67, 64, 0) is the stock row 2 (612096, 0, 998400) transformed.
@@ -109,42 +41,42 @@ namespace wxl_db2::light
             for (size_t i = 0; i < N; ++i) out[i] = table.FieldIndex(columns[i].name);
         }
 
+        /// Holds the four tables the store keeps for the session (the day curves point into LightData's rows, and the
+        /// row readers walk Light, LightParams and LightSkybox). False when a required one is refused; the optional
+        /// LightSkybox may be absent.
         bool LoadTables()
         {
             struct Slot
             {
-                Table* table;
+                catalog::Held* table;
+                const catalog::Entry* entry;
                 uint32_t* count;
             };
             const Slot slots[] = {
-                { &g_tables.light, &g_status.lights },
-                { &g_tables.data, &g_status.data },
-                { &g_tables.params, &g_status.params },
-                { &g_tables.skybox, &g_status.skyboxes },
+                { &g_tables.light, &catalog::kLight, &g_status.lights },
+                { &g_tables.data, &catalog::kLightData, &g_status.data },
+                { &g_tables.params, &catalog::kLightParams, &g_status.params },
+                { &g_tables.skybox, &catalog::kLightSkybox, &g_status.skyboxes },
             };
             bool requiredOk = true;
-            for (size_t i = 0; i < std::size(slots); ++i)
+            for (const Slot& slot : slots)
             {
-                const Definition& definition = kDefinitions[i];
                 std::string tableError;
-                const bool ok = slots[i].table->Load(definition, &tableError);
-                if (ok) *slots[i].count = static_cast<uint32_t>(slots[i].table->Rows().size());
-                if (!definition.required)
-                {
-                    g_tables.skyboxLoaded = ok;
-                    continue;
-                }
-                if (ok) continue;
+                *slot.table = catalog::Hold(*slot.entry, &tableError);
+                if (*slot.table) *slot.count = static_cast<uint32_t>((*slot.table)->Rows().size());
+                if (*slot.table || !slot.entry->definition->required) continue;
                 requiredOk = false;
                 if (!g_status.error.empty()) g_status.error += " | ";
-                g_status.error += std::string(definition.name) + ": " + tableError;
+                g_status.error += std::string(slot.entry->definition->name) + ": " + tableError;
             }
+            if (!requiredOk)
+                for (const Slot& slot : slots) slot.table->Reset();
             return requiredOk;
         }
 
         void IndexPoints()
         {
-            const Table& t = g_tables.light;
+            const Table& t = *g_tables.light;
             const size_t continent = t.FieldIndex("ContinentID");
             const size_t coords = t.FieldIndex("GameCoords");
             const size_t params = t.FieldIndex("LightParamsID");
@@ -169,31 +101,38 @@ namespace wxl_db2::light
             }
         }
 
-        /// The polygons: ZoneLight rows with their points, the Light row each names for its clear-weather set. Optional tables.
+        /// The polygons: ZoneLight rows with their points, the Light row each names for its clear-weather set. Optional
+        /// tables, held only while the polygons are built.
         void IndexZones()
         {
             std::string error;
-            const bool zonesOk = g_zoneLights.Load(kDefinitions[4], &error);
-            const bool pointsOk = zonesOk && g_zonePoints.Load(kDefinitions[5], &error);
-            if (!pointsOk) return;
-            const Table& zl = g_zoneLights;
-            const Table& zp = g_zonePoints;
+            const catalog::Held zoneLights = catalog::Hold(catalog::kZoneLight, &error);
+            if (!zoneLights) return;
+            const catalog::Held zonePoints = catalog::Hold(catalog::kZoneLightPoint, &error);
+            if (!zonePoints) return;
+            const Table& zl = *zoneLights;
+            const Table& zp = *zonePoints;
             const size_t pos = zp.FieldIndex("Pos");
             const size_t order = zp.FieldIndex("PointOrder");
+            const size_t lightId = zl.FieldIndex("LightID");
+            const size_t zmin = zl.FieldIndex("Zmin");
+            const size_t zmax = zl.FieldIndex("Zmax");
+            const size_t mapId = zl.FieldIndex("MapID");
             std::unordered_map<uint32_t, std::vector<std::pair<uint32_t, std::pair<float, float>>>> byZone;
             for (const wdc5::Row& row : zp.Rows())
                 byZone[row.parentId].push_back({ zp.Value(row, order),
                                                  { AsFloat(zp.Value(row, pos, 0)), AsFloat(zp.Value(row, pos, 1)) } });
-            const size_t params = g_tables.light.FieldIndex("LightParamsID");
+            const Table& lights = *g_tables.light;
+            const size_t params = lights.FieldIndex("LightParamsID");
             for (const wdc5::Row& row : zl.Rows())
             {
                 ZonePolygon zone;
                 zone.id = row.id;
-                zone.lightId = zl.Value(row, "LightID");
-                zone.minZ = AsFloat(zl.Value(row, "MinZ"));
-                zone.maxZ = AsFloat(zl.Value(row, "MaxZ"));
-                if (const wdc5::Row* light = g_tables.light.Find(zone.lightId))
-                    zone.paramsId = g_tables.light.Value(*light, params, 0);
+                zone.lightId = zl.Value(row, lightId);
+                zone.minZ = AsFloat(zl.Value(row, zmin));
+                zone.maxZ = AsFloat(zl.Value(row, zmax));
+                if (const wdc5::Row* light = lights.Find(zone.lightId))
+                    zone.paramsId = lights.Value(*light, params, 0);
                 auto points = byZone.find(row.id);
                 if (points == byZone.end() || points->second.size() < 3) continue;
                 std::sort(points->second.begin(), points->second.end(),
@@ -208,13 +147,13 @@ namespace wxl_db2::light
                     zone.minY = std::min(zone.minY, xy.second);
                     zone.maxY = std::max(zone.maxY, xy.second);
                 }
-                g_tables.zonesByMap[static_cast<int>(zl.Value(row, "MapID"))].push_back(std::move(zone));
+                g_tables.zonesByMap[static_cast<int>(zl.Value(row, mapId))].push_back(std::move(zone));
             }
         }
 
         void IndexDayCurves()
         {
-            const Table& t = g_tables.data;
+            const Table& t = *g_tables.data;
             const size_t paramsId = t.FieldIndex("LightParamID");
             const size_t time = t.FieldIndex("Time");
             for (const wdc5::Row& row : t.Rows())
@@ -226,27 +165,20 @@ namespace wxl_db2::light
 
         void ResolveColumns()
         {
-            Resolve(g_tables.data, kDataColors, g_tables.dataColors);
-            Resolve(g_tables.data, kDataFloats, g_tables.dataFloats);
-            Resolve(g_tables.data, kDataCurves, g_tables.dataCurves);
-            Resolve(g_tables.data, kDataIds, g_tables.dataIds);
-            Resolve(g_tables.params, kParamsIds, g_tables.paramsIds);
-            Resolve(g_tables.params, kParamsFloats, g_tables.paramsFloats);
-            Resolve(g_tables.params, kParamsVectors, g_tables.paramsVectors);
-            Resolve(g_tables.skybox, kSkyboxIds, g_tables.skyboxIds);
+            Resolve(*g_tables.data, kDataColors, g_tables.dataColors);
+            Resolve(*g_tables.data, kDataFloats, g_tables.dataFloats);
+            Resolve(*g_tables.data, kDataCurves, g_tables.dataCurves);
+            Resolve(*g_tables.data, kDataIds, g_tables.dataIds);
+            Resolve(*g_tables.params, kParamsIds, g_tables.paramsIds);
+            Resolve(*g_tables.params, kParamsFloats, g_tables.paramsFloats);
+            Resolve(*g_tables.params, kParamsIntegers, g_tables.paramsIntegers);
+            Resolve(*g_tables.params, kParamsVectors, g_tables.paramsVectors);
+            Resolve(*g_tables.skybox, kSkyboxIds, g_tables.skyboxIds);
         }
 
         void Load()
         {
             const Stopwatch watch;
-            std::string error;
-            if (!ValidateDefinitions(kDefinitions, &error))
-            {
-                g_status.failed = true;
-                g_status.error = error;
-                Log::Warn("lightdb: {}", error.c_str());
-                return;
-            }
             const bool ok = LoadTables();
             g_status.loaded = ok;
             g_status.failed = !ok;

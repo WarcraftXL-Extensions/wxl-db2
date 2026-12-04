@@ -115,13 +115,11 @@ namespace
     void Case(const Spec& s, const std::vector<uint8_t>& dbc, T<R>& joined, uintptr_t loadRecords)
     {
         std::unique_ptr<T<R>> wow(new T<R>(loadRecords)), alone(new T<R>(loadRecords));
-        // The .dbc alone: Wow.exe's load, then the replaced load with the retail tables hidden.
-        const auto keep = files::g_files;
-        for (auto it = files::g_files.begin(); it != files::g_files.end();)
-            it = it->first.find("spellvisual") != std::string::npos && it->first.ends_with(".db2") ? files::g_files.erase(it)
-                                                                                                   : std::next(it);
+        // The .dbc alone: Wow.exe's load, then the replaced load with the retail rows off. (The retail files are not
+        // hidden here: a table the catalogue could not read is refused for the process, so Hidden runs last.)
         reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(s.load)(&wow->db, nullptr, "test", 1);
         tables::ResetSpellVisuals();
+        tables::SetRetailSpellVisuals(false);
         using LoadFn = void(__fastcall*)(WowClientDB_Base*, void*, const char*, int32_t);
         const LoadFn natives[] = {&wxl_db2::native::WowClientDB_Common_SpellVisualRec_Load,
                                   &wxl_db2::native::WowClientDB_Common_SpellVisualKitRec_Load,
@@ -129,10 +127,10 @@ namespace
                                   &wxl_db2::native::WowClientDB_Common_SpellVisualKitModelAttachRec_Load};
         const LoadFn native = natives[static_cast<size_t>(s.table)];
         native(&alone->db, nullptr, "test", 1);
+        tables::SetRetailSpellVisuals(true);
         std::string why;
         Check(Same(*wow, *alone, DbcStrings(dbc), why) && wow->db.m_numRecords > 0,
               (std::string(s.name) + ": the .dbc alone loads as Wow.exe loads it " + why).c_str());
-        files::g_files = keep;
         tables::ResetSpellVisuals();
         native(&joined.db, nullptr, "test", 1);
         const tables::Report& r = tables::SpellVisualTableReport(s.table);
@@ -166,6 +164,24 @@ namespace
               (std::string(s.name) + ": beside the retail rows the client's rows of other ids stay as Wow.exe loads them").c_str());
         std::printf("     %s: %u retail rows, %u rows of the .dbc replaced, %u left out with a retail kit, %u kept (Wow.exe %d)\n",
                     s.name, r.addedRows, r.replacedRows, r.droppedRows, r.stockRows, wow->db.m_numRecords);
+    }
+
+    /// The retail tables absent from the data: the .dbc alone, as Wow.exe loads it. Last, because the catalogue keeps a
+    /// table it could not read refused for the process.
+    void Hidden(const Spec& s, const std::vector<uint8_t>& dbc)
+    {
+        std::unique_ptr<T<SpellVisualRec>> wow(new T<SpellVisualRec>(s.loadRecords)), alone(new T<SpellVisualRec>(s.loadRecords));
+        const auto keep = files::g_files;
+        for (auto it = files::g_files.begin(); it != files::g_files.end();)
+            it = it->first.find("spellvisual") != std::string::npos && it->first.ends_with(".db2") ? files::g_files.erase(it)
+                                                                                                   : std::next(it);
+        reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(s.load)(&wow->db, nullptr, "test", 1);
+        tables::ResetSpellVisuals();
+        wxl_db2::native::WowClientDB_Common_SpellVisualRec_Load(&alone->db, nullptr, "test", 1);
+        std::string why;
+        Check(Same(*wow, *alone, DbcStrings(dbc), why) && wow->db.m_numRecords > 0,
+              (std::string(s.name) + ": without the retail tables the .dbc loads as Wow.exe loads it " + why).c_str());
+        files::g_files = keep;
     }
 
     void Tables(const char* dbcDir, const char* db2Dir)
@@ -266,6 +282,8 @@ namespace
         // The client's globals back to empty: the tables are the test's.
         std::memset(reinterpret_cast<uint8_t*>(kSpecs[1].global) + 4, 0, 0x14);
         std::memset(reinterpret_cast<uint8_t*>(kSpecs[3].global) + 4, 0, 0x14);
+
+        Hidden(kSpecs[0], dbcs[0]);
     }
 }
 

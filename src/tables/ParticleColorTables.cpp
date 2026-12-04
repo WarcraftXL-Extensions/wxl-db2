@@ -3,6 +3,9 @@
 
 #include "tables/ParticleColorTables.hpp"
 
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/ParticleColor.gen.hpp"
+
 #include "wxl/game/Io.hpp"
 #include "wxl/offsets/free/S.hpp"
 
@@ -19,11 +22,6 @@ namespace wxl_db2::tables
         namespace off = wxl::offsets;
         using gen::ParticleColorRec;
         using gen::WowClientDB_ParticleColor;
-
-        // The 12.1.7 layout (WoWDBDefs ParticleColor.dbd, layout D58506F1): three arrays of three colours, the id in the
-        // id list. Field order checked against the client's 3.3.5 file: 103 of its 106 rows hold the same ten values.
-        constexpr Field kFields[] = { { "Start", 3 }, { "Mid", 3 }, { "End", 3 } };
-        constexpr Definition kDefinition = { "particlecolor", "particlecolor.db2", 0, kFields };
 
         constexpr Bound kIdOnly[] = { { 0, Kind::Id, 0, 0, Cast::Copy } };
         const TableBinding kBinding = { "ParticleColor", "DBFilesClient\\ParticleColor.db2", 0, sizeof(ParticleColorRec), {},
@@ -57,13 +55,11 @@ namespace wxl_db2::tables
 
     void SetRetailParticleColors(bool on) { g_on = on; }
 
-    const Definition& ParticleColorDefinition() { return kDefinition; }
-
     void BuildParticleColors(const Table& retail, std::vector<ParticleColorRec>& out)
     {
         out.clear();
         out.reserve(retail.Rows().size());
-        const size_t start = retail.FieldIndex("Start"), mid = retail.FieldIndex("Mid"), end = retail.FieldIndex("End");
+        const size_t start = retail.FieldIndex("Start"), mid = retail.FieldIndex("MID"), end = retail.FieldIndex("End");
         for (const wdc5::Row& r : retail.Rows())
         {
             // A row of id 0 is a record of a section under an encryption key (12.1.7: 6 rows, ids and records zero,
@@ -99,9 +95,10 @@ namespace wxl_db2::tables
         std::vector<ParticleColorRec> built;
         size_t unkeyed = 0;
         {
-            Table retail;
+            // Held only to build the records: the table is let go (freed unless another holder has it) at the brace.
             std::string error;
-            if (!retail.Load(kDefinition, &error))
+            const catalog::Held retail = catalog::Hold(catalog::kParticleColor, &error);
+            if (!retail)
             {
                 char text[320];
                 std::snprintf(text, sizeof text, "particle colors: ParticleColor.db2 refused (%s): the client's own "
@@ -109,8 +106,8 @@ namespace wxl_db2::tables
                 Log(true, text);
                 return;
             }
-            BuildParticleColors(retail, built);
-            unkeyed = retail.Rows().size() - built.size();
+            BuildParticleColors(*retail, built);
+            unkeyed = retail->Rows().size() - built.size();
         }
         if (built.empty())
         {

@@ -9,6 +9,7 @@
 // Skipped (77) without the folders.
 
 #include "LiquidFixture.hpp"
+#include "catalog/gen/ParticleColor.gen.hpp"
 #include "tables/ParticleColorTables.hpp"
 
 #include "wxl/offsets/WowClientDB.hpp"
@@ -111,7 +112,7 @@ namespace
         wxl_db2::Table retail;
         std::string error;
         std::vector<ParticleColorRec> built;
-        if (retail.LoadBytes(tables::ParticleColorDefinition(), db2.data(), db2.size(), &error))
+        if (retail.LoadBytes(wxl_db2::catalog::kParticleColorDefinition, db2.data(), db2.size(), &error))
             tables::BuildParticleColors(retail, built);
         Check(built.size() == 2120 && built.front().m_id == 281 && built.back().m_id == 2776,
               ("the retail table: 2 120 rows (copies included), ids 281..2776 " + error).c_str());

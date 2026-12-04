@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "table/Db2Table.hpp"
+#include "catalog/Catalog.hpp"
 
 #include <cstdint>
 #include <string>
@@ -39,7 +39,7 @@ namespace wxl_db2::sound
         std::vector<KitFile> files;
     };
 
-    /// The two tables and the entries of each kit, by kit.
+    /// The two tables (held) and the entries of each kit, by kit.
     class KitTables
     {
     public:
@@ -49,17 +49,20 @@ namespace wxl_db2::sound
         bool LoadBytes(const void* kits, size_t kitBytes, const void* entries, size_t entryBytes, std::string* error);
 
         bool Find(uint32_t id, Kit& out) const;
-        uint32_t Kits() const { return static_cast<uint32_t>(m_kits.Rows().size()); }
+        uint32_t Kits() const { return static_cast<uint32_t>(m_kits->Rows().size()); }
         uint32_t Entries() const { return static_cast<uint32_t>(m_byKit.size()); }
         uint32_t MaxId() const { return m_maxId; }
         size_t Bytes() const;
 
     private:
         void Index();
+        /// Lets go of both tables and the index (a refused load keeps none).
+        void Release();
         /// Whether every kit id is one the client's kit array may hold (kMaxKitId); `error` says which is not.
         bool InRange(std::string* error);
 
-        Table m_kits, m_entries;
+        // Held for as long as the object lives: Find reads both. Let go when a load is refused.
+        catalog::Held m_kits, m_entries;
         std::vector<std::pair<uint32_t, uint32_t>> m_byKit;   // (kit id, entry row), sorted by kit then entry id
         uint32_t m_maxId = 0;
     };

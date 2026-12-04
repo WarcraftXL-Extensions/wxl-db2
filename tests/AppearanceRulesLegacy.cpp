@@ -28,21 +28,21 @@ namespace rules_test
             std::map<uint32_t, bool> open;
             for (const wxl_db2::wdc5::Row* row : it->second)
             {
-                const wxl_db2::wdc5::Row* choice = t.choice.Find(t.conversion.Value(*row, "ChrCustomizationChoiceID"));
+                const wxl_db2::wdc5::Row* choice = t.choice->Find(t.conversion->Value(*row, "ChrCustomizationChoiceID"));
                 if (!choice) continue;
-                const uint32_t of = t.choice.Value(*choice, "ChrCustomizationOptionID");
-                const wxl_db2::wdc5::Row* option = of ? t.option.Find(of) : nullptr;
-                if (!option || t.option.Value(*option, "ChrModelID") != model) continue;
-                const uint32_t reqId = t.choice.Value(*choice, "ChrCustomizationReqID");
-                const wxl_db2::wdc5::Row* req = reqId ? t.req.Find(reqId) : nullptr;
+                const uint32_t of = t.choice->Value(*choice, "ChrCustomizationOptionID");
+                const wxl_db2::wdc5::Row* option = of ? t.option->Find(of) : nullptr;
+                if (!option || t.option->Value(*option, "ChrModelID") != model) continue;
+                const uint32_t reqId = t.choice->Value(*choice, "ChrCustomizationReqID");
+                const wxl_db2::wdc5::Row* req = reqId ? t.req->Find(reqId) : nullptr;
                 bool ok = true;
                 if (req)
                 {
-                    const uint32_t classes = t.req.Value(*req, "ClassMask");
-                    ok = (t.req.Value(*req, "ReqType") & 1) &&
+                    const uint32_t classes = t.req->Value(*req, "ClassMask");
+                    ok = (t.req->Value(*req, "ReqType") & 1) &&
                          (!classes || classes == 0xFFFFFFFFu || (classes & (1u << ((cls ? cls : 1) - 1)))) &&
-                         !t.req.Value(*req, "ReqAchievementID") && !t.req.Value(*req, "ReqQuestID") &&
-                         !t.req.Value(*req, "ReqItemModifiedAppearanceID");
+                         !t.req->Value(*req, "ReqAchievementID") && !t.req->Value(*req, "ReqQuestID") &&
+                         !t.req->Value(*req, "ReqItemModifiedAppearanceID");
                 }
                 open[of] = open[of] || ok;
             }
@@ -140,7 +140,7 @@ namespace rules_test
             {
                 const auto it = t.conversionsByKey.find(app::ConversionKey(9, 0, 1, value));
                 for (const wxl_db2::wdc5::Row* row : it->second)
-                    namedByAValue = namedByAValue || t.conversion.Value(*row, "ChrCustomizationChoiceID") == c;
+                    namedByAValue = namedByAValue || t.conversion->Value(*row, "ChrCustomizationChoiceID") == c;
             }
             if (!namedByAValue && !unnamed) unnamed = c;
         }

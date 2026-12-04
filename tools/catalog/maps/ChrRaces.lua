@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- ChrRaces: the retail races (tables/RetailRaces.hpp: the race table joined to the client's own, and the race bits the
--- customization requirements read).
+-- ChrRaces: the retail races (tables/RaceTables.cpp joins them to the client's own; the appearance store reads the race
+-- bits the customization requirements name).
 return {
     table = "ChrRaces",
     layout = 0x4F44C796, -- 12.1.7

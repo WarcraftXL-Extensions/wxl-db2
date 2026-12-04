@@ -468,7 +468,7 @@ The client 3.3.5 recolours a model from its display's `ParticleColorID` (`Replac
 paints the three green (`0xFF00FF00`) when the id is not 0 and the table has no row for it. It does so for an item
 attached to a character (`CCharacterComponent::AddLink` 0x004EAA70, `ItemDisplayInfo.ParticleColorID`) and for a
 creature's skin (`CCharacterComponent::ReplaceMonsterSkin` 0x004F20C0, `CreatureDisplayInfo.ParticleColorID`; the
-creature displays wxl-db2 adds keep that column at 0). Retail 12.1.7 keeps the same record: three arrays of three colours, `Start`, `Mid`, `End` (layout
+creature displays wxl-db2 adds keep that column at 0). Retail 12.1.7 keeps the same record: three arrays of three colours, `Start`, `MID`, `End` (layout
 D58506F1), read value for value (103 of the client's 106 rows are the same ten values; 292, 309 and 585 differ). The
 table loads in `StaticDBLoadAll` (`WowClientDB_Common<ParticleColorRec>::Load` 0x0064A0E0, 10 columns, rows of 0x28
 bytes). The retail file's sections under an encryption key hold rows of id 0 (6 in 12.1.7): they are left out.

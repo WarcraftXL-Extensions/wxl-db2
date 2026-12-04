@@ -5,8 +5,11 @@
 #include "tables/RaceTables.hpp"
 
 #include "tables/RaceRecords.hpp"
-#include "tables/RetailRaces.hpp"
 
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/ChrModel.gen.hpp"
+#include "catalog/gen/ChrRaces.gen.hpp"
+#include "catalog/gen/ChrRaceXChrModel.gen.hpp"
 #include "table/Db2Table.hpp"
 
 #include "wxl/game/Io.hpp"
@@ -23,32 +26,6 @@ namespace wxl_db2::tables
     {
         namespace off = wxl::offsets;
         using gen::ChrRacesRec;
-
-        // chrraces.db2 12.1.7, declared in tables/RetailRaces.hpp (the customization requirements read its
-        // PlayableRaceBit too).
-        constexpr Definition kChrRaces{
-            "chrraces", kRetailChrRacesFile, kRetailChrRacesLayout, kRetailChrRacesFields,
-        };
-
-        // A race's display per sex: ChrRaceXChrModel -> ChrModel.DisplayID (retail ChrRaces holds none). The same
-        // declarations as the appearance tables' (schemas/appearance/AppearanceTables.cpp).
-        constexpr Field kChrRaceXChrModelFields[] = {
-            { "ChrRacesID" }, { "ChrModelID" }, { "Sex" }, { "AllowedTransmogSlots" },
-        };
-        constexpr Definition kChrRaceXChrModel{
-            "chrracexchrmodel", "DBFilesClient\\chrracexchrmodel.db2", 0xA203BC29u, kChrRaceXChrModelFields,
-        };
-        constexpr Field kChrModelFields[] = {
-            { "FaceCustomizationOffset", 3 }, { "CustomizeOffset", 3 }, { "ID" }, { "Sex" },
-            { "DisplayID" }, { "CharComponentTextureLayoutID" }, { "Flags" },
-            { "SkeletonFileDataID" }, { "ModelFallbackChrModelID" }, { "TextureFallbackChrModelID" },
-            { "HelmVisFallbackChrModelID" }, { "CustomizeScale" }, { "CustomizeFacing" },
-            { "CameraDistanceOffset" }, { "BarberShopCameraOffsetScale" },
-            { "BarberShopCameraRotationFacing" }, { "BarberShopCameraRotationOffset" },
-        };
-        constexpr Definition kChrModel{
-            "chrmodel", "DBFilesClient\\chrmodel.db2", 0x03FAB755u, kChrModelFields,
-        };
 
         // The columns a 3.3.5 row has and the retail table does not. DEVINÉ each: no retail source.
         constexpr int32_t kFlags = 12;              // ChrRaces.m_flags: retail Flags' bits mean other things
@@ -137,24 +114,27 @@ namespace wxl_db2::tables
             Log(false, "races: retail races off (RetailRaces): the client's own ChrRaces");
             return;
         }
-        Table races;
+        // The three tables are held for this join alone: let go (freed unless another holder has them) when it returns.
+        // A race's display per sex: ChrRaceXChrModel -> ChrModel.DisplayID (retail ChrRaces holds none).
         std::string error;
-        if (!races.Load(kChrRaces, &error))
+        const catalog::Held races = catalog::Hold(catalog::kChrRaces, &error);
+        if (!races)
         {
             char text[320];
             std::snprintf(text, sizeof text, "races: no retail chrraces.db2 (%s): the client's own ChrRaces", error.c_str());
             Log(false, text);
             return;
         }
-        Table raceModel, chrModel;
         std::string modelError;
-        const bool models = raceModel.Load(kChrRaceXChrModel, &modelError) && chrModel.Load(kChrModel, &modelError);
+        const catalog::Held raceModel = catalog::Hold(catalog::kChrRaceXChrModel, &modelError);
+        const catalog::Held chrModel = raceModel ? catalog::Hold(catalog::kChrModel, &modelError) : catalog::Held{};
+        const bool models = raceModel && chrModel;
 
         const auto& d = *static_cast<const gen::WowClientDB_Display<ChrRacesRec>*>(db);
         std::vector<ChrRacesRec> rows;
         std::string added, past, bits;
         uint32_t held = 0;
-        for (const wdc5::Row& row : races.Rows())
+        for (const wdc5::Row& row : races->Rows())
         {
             const int32_t id = static_cast<int32_t>(row.id);
             if (Holds(d, id))
@@ -164,7 +144,7 @@ namespace wxl_db2::tables
             }
             // Past 32 the client's `1 << (race - 1)` folds onto a low race's bit: only a race the retail row gives a bit
             // of a 32-bit mask (PlayableRaceBit 0 to 31) is added, for a client whose masks read that bit.
-            const int32_t bit = static_cast<int32_t>(races.Value(row, "PlayableRaceBit"));
+            const int32_t bit = static_cast<int32_t>(races->Value(row, "PlayableRaceBit"));
             const bool masked = bit >= 0 && bit <= 31;
             if (id < 1 || id > kLastRaceByte || (id > kLastRace && !(g_past32 && masked)))
             {
@@ -176,22 +156,22 @@ namespace wxl_db2::tables
             ChrRacesRec r{};
             r.m_id = id;
             r.m_flags = kFlags | kNotPlayable;
-            r.m_factionID = static_cast<int32_t>(races.Value(row, "FactionID"));
+            r.m_factionID = static_cast<int32_t>(races->Value(row, "FactionID"));
             r.m_explorationSoundID = kExplorationSound;
-            r.m_maleDisplayID = models ? static_cast<int32_t>(DisplayOf(raceModel, chrModel, row.id, 0)) : 0;
-            r.m_femaleDisplayID = models ? static_cast<int32_t>(DisplayOf(raceModel, chrModel, row.id, 1)) : 0;
-            r.m_clientPrefix = Text(races, row, "ClientPrefix");
-            r.m_baseLanguage = static_cast<int8_t>(races.Value(row, "BaseLanguage"));
-            r.m_creatureType = static_cast<int32_t>(races.Value(row, "CreatureType") & 0xFF);
-            r.m_resSicknessSpellID = static_cast<int32_t>(races.Value(row, "ResSicknessSpellID"));
-            r.m_splashSoundID = static_cast<int32_t>(races.Value(row, "SplashSoundID"));
-            r.m_clientFileString = Text(races, row, "ClientFileString");
-            r.m_cinematicSequenceID = static_cast<int32_t>(races.Value(row, "CinematicSequenceID"));
-            r.m_alliance = static_cast<int8_t>(races.Value(row, "Alliance"));
+            r.m_maleDisplayID = models ? static_cast<int32_t>(DisplayOf(*raceModel, *chrModel, row.id, 0)) : 0;
+            r.m_femaleDisplayID = models ? static_cast<int32_t>(DisplayOf(*raceModel, *chrModel, row.id, 1)) : 0;
+            r.m_clientPrefix = Text(*races, row, "ClientPrefix");
+            r.m_baseLanguage = static_cast<int8_t>(races->Value(row, "BaseLanguage"));
+            r.m_creatureType = static_cast<int32_t>(races->Value(row, "CreatureType") & 0xFF);
+            r.m_resSicknessSpellID = static_cast<int32_t>(races->Value(row, "ResSicknessSpellID"));
+            r.m_splashSoundID = static_cast<int32_t>(races->Value(row, "SplashSoundID"));
+            r.m_clientFileString = Text(*races, row, "ClientFileString");
+            r.m_cinematicSequenceID = static_cast<int32_t>(races->Value(row, "CinematicSequenceID"));
+            r.m_alliance = static_cast<int8_t>(races->Value(row, "Alliance"));
             // The archive's language's names (the retail file is of one locale); a race of no female name takes its
             // own, as the male name does (DEVINÉ: the 3.3.5 rows name both).
-            r.m_name = Text(races, row, "Name_lang");
-            r.m_nameFemale = *Text(races, row, "Name_female_lang") ? Text(races, row, "Name_female_lang") : r.m_name;
+            r.m_name = Text(*races, row, "Name_lang");
+            r.m_nameFemale = *Text(*races, row, "Name_female_lang") ? Text(*races, row, "Name_female_lang") : r.m_name;
             r.m_nameMale = r.m_name;
             r.m_facialHairCustomization[0] = kFacialHair[0];
             r.m_facialHairCustomization[1] = kFacialHair[1];

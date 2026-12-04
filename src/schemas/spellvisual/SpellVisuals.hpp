@@ -13,6 +13,7 @@
 
 #pragma once
 
+#include "catalog/Catalog.hpp"
 #include "table/Db2Table.hpp"
 #include "tables/SpellVisualRecords.hpp"
 
@@ -22,7 +23,9 @@
 
 namespace wxl_db2::spellvisual
 {
-    /// The ten retail tables (12.1.7 layouts; any layout hash of the same fields: an export rewrites them).
+    /// The thirteen retail tables, held from the catalogue (12.1.7 layouts; any layout hash of the same fields: an
+    /// export rewrites them). The handles live as long as this object: a store that only translates the tables keeps it
+    /// on its stack, so the tables are let go when it is done.
     class RetailTables
     {
     public:
@@ -44,14 +47,17 @@ namespace wxl_db2::spellvisual
             Count,
         };
 
-        /// From the client's files (DBFilesClient\SpellVisual.db2 ...). False, with `error`, when one of the seven
-        /// first is absent or does not decode: then none is used. SpellVisualMissile absent or not decoding leaves the
-        /// visuals without projectiles (HasMissiles false, MissileError why).
+        /// From the client's files (DBFilesClient\SpellVisual.db2 ...), held through the catalogue. False, with `error`,
+        /// when one of the seven first is absent or does not decode: then none is used. SpellVisualMissile absent or not
+        /// decoding leaves the visuals without projectiles (HasMissiles false, MissileError why); the animation and
+        /// positioner tables absent leave those parts out.
         bool Load(std::string* error);
-        /// From bytes in memory (tests), in Index order; an empty Missile entry: no missile table.
+        /// From bytes in memory (tests), in Index order, decoded with the catalogue's definitions and held by this
+        /// object alone; an empty entry past the seven first: that table is absent.
         bool LoadBytes(const std::vector<uint8_t> (&files)[Count], std::string* error);
 
-        const Table& operator[](Index i) const { return m_tables[i]; }
+        /// The table of `i`; an absent optional table reads as one of no row and no field.
+        const Table& operator[](Index i) const { return *m_tables[i]; }
         static const char* FileName(Index i);
         bool HasMissiles() const { return m_missiles; }
         /// AnimKitSegment and AnimationData loaded (each optional: an export before card 640 may lack them).
@@ -62,7 +68,10 @@ namespace wxl_db2::spellvisual
         const std::string& MissileError() const { return m_missileError; }
 
     private:
-        Table m_tables[Count];
+        /// Takes the tables read: the optional ones absent set their flag off, the positioner tables stay together.
+        void Keep(catalog::Held (&held)[Count]);
+
+        catalog::Held m_tables[Count];
         bool m_missiles = false;
         bool m_segments = false;
         bool m_animData = false;

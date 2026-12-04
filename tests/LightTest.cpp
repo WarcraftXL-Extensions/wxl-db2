@@ -149,6 +149,8 @@ int main()
             if (p.id == 6412) p6412 = &p;
         Check(p6412 && Near(p6412->glow, 0.25f) && p6412->flags == 256 && p6412->lightSkyboxId == 0,
               "LightParams 6412: glow, flags, no skybox");
+        Check(p6412 && set.highlightSky == static_cast<float>(p6412->highlightSky),
+              "LightParams 6412: HighlightSky, an integer column, reaches the state as its value (not its bits read as a float)");
 
         std::vector<light::SkyboxRow> skyboxes(light::SkyboxRows(nullptr, 0));
         Check(skyboxes.size() == status.skyboxes &&

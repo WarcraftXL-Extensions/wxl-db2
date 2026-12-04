@@ -28,7 +28,7 @@ namespace wxl_db2::light
 
         void FillFromData(const LightTables& tables, const wdc5::Row& row, LightState& state)
         {
-            const Table& t = tables.data;
+            const Table& t = *tables.data;
             for (size_t i = 0; i < std::size(kDataColors); ++i)
                 state.*kDataColors[i].member = Color(t.Value(row, tables.dataColors[i]));
             for (size_t i = 0; i < std::size(kDataFloats); ++i)
@@ -98,13 +98,15 @@ namespace wxl_db2::light
 
     void FillFromParams(const LightTables& tables, LightState& state)
     {
-        const Table& t = tables.params;
+        const Table& t = *tables.params;
         const wdc5::Row* row = t.Find(state.paramsId);
         if (!row) return;
         for (size_t i = 0; i < std::size(kParamsIds); ++i)
             state.*kParamsIds[i].member = t.Value(*row, tables.paramsIds[i]);
         for (size_t i = 0; i < std::size(kParamsFloats); ++i)
             state.*kParamsFloats[i].member = AsFloat(t.Value(*row, tables.paramsFloats[i]));
+        for (size_t i = 0; i < std::size(kParamsIntegers); ++i)
+            state.*kParamsIntegers[i].member = static_cast<float>(t.Value(*row, tables.paramsIntegers[i]));
         for (size_t i = 0; i < std::size(kParamsVectors); ++i)
         {
             float* values = state.*kParamsVectors[i].member;
@@ -112,10 +114,10 @@ namespace wxl_db2::light
                 values[e] = AsFloat(t.Value(*row, tables.paramsVectors[i], e));
         }
 
-        if (!tables.skyboxLoaded || !state.lightSkyboxId) return;
-        const wdc5::Row* sky = tables.skybox.Find(state.lightSkyboxId);
+        if (!state.lightSkyboxId) return;
+        const wdc5::Row* sky = tables.skybox->Find(state.lightSkyboxId);
         if (!sky) return;
         for (size_t i = 0; i < std::size(kSkyboxIds); ++i)
-            state.*kSkyboxIds[i].member = tables.skybox.Value(*sky, tables.skyboxIds[i]);
+            state.*kSkyboxIds[i].member = tables.skybox->Value(*sky, tables.skyboxIds[i]);
     }
 }
