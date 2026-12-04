@@ -113,7 +113,8 @@ set_tests_properties(wxl-db2-appearance-choices PROPERTIES SKIP_RETURN_CODE 77
 # the rule choice by choice, a list judged, filtered and completed, the five bytes read backwards, LegacyValues as
 # before. WXL_DB2_RULES_OUT: a file for the rule's verdicts, to compare with a server's validation of the same tables;
 # WXL_DB2_RULES_DOMAIN and WXL_DB2_RULES_MEASURE: appearance bytes, and a file for the count of their looks the rule refuses.
-wxl_add_unit_test(wxl-db2-appearance-rules SOURCES AppearanceRulesTest.cpp ${WXL_DB2_APPEARANCE_SRC}
+wxl_add_unit_test(wxl-db2-appearance-rules SOURCES AppearanceRulesTest.cpp AppearanceRulesLegacy.cpp
+    AppearanceRulesMeasure.cpp AppearanceRulesSweeps.cpp ${WXL_DB2_APPEARANCE_SRC}
     "${PROJECT_SOURCE_DIR}/src/table/Db2Table.cpp" "${PROJECT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
     "${PROJECT_SOURCE_DIR}/src/io/ClientFile.cpp"
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
