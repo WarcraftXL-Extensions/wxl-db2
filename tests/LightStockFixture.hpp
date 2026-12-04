@@ -12,6 +12,7 @@
 #include "catalog/gen/ZoneLight.gen.hpp"
 #include "catalog/gen/ZoneLightPoint.gen.hpp"
 #include "tables/LightTables.hpp"
+#include "tables/TableTexts.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -92,8 +93,8 @@ namespace test::light
         LightRec r{};
         r.m_id = id;
         r.m_continentID = map;
-        r.m_position[0] = x, r.m_position[1] = y, r.m_position[2] = z;
-        r.m_falloffStart = 5.0f, r.m_falloffEnd = 6.0f;
+        r.m_gameCoords[0] = x, r.m_gameCoords[1] = y, r.m_gameCoords[2] = z;
+        r.m_gameFalloff[0] = 5.0f, r.m_gameFalloff[1] = 6.0f;
         r.m_lightParamsID[0] = clear;
         return r;
     }

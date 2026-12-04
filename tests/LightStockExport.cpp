@@ -73,7 +73,7 @@ namespace test::light
         for (const auto& r : sp.rows)
             std::memcpy(&sets.emplace_back(), r.data(), sizeof(LightParamsRec));
         for (const auto& r : ss.rows)
-            boxes.push_back({static_cast<int32_t>(r[0]), reinterpret_cast<const char*>(uintptr_t(r[1])), static_cast<int32_t>(r[2])});
+            boxes.push_back({static_cast<int32_t>(r[0]), reinterpret_cast<void*>(uintptr_t(r[1])), static_cast<int32_t>(r[2])});
         Fill(c.light, lights);
         Fill(c.params, sets);
         Fill(c.skybox, boxes, ss.strings);
@@ -92,7 +92,7 @@ namespace test::light
         const auto has = [&](int32_t map) { return std::find(plan.maps.begin(), plan.maps.end(), map) != plan.maps.end(); };
         Check(has(2706) && has(2773), "Terremine (2706) and Floodgate (2773) are lit by the retail rows");
         const LightRec* g = At(c.light.db, 13346);
-        Check(g && g->m_continentID == 2706 && g->m_position[0] == 0.0f && g->m_lightParamsID[0] == 6412 && g->m_lightParamsID[1] == 9 &&
+        Check(g && g->m_continentID == 2706 && g->m_gameCoords[0] == 0.0f && g->m_lightParamsID[0] == 6412 && g->m_lightParamsID[1] == 9 &&
                   g->m_lightParamsID[4] == 3,
               "2706's global light 13346: sets 6412, 9, 3, found through the client's index");
         Check(At(c.light.db, 14357) && At(c.light.db, 14357)->m_continentID == 2773 && At(c.light.db, 14357)->m_lightParamsID[0] == 6582,
@@ -140,11 +140,11 @@ namespace test::light
             const float x = global ? 0.0f : kOffset - F(r[4]) / 36.0f, y = global ? 0.0f : kOffset - F(r[2]) / 36.0f;
             const float z = global ? 0.0f : F(r[3]) / 36.0f;
             // A sphere a retail zone light's polygon replaces is empty: the old rows hold it, the joined row does not.
-            const bool zone = F(r[6]) / 36.0f > 0.0f && l->m_falloffEnd == 0.0f && l->m_falloffStart == 0.0f;
+            const bool zone = F(r[6]) / 36.0f > 0.0f && l->m_gameFalloff[1] == 0.0f && l->m_gameFalloff[0] == 0.0f;
             emptied += zone ? 1u : 0u;
-            bool ok = static_cast<int32_t>(r[1]) == l->m_continentID && Near(x, l->m_position[0], 0.05f) &&
-                      Near(y, l->m_position[1], 0.05f) && Near(z, l->m_position[2], 0.05f) &&
-                      (global || zone || (Near(F(r[5]) / 36.0f, l->m_falloffStart, 0.05f) && Near(F(r[6]) / 36.0f, l->m_falloffEnd, 0.05f)));
+            bool ok = static_cast<int32_t>(r[1]) == l->m_continentID && Near(x, l->m_gameCoords[0], 0.05f) &&
+                      Near(y, l->m_gameCoords[1], 0.05f) && Near(z, l->m_gameCoords[2], 0.05f) &&
+                      (global || zone || (Near(F(r[5]) / 36.0f, l->m_gameFalloff[0], 0.05f) && Near(F(r[6]) / 36.0f, l->m_gameFalloff[1], 0.05f)));
             for (int i = 0; i < 8; ++i)
                 ok = ok && static_cast<int32_t>(r[7 + i] ? r[7 + i] - kOldBase : 0) == l->m_lightParamsID[i];
             same += ok ? 1u : 0u;
@@ -180,7 +180,7 @@ namespace test::light
                 continue;   // a label was never a model the client could open; the client's own row of 81 answers its id
             ++sCompared;
             const LightSkyboxRec* k = At(c.skybox.db, static_cast<int32_t>(r[0] - kOldBase));
-            const bool ok = k && Stem(k->m_name) == Stem(os.Text(r[1])) && static_cast<uint32_t>(k->m_flags) == r[2];
+            const bool ok = k && Stem(tables::TextOf(k->m_name)) == Stem(os.Text(r[1])) && static_cast<uint32_t>(k->m_flags) == r[2];
             sSame += ok ? 1u : 0u;
             if (!ok)
                 std::printf("     LightSkybox %u (%s) differs\n", r[0] - kOldBase, os.Text(r[1]));

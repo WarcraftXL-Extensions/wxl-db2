@@ -12,6 +12,18 @@
 
 namespace wxl_db2::tables
 {
+    /// The text a record's string member points to: the SDK's views type every pointer member void*.
+    inline const char* TextOf(const void* field)
+    {
+        return static_cast<const char*>(field);
+    }
+
+    /// The value of a record's string member for `text` (the views type it void*; the text stays the caller's).
+    inline void* FieldOf(const char* text)
+    {
+        return const_cast<char*>(text);
+    }
+
     /// The path a FileDataID gives `column`'s field, kept in `texts` until the table's strings are packed: the
     /// canonical name ('\' separators), without the column's folder when it starts with it (any case), else
     /// "fdid\<id>.<extension>". `named` tells which; id 0 gives "".

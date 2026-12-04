@@ -7,10 +7,12 @@
 #include "api/SoundApi.h"
 #include "schemas/sound/KitServer.hpp"
 #include "schemas/sound/SoundKits.hpp"
+#include "tables/TableTexts.hpp"
 
 #include "api/Services.hpp"
 
 #include "wxl/wxl.hpp"
+#include "wxl/offsets/SoundEntriesRec.hpp"
 #include "wxl/offsets/free/G.hpp"
 
 #include <cstring>
@@ -25,23 +27,8 @@ namespace wxl_db2
 {
     namespace
     {
-        // SoundEntriesRec (3.3.5, 0x78 bytes): the fields SI2::InitSoundKitLookup (Wow.exe 0x004CD4A0) reads.
-        struct SoundEntriesRec
-        {
-            int32_t id;            // 0x00
-            int32_t soundType;     // 0x04
-            const char* name;      // 0x08
-            const char* files[10]; // 0x0C
-            int32_t freq[10];      // 0x34
-            const char* directory; // 0x5C
-            float volume;          // 0x60
-            uint32_t flags;        // 0x64
-            float minDistance;     // 0x68
-            float distanceCutoff;  // 0x6C
-            int32_t eaxDef;        // 0x70
-            int32_t advancedId;    // 0x74
-        };
-        static_assert(sizeof(SoundEntriesRec) == 0x78);
+        // The client's SoundEntries record (3.3.5, 0x78 bytes): the fields SI2::InitSoundKitLookup (Wow.exe 0x004CD4A0) reads.
+        using offsets::layout::SoundEntriesRec;
 
         struct SoundEntriesDb
         {
@@ -81,17 +68,18 @@ namespace wxl_db2
             {
                 // As InitSoundKitLookup joins them: the directory, a '\' unless it ends in one, the file.
                 k.source = WXL_SOUND_KIT_CLIENT;
-                for (int i = 0; i < 10 && row->files[i] && *row->files[i]; ++i)
+                const char* directory = tables::TextOf(row->m_directoryBase);
+                for (int i = 0; i < 10 && row->m_file[i] && *tables::TextOf(row->m_file[i]); ++i)
                 {
-                    std::string path = row->directory ? row->directory : "";
+                    std::string path = directory ? directory : "";
                     if (!path.empty() && path.back() != '\\')
                         path += '\\';
-                    k.files.push_back(path + row->files[i]);
+                    k.files.push_back(path + tables::TextOf(row->m_file[i]));
                 }
-                k.info.flags = row->flags;
-                k.info.volume = row->volume;
-                k.info.minDistance = row->minDistance;
-                k.info.distanceCutoff = row->distanceCutoff;
+                k.info.flags = row->m_flags;
+                k.info.volume = row->m_volumeFloat;
+                k.info.minDistance = row->m_minDistance;
+                k.info.distanceCutoff = row->m_distanceCutoff;
             }
             else if (sound::Kit kit; id > 0 && sound::FindKit(static_cast<uint32_t>(id), kit))
             {

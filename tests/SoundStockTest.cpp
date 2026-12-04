@@ -13,6 +13,7 @@
 #include "schemas/sound/KitServer.hpp"
 #include "schemas/sound/SoundKits.hpp"
 #include "tables/SoundTables.hpp"
+#include "tables/TableTexts.hpp"
 #include "tables/gen/TerrainTypeBinding.gen.hpp"
 #include "tables/gen/ZoneMusicBinding.gen.hpp"
 
@@ -199,7 +200,7 @@ namespace
             [](auto&, auto& t) {
                 const ZoneIntroMusicTableRec* i = Rec(t.db, 1655);
                 if (i)
-                    std::printf("     1655: %s sound %d priority %d delay %d\n", i->m_name, i->m_soundID, i->m_priority,
+                    std::printf("     1655: %s sound %d priority %d delay %d\n", tables::TextOf(i->m_name), i->m_soundID, i->m_priority,
                                 i->m_minDelayMinutes);
                 Check(!i || (i->m_soundID == 282842 && i->m_minDelayMinutes == 60),
                       "ZoneIntroMusicTable: 1655 (when present) plays kit 282842, 60 minutes apart");
@@ -218,7 +219,7 @@ namespace
                 const TerrainTypeRec* twiggy = Rec(t.db, 23);
                 const TerrainTypeRec* carpet = Rec(t.db, 131);
                 Check(twiggy && twiggy->m_terrainID == 23 && twiggy->m_generatedID == 23 && twiggy->m_soundID == 15 &&
-                          std::string(twiggy->m_terrainDesc) == "Twiggy",
+                          std::string(tables::TextOf(twiggy->m_terrainDesc)) == "Twiggy",
                       "TerrainType: retail 23 found at 23 (generated id = id), its sound 15");
                 Check(carpet && carpet->m_generatedID == 131 && carpet->m_soundID == 20, "TerrainType: retail 131 at 131");
                 Check(Rec(t.db, 2) == t.db.m_records + 2 && Rec(t.db, 2)->m_generatedID == Rec(wow.db, 2)->m_generatedID,

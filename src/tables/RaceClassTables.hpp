@@ -25,19 +25,14 @@
 
 #include "tables/NativeTable.hpp"
 
+#include "wxl/offsets/CharBaseInfoRec.hpp"
+
 #include <cstdint>
 
 namespace wxl_db2::tables
 {
-    /// The client's CharBaseInfo record.
-    struct CharBaseInfoRec
-    {
-        uint8_t m_raceID;      // 0x0
-        uint8_t m_classID;     // 0x1
-        uint8_t m_unused[2];   // 0x2
-        int32_t m_generatedID; // 0x4: the row's number
-    };
-    static_assert(sizeof(CharBaseInfoRec) == 8);
+    /// The client's CharBaseInfo record (the SDK's view: the race and the class a byte each, the row's number as the id).
+    using wxl::offsets::layout::CharBaseInfoRec;
 
     /// What the join did, beside its Report.
     struct RaceClassJoin

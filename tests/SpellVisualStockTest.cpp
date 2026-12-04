@@ -13,6 +13,7 @@
 
 #include "LiquidFixture.hpp"
 #include "tables/SpellVisualTables.hpp"
+#include "tables/TableTexts.hpp"
 
 #include "wxl/offsets/WowClientDB.hpp"
 #include "wxl/offsets/free/G.hpp"
@@ -97,7 +98,7 @@ namespace
         return {};
     }
 
-    bool Is(const char* a, const char* b) { return a && b && std::string(a) == b; }
+    bool Is(const void* a, const char* b) { return a && b && std::string(tables::TextOf(a)) == b; }
     bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
 
     // SMemReAlloc in place (flag 0x10, TSGrowableArray's ReallocData): never, so it allocates and copies itself.

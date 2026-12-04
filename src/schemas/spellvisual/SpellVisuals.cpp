@@ -5,6 +5,8 @@
 
 #include "SpellVisualBuilder.hpp"
 
+#include "tables/TableTexts.hpp"
+
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -97,8 +99,8 @@ namespace wxl_db2::spellvisual
         }
         for (size_t i = 0; i < out.names.size(); ++i)
         {
-            out.names[i].m_fileName = out.paths[i].c_str();
-            out.names[i].m_name = out.labels[i].c_str();
+            out.names[i].m_fileName = tables::FieldOf(out.paths[i].c_str());
+            out.names[i].m_name = tables::FieldOf(out.labels[i].c_str());
         }
     }
 

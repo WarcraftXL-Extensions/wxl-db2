@@ -10,6 +10,7 @@
 #include "catalog/gen/ZoneLight.gen.hpp"
 #include "catalog/gen/ZoneLightPoint.gen.hpp"
 #include "names/PackNames.hpp"
+#include "tables/TableTexts.hpp"
 
 #include "wxl/game/Io.hpp"
 #include "wxl/offsets/free/G.hpp"
@@ -119,8 +120,11 @@ namespace wxl_db2::tables
                 return 0;
             size_t bytes = 1;
             for (int32_t i = 0; i < count; ++i)
-                if (rows[i].m_name >= db.m_strings)
-                    bytes = std::max<size_t>(bytes, size_t(rows[i].m_name - db.m_strings) + std::strlen(rows[i].m_name) + 1);
+            {
+                const char* name = TextOf(rows[i].m_name);
+                if (name >= db.m_strings)
+                    bytes = std::max<size_t>(bytes, size_t(name - db.m_strings) + std::strlen(name) + 1);
+            }
             return static_cast<uint32_t>(bytes);
         }
 
@@ -297,14 +301,14 @@ namespace wxl_db2::tables
             LightRec rec{};
             rec.m_id = id;
             rec.m_continentID = r.map;
-            std::copy(std::begin(r.position), std::end(r.position), rec.m_position);
-            rec.m_falloffStart = r.falloffStart;
-            rec.m_falloffEnd = r.falloffEnd;
+            std::copy(std::begin(r.position), std::end(r.position), rec.m_gameCoords);
+            rec.m_gameFalloff[0] = r.falloffStart;
+            rec.m_gameFalloff[1] = r.falloffEnd;
             for (size_t i = 0; i < 8; ++i)
                 rec.m_lightParamsID[i] = static_cast<int32_t>(r.params[i]);
-            if (retail.zoneLightIds.count(r.id) && (rec.m_falloffStart != 0.0f || rec.m_falloffEnd != 0.0f))
+            if (retail.zoneLightIds.count(r.id) && (rec.m_gameFalloff[0] != 0.0f || rec.m_gameFalloff[1] != 0.0f))
             {
-                rec.m_falloffStart = rec.m_falloffEnd = 0.0f;
+                rec.m_gameFalloff[0] = rec.m_gameFalloff[1] = 0.0f;
                 ++plan.spheresEmptied;
             }
             plan.lights.push_back(rec);
@@ -418,7 +422,7 @@ namespace wxl_db2::tables
         skyboxes.reserve(g_plan.skyboxes.size());
         for (PlannedSkybox& sky : g_plan.skyboxes)
         {
-            sky.record.m_name = sky.path.c_str();   // the plan holds the texts until the join packed them
+            sky.record.m_name = FieldOf(sky.path.c_str());   // the plan holds the texts until the join packed them
             skyboxes.push_back(sky.record);
         }
         JoinOne(LightTable::LightSkybox, kSkyboxBinding, skyboxDb, skyboxStrings, skyboxes);

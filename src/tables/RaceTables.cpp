@@ -5,6 +5,7 @@
 #include "tables/RaceTables.hpp"
 
 #include "tables/RaceRecords.hpp"
+#include "tables/TableTexts.hpp"
 
 #include "catalog/Catalog.hpp"
 #include "catalog/gen/ChrModel.gen.hpp"
@@ -160,26 +161,27 @@ namespace wxl_db2::tables
             r.m_explorationSoundID = kExplorationSound;
             r.m_maleDisplayID = models ? static_cast<int32_t>(DisplayOf(*raceModel, *chrModel, row.id, 0)) : 0;
             r.m_femaleDisplayID = models ? static_cast<int32_t>(DisplayOf(*raceModel, *chrModel, row.id, 1)) : 0;
-            r.m_clientPrefix = Text(*races, row, "ClientPrefix");
+            r.m_clientPrefix = FieldOf(Text(*races, row, "ClientPrefix"));
             r.m_baseLanguage = static_cast<int8_t>(races->Value(row, "BaseLanguage"));
             r.m_creatureType = static_cast<int32_t>(races->Value(row, "CreatureType") & 0xFF);
             r.m_resSicknessSpellID = static_cast<int32_t>(races->Value(row, "ResSicknessSpellID"));
             r.m_splashSoundID = static_cast<int32_t>(races->Value(row, "SplashSoundID"));
-            r.m_clientFileString = Text(*races, row, "ClientFileString");
+            r.m_clientFileString = FieldOf(Text(*races, row, "ClientFileString"));
             r.m_cinematicSequenceID = static_cast<int32_t>(races->Value(row, "CinematicSequenceID"));
             r.m_alliance = static_cast<int8_t>(races->Value(row, "Alliance"));
             // The archive's language's names (the retail file is of one locale); a race of no female name takes its
             // own, as the male name does (DEVINÉ: the 3.3.5 rows name both).
-            r.m_name = Text(*races, row, "Name_lang");
-            r.m_nameFemale = *Text(*races, row, "Name_female_lang") ? Text(*races, row, "Name_female_lang") : r.m_name;
+            r.m_name = FieldOf(Text(*races, row, "Name_lang"));
+            const char* female = Text(*races, row, "Name_female_lang");
+            r.m_nameFemale = *female ? FieldOf(female) : r.m_name;
             r.m_nameMale = r.m_name;
-            r.m_facialHairCustomization[0] = kFacialHair[0];
-            r.m_facialHairCustomization[1] = kFacialHair[1];
-            r.m_hairCustomization = kHair;
+            r.m_facialHairCustomization[0] = FieldOf(kFacialHair[0]);
+            r.m_facialHairCustomization[1] = FieldOf(kFacialHair[1]);
+            r.m_hairCustomization = FieldOf(kHair);
             r.m_requiredExpansion = 0;
             rows.push_back(r);
             char one[200];
-            std::snprintf(one, sizeof one, "%s%d %s (displays %d / %d)", added.empty() ? "" : ", ", id, r.m_clientFileString,
+            std::snprintf(one, sizeof one, "%s%d %s (displays %d / %d)", added.empty() ? "" : ", ", id, TextOf(r.m_clientFileString),
                           r.m_maleDisplayID, r.m_femaleDisplayID);
             added += one;
         }

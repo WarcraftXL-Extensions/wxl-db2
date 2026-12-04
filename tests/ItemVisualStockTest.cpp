@@ -12,6 +12,7 @@
 
 #include "LiquidFixture.hpp"
 #include "tables/ItemVisualTables.hpp"
+#include "tables/TableTexts.hpp"
 
 #include <cctype>
 #include <cstdlib>
@@ -186,29 +187,29 @@ namespace
         const ItemVisualsRec* v161 = Rec(visuals->db, 161);
         const ItemVisualEffectsRec* e161 = v161 ? Rec(effects->db, v161->m_slot[3]) : nullptr;
         Check(v161 && v161->m_slot[0] == 0 && v161->m_slot[1] == 0 && v161->m_slot[2] == 0 && v161->m_slot[4] == 0 && e161 &&
-                  e161->m_id >= first && e161->m_model && std::string(e161->m_model).ends_with(".m2"),
+                  e161->m_id >= first && e161->m_model && std::string(tables::TextOf(e161->m_model)).ends_with(".m2"),
               "ItemVisuals: 161 is the retail row (one model on attachment 3, an effect row made after the client's own)");
         if (e161)
             std::printf("     161 slot 3 -> ItemVisualEffects %d: %s (the client's own end at %d)\n", e161->m_id,
-                        e161->m_model, first - 1);
+                        tables::TextOf(e161->m_model), first - 1);
         const ItemVisualsRec* v155 = Rec(visuals->db, 155);
         const ItemVisualEffectsRec* e155 = v155 ? Rec(effects->db, v155->m_slot[0]) : nullptr;
-        Check(e155 && std::string(e155->m_model) == "spells\\enchantments\\mongooseglow_high.m2",
+        Check(e155 && std::string(tables::TextOf(e155->m_model)) == "spells\\enchantments\\mongooseglow_high.m2",
               "ItemVisuals: 155 (Mongoose) names the retail mongooseglow_high.m2");
         Check(!Rec(visuals->db, 238), "ItemVisuals: 238 (Jade Spirit, 20 emitters) left out under the limit of 15");
         const SpellItemEnchantmentRec* own = Rec(wowEnchantments->db, 2443);
         const SpellItemEnchantmentRec* e2443 = Rec(enchantments->db, 2443);
-        Check(own && e2443 && own->m_itemVisual == 0 && e2443->m_itemVisual == 199 && std::string(e2443->m_name) == own->m_name &&
+        Check(own && e2443 && own->m_itemVisual == 0 && e2443->m_itemVisual == 199 && std::string(tables::TextOf(e2443->m_name)) == tables::TextOf(own->m_name) &&
                   e2443->m_effectArg[0] == own->m_effectArg[0],
               "SpellItemEnchantment: 2443 takes the retail visual 199, keeps the client's name and effects");
         const SpellItemEnchantmentRec* e3731 = Rec(enchantments->db, 3731);
         Check(e3731 && e3731->m_itemVisual == 0, "SpellItemEnchantment: 3731 (Titanium Weapon Chain) takes retail's no visual");
         const SpellItemEnchantmentRec* rag = Rec(enchantments->db, 5394);
-        Check(!Rec(wowEnchantments->db, 5394) && rag && rag->m_itemVisual == 314 && rag->m_name && *rag->m_name &&
+        Check(!Rec(wowEnchantments->db, 5394) && rag && rag->m_itemVisual == 314 && rag->m_name && *tables::TextOf(rag->m_name) &&
                   rag->m_effect[0] == 0 && rag->m_conditionID == 0,
               "SpellItemEnchantment: 5394 (an id only retail holds) added with its name and visual 314 alone");
         if (rag)
-            std::printf("     5394: \"%s\", visual %d\n", rag->m_name, rag->m_itemVisual);
+            std::printf("     5394: \"%s\", visual %d\n", tables::TextOf(rag->m_name), rag->m_itemVisual);
         const SpellItemEnchantmentRec* mongoose = Rec(enchantments->db, 2673);
         Check(mongoose && mongoose->m_itemVisual == 155, "SpellItemEnchantment: 2673 (Mongoose) keeps 155");
         files::g_folders.clear();

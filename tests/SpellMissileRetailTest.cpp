@@ -14,6 +14,7 @@
 // fallback fdid\<id>.m2). Skipped (77) without the two folders.
 
 #include "schemas/spellvisual/SpellVisuals.hpp"
+#include "tables/TableTexts.hpp"
 
 #include "Check.hpp"
 
@@ -124,7 +125,7 @@ namespace
         return nullptr;
     }
 
-    bool Is(const char* a, const char* b) { return a && b && std::string(a) == b; }
+    bool Is(const void* a, const char* b) { return a && b && std::string(tables::TextOf(a)) == b; }
 
     struct Count
     {

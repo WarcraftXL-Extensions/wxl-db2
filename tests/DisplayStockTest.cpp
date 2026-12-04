@@ -18,6 +18,7 @@
 #include "tables/RaceClassTables.hpp"
 #include "tables/RaceRecords.hpp"
 #include "tables/RaceTables.hpp"
+#include "tables/TableTexts.hpp"
 #include "native/Natives.hpp"
 
 #include "wxl/offsets/WowClientDB_Common.hpp"
@@ -105,7 +106,7 @@ namespace
         return {};
     }
 
-    bool Is(const char* a, const char* b) { return a && b && std::string(a) == b; }
+    bool Is(const void* a, const char* b) { return a && b && std::string(tables::TextOf(a)) == b; }
     bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
 
     struct Loaded
@@ -248,7 +249,7 @@ namespace
                   Rec(l.displays->db, 11686) - l.displays->db.m_records < int32_t(tables::DisplayTableReport(DisplayTable::CreatureDisplayInfo).stockRows),
               "CreatureDisplayInfo: 11686, in the .dbc, is the client's own row");
         const CreatureModelDataRec* model = Rec(l.models->db, 14233);
-        Check(model && Is(model->m_modelName, "creature\\firefly2\\firefly2.m2") && Near(model->m_geoBox[0], -1.534f) &&
+        Check(model && Is(model->m_modelName, "creature\\firefly2\\firefly2.m2") && Near(model->m_geoBoxMinX, -1.534f) &&
                   model->m_soundID == 0 && model->m_bloodID == 0,
               "CreatureModelData: 14233 added, its model's path and box, the retail sound and blood ids left at 0");
         const CreatureDisplayInfoExtraRec* goblin = Rec(l.extras->db, 156939);
@@ -300,7 +301,7 @@ namespace
             const ChrRacesRec* kt = Rec(joined->db, 32);
             std::printf("     ChrRaces: %u rows of the .dbc (Wow.exe %d), %u added, up to %d; 32: %s %s, displays %d / %d, "
                         "language %d, faction %d\n", r.stockRows, wow->db.m_numRecords, r.addedRows, joined->db.m_maxID,
-                        kt ? kt->m_clientPrefix : "-", kt ? kt->m_clientFileString : "-", kt ? kt->m_maleDisplayID : 0,
+                        kt ? tables::TextOf(kt->m_clientPrefix) : "-", kt ? tables::TextOf(kt->m_clientFileString) : "-", kt ? kt->m_maleDisplayID : 0,
                         kt ? kt->m_femaleDisplayID : 0, kt ? kt->m_baseLanguage : 0, kt ? kt->m_factionID : 0);
             Check(kept && r.stockRows == uint32_t(wow->db.m_numRecords), ("ChrRaces: the .dbc's rows stay as Wow.exe loads them " + why).c_str());
             Check(kt && Is(kt->m_clientPrefix, "Kt") && Is(kt->m_clientFileString, "KulTiran") && Is(kt->m_name, "Kul Tiran") &&
@@ -328,8 +329,8 @@ namespace
             Check(pastRight, "ChrRaces: a race past 32 is added exactly when its PlayableRaceBit is a bit of a 32-bit mask");
             if (const ChrRacesRec* mg = Rec(joined->db, 37))
             {
-                std::printf("     ChrRaces: 37: %s %s, displays %d / %d, language %d, faction %d, flags %d\n", mg->m_clientPrefix,
-                            mg->m_clientFileString, mg->m_maleDisplayID, mg->m_femaleDisplayID, mg->m_baseLanguage,
+                std::printf("     ChrRaces: 37: %s %s, displays %d / %d, language %d, faction %d, flags %d\n", tables::TextOf(mg->m_clientPrefix),
+                            tables::TextOf(mg->m_clientFileString), mg->m_maleDisplayID, mg->m_femaleDisplayID, mg->m_baseLanguage,
                             mg->m_factionID, mg->m_flags);
                 Check(Is(mg->m_clientPrefix, "Mg") && Is(mg->m_clientFileString, "Mechagnome") && mg->m_factionID == 115 &&
                           mg->m_baseLanguage == 7 && mg->m_alliance == 0 && mg->m_maleDisplayID == 90786 &&

@@ -6,6 +6,7 @@
 #include "io/ClientFile.hpp"
 #include "names/PackNames.hpp"
 #include "schemas/itemvisual/ItemVisuals.hpp"
+#include "tables/TableTexts.hpp"
 
 #include "wxl/game/Io.hpp"
 #include "wxl/offsets/free/S.hpp"
@@ -179,7 +180,7 @@ namespace wxl_db2::tables
                     SpellItemEnchantmentRec r = *own;
                     r.m_itemVisual = e.itemVisual;
                     if (!r.m_name)
-                        r.m_name = "";
+                        r.m_name = FieldOf("");
                     rows.push_back(r);
                     if (++changed <= 12)
                     {
@@ -193,7 +194,7 @@ namespace wxl_db2::tables
                 {
                     SpellItemEnchantmentRec r{};
                     r.m_id = e.id;
-                    r.m_name = e.name;
+                    r.m_name = FieldOf(e.name);
                     r.m_itemVisual = e.itemVisual;
                     rows.push_back(r);
                     ++added;

@@ -5,6 +5,7 @@
 
 #include "catalog/gen/ItemVisuals.gen.hpp"
 #include "catalog/gen/SpellItemEnchantment.gen.hpp"
+#include "tables/TableTexts.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -186,7 +187,7 @@ namespace wxl_db2::itemvisual
             out.paths.push_back(seen[fdid].path);
         }
         for (size_t i = 0; i < out.effects.size(); ++i)
-            out.effects[i].m_model = out.paths[i].c_str();
+            out.effects[i].m_model = tables::FieldOf(out.paths[i].c_str());
 
         for (const Kept& k : kept)
         {

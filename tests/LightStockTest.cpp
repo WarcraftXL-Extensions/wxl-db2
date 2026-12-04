@@ -94,12 +94,12 @@ namespace
               "left out: a row of a client map, a row of an id it holds, a second row of an id");
         Check(plan.maps.size() == 1 && plan.maps[0] == 2706, "the maps lit by the retail rows (2773's only row was left out)");
         const LightRec& point = plan.lights[1];
-        Check(point.m_continentID == 2706 && Near(point.m_position[0], -338.677f) && Near(point.m_position[1], 68.552f) &&
-                  Near(point.m_position[2], -185.308f) && point.m_lightParamsID[0] == 6463 && point.m_lightParamsID[1] == 9 &&
+        Check(point.m_continentID == 2706 && Near(point.m_gameCoords[0], -338.677f) && Near(point.m_gameCoords[1], 68.552f) &&
+                  Near(point.m_gameCoords[2], -185.308f) && point.m_lightParamsID[0] == 6463 && point.m_lightParamsID[1] == 9 &&
                   point.m_lightParamsID[4] == 3 && point.m_lightParamsID[2] == 0,
               "a light in game coordinates, its eight sets under the retail ids");
-        Check(point.m_falloffStart == 0.0f && point.m_falloffEnd == 0.0f && plan.spheresEmptied == 1 &&
-                  plan.lights[0].m_position[0] == 0.0f && Near(plan.lights[0].m_falloffEnd, 120.0f),
+        Check(point.m_gameFalloff[0] == 0.0f && point.m_gameFalloff[1] == 0.0f && plan.spheresEmptied == 1 &&
+                  plan.lights[0].m_gameCoords[0] == 0.0f && Near(plan.lights[0].m_gameFalloff[1], 120.0f),
               "the light a zone light names has no sphere; the global light keeps its falloffs");
         Check(plan.params.size() == 2 && plan.params[0].m_id == 6412 && plan.params[1].m_id == 6582 && plan.paramsShadowed == 1,
               "every LightParams row of an id the client lacks; its own row of 3 kept");
@@ -129,7 +129,7 @@ namespace
             Fill(c.light, {LightOf(1, 0, 1, 2, 3, 1), LightOf(2, 1, 4, 5, 6, 2), LightOf(13000, 1, 7, 8, 9, 3)});
             Fill(c.params, {ParamsOf(1, 0.1f), ParamsOf(3, 0.6f), ParamsOf(9, 0.9f)});
             const std::string names(std::string(1, '\0') + "ENVIRONMENTS\\Stars\\DeathSkybox.mdx");
-            LightSkyboxRec death{81, reinterpret_cast<const char*>(uintptr_t(1)), 5};
+            LightSkyboxRec death{81, reinterpret_cast<void*>(uintptr_t(1)), 5};
             Fill(c.skybox, {death}, names);
             const void* const oldRecords = c.light.db.m_records;
 
@@ -176,14 +176,14 @@ namespace
                   "Light: the client's 3 rows kept, retail's 13346 and 13506 added, one index over them all");
             const LightRec* a = At(c.light.db, 13506);
             const LightRec* g = At(c.light.db, 13346);
-            Check(a && g && a->m_continentID == 2706 && Near(a->m_position[0], -338.677f) && Near(a->m_position[2], -185.308f) &&
-                      a->m_lightParamsID[0] == 6463 && a->m_lightParamsID[4] == 3 && g->m_position[0] == 0.0f &&
+            Check(a && g && a->m_continentID == 2706 && Near(a->m_gameCoords[0], -338.677f) && Near(a->m_gameCoords[2], -185.308f) &&
+                      a->m_lightParamsID[0] == 6463 && a->m_lightParamsID[4] == 3 && g->m_gameCoords[0] == 0.0f &&
                       g->m_lightParamsID[0] == 6412 && g->m_lightParamsID[1] == 9,
                   "Light: the added rows found by id, in game coordinates, with their sets");
-            Check(a && a->m_falloffStart == 0.0f && a->m_falloffEnd == 0.0f && g && Near(g->m_falloffEnd, 120.0f),
+            Check(a && a->m_gameFalloff[0] == 0.0f && a->m_gameFalloff[1] == 0.0f && g && Near(g->m_gameFalloff[1], 120.0f),
                   "Light: the light a zone light with a polygon names has no sphere, the one of a two-point zone keeps it");
             const LightRec* own = At(c.light.db, 2);
-            Check(own && own->m_continentID == 1 && Near(own->m_position[1], 5.0f) && Near(own->m_falloffEnd, 6.0f) &&
+            Check(own && own->m_continentID == 1 && Near(own->m_gameCoords[1], 5.0f) && Near(own->m_gameFalloff[1], 6.0f) &&
                       At(c.light.db, 13000) && At(c.light.db, 13000)->m_continentID == 1 && !At(c.light.db, 9000) &&
                       !At(c.light.db, 5000),
                   "Light: the client's own rows untouched, 13000 its own, 9000 (a client map) not added, a free id none");
@@ -204,11 +204,11 @@ namespace
                       tables::LastLightPlan().skyboxesUnnamed == 1 && tables::LastLightPlan().skyboxesShadowed == 1,
                   "LightSkybox: 440 and 331 added, the label of 416 without a model left out, the client's 81 kept");
             Check(death81 && boralus && high && death81->m_flags == 5 && boralus->m_flags == 3 &&
-                      std::strcmp(death81->m_name, "ENVIRONMENTS\\Stars\\DeathSkybox.mdx") == 0 &&
-                      std::strcmp(boralus->m_name, "environments\\stars\\8xp_siegeofboralus_sky.m2") == 0 &&
-                      std::strcmp(high->m_name, "Environments\\Stars\\HighMountain_Sky01_Layer01.m2") == 0,
+                      std::strcmp(tables::TextOf(death81->m_name), "ENVIRONMENTS\\Stars\\DeathSkybox.mdx") == 0 &&
+                      std::strcmp(tables::TextOf(boralus->m_name), "environments\\stars\\8xp_siegeofboralus_sky.m2") == 0 &&
+                      std::strcmp(tables::TextOf(high->m_name), "Environments\\Stars\\HighMountain_Sky01_Layer01.m2") == 0,
                   "LightSkybox: the client's name and flags kept, 440's model by its FileDataID, 331's by its own path");
-            Check(death81->m_name >= c.skybox.db.m_strings && boralus->m_name > c.skybox.db.m_strings &&
+            Check(tables::TextOf(death81->m_name) >= c.skybox.db.m_strings && tables::TextOf(boralus->m_name) > c.skybox.db.m_strings &&
                       files::g_blocks.count(const_cast<char*>(c.skybox.db.m_strings)) == 1,
                   "LightSkybox: the names in one string block of the client's allocator");
 
