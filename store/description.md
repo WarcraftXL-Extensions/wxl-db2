@@ -16,9 +16,9 @@ The modern database format went through several revisions. This module reads all
 much a caller needs to know about a table up front:
 
 - **WDC1 / WDC2 / WDC3** decode into a flat, fixed layout with no schema needed ahead of time.
-- **WDC5** is read declaratively: a caller describes a table (its name, its fields, how it relates to
-  other tables) and gets typed rows back by field name instead of a fragile numeric position. This is what
-  a script reaches for to read a table this module has no built-in knowledge of.
+- **WDC5** is read through the module's catalogue: every table it knows has its fields and its relations
+  declared once, and a caller asks for a table by name and gets typed rows back, or rows by field name, instead
+  of a fragile numeric position. A caller never supplies a layout of its own.
 
 Both paths share the same bitpacked/palletized/common-data record model modern tables actually use;
 nothing here assumes a table is stored the simple way.
