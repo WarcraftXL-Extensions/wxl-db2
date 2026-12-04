@@ -109,7 +109,7 @@ file(GLOB WXL_DB2_TABLE_APIS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src" CONFIGUR
 wxl_add_abi_lock(wxl-db2-abi
     LOCK abi.lock
     INCLUDE src
-    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/LightApi.h api/ModelDataApi.h api/SoundApi.h
+    HEADERS api/AppearanceApi.h api/Db2Api.h api/FdidApi.h api/ModelDataApi.h api/SoundApi.h
             ${WXL_DB2_TABLE_APIS})
 # The lighting tables as 12.1.7 holds them (a folder with DBFilesClient\ of the full files, or of a map's export), evaluated
 # for map 2706 against an independent reader's values; skipped without WXL_DB2_LIGHT_ROOT.

@@ -4,7 +4,7 @@
 #include "Services.hpp"
 
 #include "Guard.hpp"
-#include "api/LightApi.h"
+#include <wxl/Light.hpp>
 #include "schemas/light/LightStore.hpp"
 
 #include "api/Services.hpp"
@@ -209,5 +209,5 @@ namespace wxl_db2
         };
     }
 
-    void PublishLight() { Publish<WXL_LightApi>(&g_api); }
+    void PublishLight() { Publish<wxl::Light>(&g_api); }
 }
