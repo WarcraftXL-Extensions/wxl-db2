@@ -1,0 +1,18 @@
+COLUMNS
+int ID
+int<Widget::ID> WidgetID
+int Slot
+int ModelFileDataID
+int<Widget::ID> LinkedWidgetID
+float Tint
+int<Material::ID> MaterialID
+
+LAYOUT 0000BB01
+BUILD 2.0.0.1
+$id$ID<32>
+$noninline,relation$WidgetID<32>
+Slot<u8>
+ModelFileDataID<32>
+LinkedWidgetID<32>
+Tint[2]
+MaterialID<32>

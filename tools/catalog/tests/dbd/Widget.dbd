@@ -1,0 +1,26 @@
+COLUMNS
+int ID
+string InternalName
+locstring Name_lang
+float Scale
+int Flags
+int IconFileDataID
+int<WidgetPart::ID> DefaultPartID
+int Retired // a column no layout below holds
+
+LAYOUT 0000AA00
+BUILD 1.0.0.1
+$noninline,id$ID<32>
+Name_lang
+Flags<u16>
+Retired<32>
+
+LAYOUT 0000AA01
+BUILD 2.0.0.1
+$noninline,id$ID<32>
+InternalName
+Name_lang
+Scale[3]
+Flags<u16>
+IconFileDataID<32>
+DefaultPartID<u32>
