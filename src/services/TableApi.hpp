@@ -99,14 +99,18 @@ namespace wxl_db2
         /// The table, read at the first call: null when the file is absent (status 0) or refused (status -1).
         static const Table* Resolve()
         {
-            std::call_once(s_state.loaded, [] {
-                std::string error;
-                bool absent = false;
-                s_state.held = catalog::Hold(*E, &error, &absent);
-                s_state.status = s_state.held ? 1 : (absent ? 0 : -1);
-                if (!s_state.held) wxl::Log::Warn("db2: {} is not loaded: {}", E->name, error);
-            });
+            std::call_once(s_state.loaded, &Load);
             return s_state.held.Get();
+        }
+
+        /// A member function rather than a lambda: MSVC misreads the pointer parameter E inside a lambda body.
+        static void Load()
+        {
+            std::string error;
+            bool absent = false;
+            s_state.held = catalog::Hold(*E, &error, &absent);
+            s_state.status = s_state.held ? 1 : (absent ? 0 : -1);
+            if (!s_state.held) wxl::Log::Warn("db2: {} is not loaded: {}", E->name, error);
         }
 
         static KeySource ParentSource() { return { E->parent.source == RelationSource::ParentId, E->parent.field }; }
