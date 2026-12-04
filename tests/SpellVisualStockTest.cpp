@@ -100,6 +100,17 @@ namespace
     }
 
     bool Is(const void* a, const char* b) { return a && b && std::string(tables::TextOf(a)) == b; }
+
+    /// Whether the joined effect name `id` is `original` or a copy of it (an attach's scale makes copies: the same model).
+    template <class Db>
+    bool IsNameOrCopy(const Db& names, int32_t id, int32_t original)
+    {
+        if (id == original)
+            return true;
+        const auto* copy = Rec(names, id);
+        const auto* first = Rec(names, original);
+        return copy && first && first->m_fileName && Is(copy->m_fileName, tables::TextOf(first->m_fileName));
+    }
     bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
 
     // SMemReAlloc in place (flag 0x10, TSGrowableArray's ReallocData): never, so it allocates and copies itself.
@@ -238,23 +249,27 @@ namespace
         Check(precast && precast->m_animID == 123 && precast->m_soundID == 6425,
               "SpellVisualKit: 358 is the retail kit: animation 123 (the one segment of its AnimKit 4817), sound 6425");
 
-        // Model attaches: each retail kit's own; the client's rows of a retail kit left out.
+        // Model attaches: each retail kit's own; the client's rows of a retail kit left out. An attach's effect name is
+        // the name its row names or a copy of it carrying the attach's scale (same model, a new id past the table's).
         const SpellVisualKitModelAttachRec* poof = Rec(attaches->db, 389093);
         const SpellVisualKitModelAttachRec* chuteModel = Rec(attaches->db, 281165);
         const SpellVisualKitModelAttachRec* blast = Rec(attaches->db, 595948);
         const SpellVisualKitModelAttachRec* stateModel = Rec(attaches->db, 279316);
-        Check(poof && poof->m_parentSpellVisualKitID == 112445 && poof->m_spellVisualEffectNameID == 1185 &&
+        Check(poof && poof->m_parentSpellVisualKitID == 112445 &&
+                  IsNameOrCopy(names->db, poof->m_spellVisualEffectNameID, 1185) &&
                   poof->m_attachmentID == 34,
               "SpellVisualKitModelAttach: 389093 on kit 112445, effect name 1185, chest (34)");
         Check(chuteModel && chuteModel->m_parentSpellVisualKitID == 8582 && chuteModel->m_attachmentID == 16 &&
                   Near(chuteModel->m_offset[2], 1.0f),
               "SpellVisualKitModelAttach: 281165 on kit 8582, the retail origin (-1) on the unit's attachment 16 its "
               "positioner 228 names (the back), 1 yard up");
-        Check(stateModel && stateModel->m_parentSpellVisualKitID == 6738 && stateModel->m_spellVisualEffectNameID == 80 &&
+        Check(stateModel && stateModel->m_parentSpellVisualKitID == 6738 &&
+                  IsNameOrCopy(names->db, stateModel->m_spellVisualEffectNameID, 80) &&
                   stateModel->m_attachmentID == 19,
               "SpellVisualKitModelAttach: 279316 on kit 6738 (a state kit), the retail origin (-1) without a positioner on "
               "Base (19): it follows the unit");
-        Check(blast && blast->m_parentSpellVisualKitID == 248373 && blast->m_spellVisualEffectNameID == 49469 &&
+        Check(blast && blast->m_parentSpellVisualKitID == 248373 &&
+                  IsNameOrCopy(names->db, blast->m_spellVisualEffectNameID, 49469) &&
                   blast->m_attachmentID == -1,
               "SpellVisualKitModelAttach: 595948 on kit 248373 (a cast kit: one shot), effect name 49469, the origin kept "
               "as the client's -1 (the world)");

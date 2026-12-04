@@ -126,7 +126,6 @@ namespace wxl_db2::spellvisual
             for (uint32_t id : ids)
             {
                 WantKit(id);
-                lone.insert(id);
                 lasting.insert(id);
             }
             lost.loneKits = static_cast<uint32_t>(ids.size());

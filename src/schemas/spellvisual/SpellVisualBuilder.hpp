@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace wxl_db2::spellvisual
@@ -43,17 +44,6 @@ namespace wxl_db2::spellvisual
     /// A table's rows by their relationship key, each list by row id.
     using RowsByParent = std::unordered_map<uint32_t, std::vector<const wdc5::Row*>>;
 
-    /// The scale of the attaches naming each effect name: the name takes it when only lone kits' attaches
-    /// name it, all at the same scale.
-    struct NameScale
-    {
-        bool reached = false; // a visual's kit names it too
-        bool agree = true;    // every lone attach at the same scale
-        bool any = false;
-        float scale = 1.0f;
-        uint32_t scaled = 0;  // its attaches of a scale other than 1
-    };
-
     /// One run of Build: the tables read, the rows made so far, and the ids the parts ask of each other.
     struct Builder
     {
@@ -86,8 +76,12 @@ namespace wxl_db2::spellvisual
         std::unordered_set<uint32_t> kitSeen, lasting, placed, persistent;
         // The kits of a filled moment whose effects join the moment's kit (options.moments).
         std::unordered_map<uint32_t, std::vector<uint32_t>> mergedInto;
-        std::unordered_set<uint32_t> lone;
-        std::unordered_map<uint32_t, NameScale> nameScales;
+        // The retail Scale of each made attach, in out.attaches order (Build sorts the attaches after Names).
+        std::vector<float> attachScales;
+        // The effect names a projectile names by id: nothing scales them, they stay at the name's own scale.
+        std::unordered_set<uint32_t> bareNames;
+        // The area kits whose first attach gives their world effect: the kit's and the attach's index in out.
+        std::vector<std::pair<size_t, size_t>> worldEffects;
 
         void WantName(uint32_t n)
         {
@@ -118,5 +112,8 @@ namespace wxl_db2::spellvisual
         void Kits();
         /// The effect names the attaches name.
         void Names();
+        /// The attaches' scales, carried by the effect names they point to: folded into a name every attach naming it
+        /// agrees on, else one copy of the name, with a new id, per scale. Called by Names, once its rows are made.
+        void ScaleNames();
     };
 }

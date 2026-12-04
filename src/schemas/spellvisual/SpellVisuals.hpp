@@ -20,6 +20,7 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace wxl_db2::spellvisual
@@ -107,7 +108,8 @@ namespace wxl_db2::spellvisual
         uint32_t procedures = 0;       // procedural effects (SpellProceduralEffect: other indexes)
         uint32_t cameras = 0;          // camera effects (CameraEffect: no proven CameraShakes match)
         uint32_t otherEffects = 0;     // effect types 4 and 7..20
-        uint32_t scaledAttaches = 0;   // model attaches of a scale other than 1 (the client has no field)
+        uint32_t unscaledAttaches = 0; // model attaches whose scale is not carried: not a positive number, or no free id
+                                       // left for a copy of their effect name (the client's attach has no scale field)
         uint32_t positioners = 0;      // model attaches placed by a positioner the client cannot follow: not its
                                        // origin-on-an-attachment form (RetailSpellAttachments), or a transform lost
         uint32_t positionedAttaches = 0; // origin (-1) attaches placed by a positioner on an attachment of the unit,
@@ -123,13 +125,15 @@ namespace wxl_db2::spellvisual
         uint32_t sharedAttaches = 0;   // model attaches another kit already names (3.3.5: one parent)
         uint32_t originAttaches = 0;   // retail origin (-1) attaches of a state or channel kit made Base (19): carried, counted
         uint32_t loneKits = 0;         // kits of the file no visual reaches, made (RetailLoneKits): an emote's prop kit
-        uint32_t foldedScales = 0;     // effect names given the scale of the lone kits' attaches naming them (RetailLoneKits)
+        uint32_t foldedNames = 0;      // effect names given the scale of every attach naming them (no copy)
+        uint32_t scaleCopies = 0;      // effect names copied, with a new id, for the attaches of one scale
         uint32_t missingRows = 0;      // ids an event, effect, attach or missile names that its table lacks
         uint32_t modellessNames = 0;   // effect names without a model (a texture alone)
         uint32_t unnamedModels = 0;    // models no name table names when the tables load (the fallback path)
     };
 
-    /// The client's rows made from the retail tables, by table, ids as Blizzard numbers them.
+    /// The client's rows made from the retail tables, by table, ids as Blizzard numbers them (but the copies of effect
+    /// names that carry an attach's scale: Builder::ScaleNames, ids past the largest of the joined table).
     struct Built
     {
         std::vector<gen::SpellVisualRec> visuals;
@@ -206,12 +210,14 @@ namespace wxl_db2::spellvisual
         /// The kits of the file no visual reaches (Db2Settings::RetailLoneKits): the prop kits the client
         /// plays by their id on a unit and holds there (wxl-modern-m2's emote props: Emotes.SpellVisualKitID, the read
         /// 29521, the hammer and nail 87008, the crate 84024), made as kits that last on a unit (an origin attach on
-        /// Base), each effect name only lone kits' attaches name, all at one scale, taking that scale (the client's
-        /// attach has no scale field: CEffect::UpdateAttachment 0x006F8C50 scales by the name's Scale, bounded by its
-        /// Min/MaxAllowedScale, the three multiplied). Off: no kit beyond what the visuals reach (the build before).
+        /// Base). Off: no kit beyond what the visuals reach (the build before).
         bool loneKits = true;
         /// With loneKits: the lone kits made (null: all of them; tests choose a few).
         bool (*loneKitWanted)(uint32_t kitId) = nullptr;
+        /// The ids the client's own SpellVisualEffectName holds, or null (none). An effect name the client holds is not
+        /// scaled in place, as its own rows may use it at its scale: its attaches of another scale get a copy. The
+        /// copies' ids are past the largest of these and of the retail file's.
+        const std::unordered_set<uint32_t>* clientNames = nullptr;
     };
 
     /// The rows the visuals of `t` reach (every SpellVisual row the file holds; a kit, attach or name no visual reaches

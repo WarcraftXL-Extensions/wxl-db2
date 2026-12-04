@@ -39,7 +39,11 @@ namespace wxl_db2::spellvisual
             if (type >= kWeaponTypeFirst && type <= kWeaponTypeLast)
                 model = -static_cast<int32_t>(type - kWeaponTypeFirst + 1);
             else if (nameTable.Value(*n, "ModelFileDataID"))
-                model = static_cast<int32_t>(effect), WantName(effect);
+            {
+                model = static_cast<int32_t>(effect);
+                WantName(effect);
+                bareNames.insert(effect);
+            }
             else
             {
                 ++lost.modellessMissiles;

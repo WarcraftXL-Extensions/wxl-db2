@@ -22,7 +22,9 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,
     /// SpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's
     /// SpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the
-    /// client's row of its id. Off: the client's own spell visuals.
+    /// client's row of its id. A model attach's scale, which the client's attach has no field for, is carried by the
+    /// effect name it points to: the name itself when every attach naming it agrees, else a copy with a new id.
+    /// Off: the client's own spell visuals.
     WXL_SETTING() bool RetailSpellVisuals = true;
 
     /// With RetailSpellVisuals: each retail visual's projectile (the first row of its SpellVisualMissile set: model,
@@ -54,7 +56,6 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// With RetailSpellVisuals: the kits of the file no visual reaches made too (an export's spell_visual_kits), as kits
     /// that last on a unit: the prop kits an emote names (Emotes.SpellVisualKitID: the scroll of 483 STATE_READ, the
     /// hammer and nail of 887) or that stand for one (the crate 84024), which wxl-modern-m2 plays on a unit in that emote.
-    /// An effect name only their attaches name, all at one scale, takes that scale (the client's attach has none).
     /// Off: no kit beyond what the visuals reach (no prop then).
     WXL_SETTING() bool RetailLoneKits = true;
 

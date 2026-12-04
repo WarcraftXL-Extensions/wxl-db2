@@ -77,26 +77,12 @@ namespace wxl_db2::spellvisual
             n.m_scale = AsFloat(nameTable.Value(*r, "Scale"));
             n.m_minAllowedScale = AsFloat(nameTable.Value(*r, "MinAllowedScale"));
             n.m_maxAllowedScale = AsFloat(nameTable.Value(*r, "MaxAllowedScale"));
-            // The scale of the lone kits' attaches naming it, all of one (in 12.1.7 the banner toy's name 36541 at 0.6):
-            // the client's scale = AttachedEffectScale x Scale, held within Min/MaxAllowedScale of the
-            // attachment's world scale (CEffect::UpdateAttachment 0x006F8C50); the three multiplied keep that window
-            // around the scaled model (guessed: retail applies the attach's scale after its window).
-            if (const auto it = nameScales.find(id); it != nameScales.end())
-            {
-                const NameScale& ns = it->second;
-                if (ns.any && !ns.reached && ns.agree && ns.scale != 1.0f && ns.scale > 0.0f)
-                {
-                    n.m_scale *= ns.scale;
-                    n.m_minAllowedScale *= ns.scale;
-                    n.m_maxAllowedScale *= ns.scale;
-                    ++lost.foldedScales;
-                    lost.scaledAttaches -= ns.scaled;
-                }
-            }
             out.names.push_back(n);
             out.paths.push_back(path);
             out.labels.push_back(label);
         }
+        // The attaches' scales: names given one, copies of a name per scale (their texts are set below).
+        ScaleNames();
         for (size_t i = 0; i < out.names.size(); ++i)
         {
             out.names[i].m_fileName = tables::FieldOf(out.paths[i].c_str());

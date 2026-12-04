@@ -65,6 +65,21 @@ namespace
         return nullptr;
     }
 
+    /// Whether the made effect name `id` is `original` or a copy of it (an attach's scale makes copies: same model).
+    bool IsNameOrCopy(const spellvisual::Built& b, int32_t id, int32_t original)
+    {
+        if (id == original)
+            return true;
+        const std::string* path = nullptr;
+        for (size_t i = 0; i < b.names.size(); ++i)
+            if (b.names[i].m_id == original)
+                path = &b.paths[i];
+        for (size_t i = 0; path && i < b.names.size(); ++i)
+            if (b.names[i].m_id == id)
+                return b.paths[i] == *path;
+        return false;
+    }
+
     const SpellVisualKitRec* Kit(const spellvisual::Built& b, int32_t id)
     {
         for (const SpellVisualKitRec& k : b.kits)
@@ -122,8 +137,9 @@ namespace
         Check(left && left->m_attachmentID == 21 && right && right->m_attachmentID == 22,
               "64981: the cast hand effects on the hands (positioners 23 -> 21, 24 -> 22), not the feet");
         const SpellVisualKitRec* area = Kit(b, 88083);
-        Check(area && area->m_worldEffect == 29840,
-              "64981: the persistent area kit draws cfx_mage_blizzard_areabase (effect name 29840) as its world effect");
+        Check(area && IsNameOrCopy(b, area->m_worldEffect, 29840),
+              "64981: the persistent area kit draws cfx_mage_blizzard_areabase (effect name 29840, or its copy at the "
+              "attach's scale) as its world effect");
 
         // Shadow Bolt 77979: the cast kit's attach, positioner 251 (the unit's 38).
         const SpellVisualKitModelAttachRec* bolt = Attach(b, 373823);
@@ -144,8 +160,9 @@ namespace
 
         // The lone kits (no visual of the reference reaches them), the read emotes' props: 29521 (483
         // STATE_READ, 762, 744), 41419 (588 STATE_READ_AND_TALK), 87335 (715): the scroll on 22 (attaches 17577,
-        // 28273, 352400). Their name 8860 (player_scroll_animated) is named by visuals' kits too: it keeps its scale.
-        // The scales folded into a name are tested on an export (EmotePropKitsTest).
+        // 28273, 352400). Their name 8860 (player_scroll_animated) is named by visuals' kits too; the effect name an
+        // attach points to carries the attach's scale (at 1 for the scroll). The scales carried by names are tested on
+        // an export (EmotePropKitsTest) and on made-up tables (SpellVisualScalesTest).
         {
             spellvisual::Options few;
             few.loneKitWanted = [](uint32_t id) { return id == 29521 || id == 41419 || id == 87335 || id == 84024; };
@@ -154,8 +171,8 @@ namespace
             const SpellVisualKitModelAttachRec* scroll = Attach(props, 17577);
             const SpellVisualKitModelAttachRec* talk = Attach(props, 28273);
             const SpellVisualKitModelAttachRec* chair = Attach(props, 352400);
-            std::printf("     lone kits: %u made, %u names given their attach's scale\n", props.lost.loneKits,
-                        props.lost.foldedScales);
+            std::printf("     lone kits: %u made; attach scales: %u names given them, %u name copies, %u not carried\n",
+                        props.lost.loneKits, props.lost.foldedNames, props.lost.scaleCopies, props.lost.unscaledAttaches);
             Check(Kit(props, 29521) && Kit(props, 41419) && Kit(props, 87335) && props.lost.loneKits == 3,
                   "RetailLoneKits: the three lone kits chosen made (84024, which a visual reaches, not as a lone one)");
             Check(scroll && scroll->m_parentSpellVisualKitID == 29521 && scroll->m_attachmentID == 22 && talk &&
@@ -163,9 +180,9 @@ namespace
                   "the read emotes' scroll attaches, on 22");
             const SpellVisualEffectNameRec* scrollName = nullptr;
             for (const SpellVisualEffectNameRec& n : props.names)
-                if (n.m_id == 8860)
+                if (scroll && n.m_id == scroll->m_spellVisualEffectNameID)
                     scrollName = &n;
-            Check(scrollName && scrollName->m_scale == 1.0f, "8860, which visuals' kits name too, keeps its scale");
+            Check(scrollName && scrollName->m_scale == 1.0f, "the scroll attach's effect name (8860) is at scale 1");
 
             spellvisual::Options none;
             none.loneKits = false;

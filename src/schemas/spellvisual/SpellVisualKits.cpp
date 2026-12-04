@@ -205,18 +205,7 @@ namespace wxl_db2::spellvisual
                     a.m_yaw = AsFloat(attachTable.Value(*m, "Yaw"));
                     a.m_pitch = AsFloat(attachTable.Value(*m, "Pitch"));
                     a.m_roll = AsFloat(attachTable.Value(*m, "Roll"));
-                    const float attachScale = AsFloat(attachTable.Value(*m, "Scale"));
-                    lost.scaledAttaches += attachScale != 1.0f;
-                    {
-                        NameScale& ns = nameScales[static_cast<uint32_t>(a.m_spellVisualEffectNameID)];
-                        if (!lone.count(kitId))
-                            ns.reached = true;
-                        else if (!ns.any)
-                            ns.any = true, ns.scale = attachScale;
-                        else if (ns.scale != attachScale)
-                            ns.agree = false;
-                        ns.scaled += attachScale != 1.0f;
-                    }
+                    attachScales.push_back(AsFloat(attachTable.Value(*m, "Scale")));
                     lost.positioners += positionLost;
                     lost.delayedAttaches += AsFloat(attachTable.Value(*m, "StartDelay")) != 0.0f;
                     out.attaches.push_back(a);
@@ -234,7 +223,12 @@ namespace wxl_db2::spellvisual
             // 0x00704B30 (+0x38, then +0x14), ObjectVisKitProc 0x00704F60 (CharProc 9, +0x3C). A retail area kit
             // names its models as attaches: the first becomes the world effect.
             if (options.moments && persistent.count(kitId) && !k.m_worldEffect && out.attaches.size() > firstAttach)
-                k.m_worldEffect = out.attaches[firstAttach].m_spellVisualEffectNameID, ++lost.areaModels;
+            {
+                // The world effect follows the attach's effect name, which carries the attach's scale (ScaleNames).
+                k.m_worldEffect = out.attaches[firstAttach].m_spellVisualEffectNameID;
+                worldEffects.emplace_back(out.kits.size(), firstAttach);
+                ++lost.areaModels;
+            }
             out.kits.push_back(k);
             builtKits.insert(kitId);
         }

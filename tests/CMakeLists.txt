@@ -182,7 +182,11 @@ wxl_add_unit_test(wxl-db2-spell-visual-fixes SOURCES SpellVisualFixesTest.cpp
 set_tests_properties(wxl-db2-spell-visual-fixes PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
     ENVIRONMENT "WXL_DB2_MISSILE_RETAIL=$ENV{WXL_DB2_MISSILE_RETAIL}")
 
-# The emotes' prop kits on an export (RetailLoneKits, the lone attaches' scale in their name), on its
+# The scale of a model attach carried by an effect name (folded, or a copy with a new id) on made-up tables; no game data.
+wxl_add_unit_test(wxl-db2-spell-visual-scales SOURCES SpellVisualScalesTest.cpp
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-tables wxl-db2-decode)
+
+# The emotes' prop kits on an export (RetailLoneKits, an attach's scale carried by its effect name), on its
 # dbfilesclient folder (WXL_DB2_EXPORT_DIR); skipped without it.
 wxl_add_unit_test(wxl-db2-emote-prop-kits SOURCES EmotePropKitsTest.cpp
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-tables wxl-db2-decode)

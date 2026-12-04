@@ -3,6 +3,7 @@
 
 #include "tables/SpellVisualTables.hpp"
 
+#include "io/ClientFile.hpp"
 #include "names/PackNames.hpp"
 #include "schemas/spellvisual/SpellVisuals.hpp"
 
@@ -68,6 +69,28 @@ namespace wxl_db2::tables
 
         bool ModelName(uint32_t id, char* out, uint32_t size) { return names::NameOr(id, "m2", out, size); }
 
+        /// The ids the client's own SpellVisualEffectName holds, read from its .dbc as the client's load reads it (the
+        /// table may not be loaded yet when the retail rows are built). Empty when the client has no such file.
+        std::unordered_set<uint32_t> ClientNameIds()
+        {
+            std::unordered_set<uint32_t> ids;
+            std::vector<uint8_t> bytes;
+            if (!ReadArchiveFile("DBFilesClient\\SpellVisualEffectName.dbc", bytes) || bytes.size() < 20)
+                return ids;
+            // WDBC: the signature, then the record count, the field count, the record size, the string block's size.
+            uint32_t head[5];
+            std::memcpy(head, bytes.data(), sizeof head);
+            if (head[0] != 0x43424457u || head[3] < 4 || 20 + uint64_t{head[1]} * head[3] > bytes.size())
+                return ids;
+            for (uint32_t i = 0; i < head[1]; ++i)
+            {
+                uint32_t id;
+                std::memcpy(&id, bytes.data() + 20 + size_t{i} * head[3], sizeof id);
+                ids.insert(id);
+            }
+            return ids;
+        }
+
         /// Whether the client's SpellMissileMotion (g_spellMissileMotionDB 0x00AD4940) holds a motion: it loads in
         /// StaticDBLoadAll before SpellVisual (0x006343DF, SpellVisual 0x00634434), so the first join finds it loaded.
         bool MotionKnown(uint32_t id)
@@ -115,6 +138,8 @@ namespace wxl_db2::tables
             options.attachments = g_attachments;
             options.moments = g_moments;
             options.loneKits = g_loneKits;
+            const std::unordered_set<uint32_t> clientNames = ClientNameIds();
+            options.clientNames = &clientNames;
             spellvisual::Build(t, &ModelName, g_built, options);
             g_have = true;
             for (const SpellVisualKitRec& k : g_built.kits)
@@ -123,7 +148,10 @@ namespace wxl_db2::tables
                 g_kitSet.insert(k.m_id);
             }
             const spellvisual::Lost& l = g_built.lost;
-            char text[1100];
+            // The copies of effect names for attach scales are the last names made.
+            const int32_t lastCopy = l.scaleCopies ? g_built.names.back().m_id : 0;
+            const int32_t firstCopy = l.scaleCopies ? g_built.names[g_built.names.size() - l.scaleCopies].m_id : 0;
+            char text[1400];
             std::snprintf(text, sizeof text, "spell visuals: %zu visuals, %zu kits, %zu model attaches, %zu effect names made "
                           "from the retail tables; not carried: %u kits of a filled moment, %u events of no client moment, "
                           "%u missile sets, %u visual flags, %u sounds after a kit's first, %u animations after a kit's "
@@ -131,12 +159,13 @@ namespace wxl_db2::tables
                           "effects, %u attach scales, %u positioners, %u start delays, %u shared attaches, %u ids absent "
                           "from their table, %u names without a model; %u models no name table names (fdid\\<id>.m2); %u origin "
                           "attaches of a state or channel kit on its Base (19); %u kits no visual reaches (RetailLoneKits: the props a unit "
-                          "holds), %u effect names given their lone attaches' scale",
+                          "holds); attach scales: %u effect names given their attaches' scale, %u copies of an effect name "
+                          "for attaches of another scale (new ids %d..%d)",
                           g_built.visuals.size(), g_built.kits.size(), g_built.attaches.size(), g_built.names.size(),
                           l.extraKits, l.unknownEvents, l.missiles, l.flags, l.extraSounds, l.extraAnims, l.animKits,
-                          l.procedures, l.cameras, l.otherEffects, l.scaledAttaches, l.positioners, l.delayedAttaches,
+                          l.procedures, l.cameras, l.otherEffects, l.unscaledAttaches, l.positioners, l.delayedAttaches,
                           l.sharedAttaches, l.missingRows, l.modellessNames, l.unnamedModels, l.originAttaches, l.loneKits,
-                          l.foldedScales);
+                          l.foldedNames, l.scaleCopies, firstCopy, lastCopy);
             Log(false, text);
             if (!g_anims)
                 Log(false, "spell visuals: kit animations by AnimKit or past AnimationData off (RetailSpellAnimations)");

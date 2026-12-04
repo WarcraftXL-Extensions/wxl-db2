@@ -11,12 +11,13 @@ struct wxl::SettingsTraits<::Db2Settings>
     static constexpr const char* kSection = "Db2";
     static constexpr ::wxl::SettingInfo kInfos[] = {
         {"NativeTables", WXL_SETTING_KIND_BOOL, "The liquid types and materials, ground effects and their doodads, sound tables, creature and game object\ndisplays and emotes retail DB2 files add, when the archives hold them, beside the client's own (LiquidType,\nLiquidMaterial, GroundEffectTexture, GroundEffectDoodad, the sound tables, CreatureDisplayInfo,\nCreatureDisplayInfoExtra, CreatureModelData, GameObjectDisplayInfo, Emotes), whose rows stay as the client\nloads them.", 0.0, -1.0, 0.0, "checkbox"},
-        {"RetailSpellVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,\nSpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's\nSpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the\nclient's row of its id. Off: the client's own spell visuals.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailDisplayOverrides", WXL_SETTING_KIND_BOOL, "With NativeTables: retail rows in CreatureDisplayInfo.db2 and CreatureModelData.db2 replace the client's rows of\nthe same ids (preserving the client's untranslated fields such as sound and blood ids), so updated retail models\nexported under Blizzard's original ids appear automatically. Off: the client's own rows stay.", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailSpellVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail spell visuals the data holds (SpellVisual, SpellVisualEvent, SpellVisualKit,\nSpellVisualKitEffect, SpellVisualKitModelAttach, SpellVisualEffectName, SpellVisualAnim) made into the client's\nSpellVisual, SpellVisualKit, SpellVisualEffectName and SpellVisualKitModelAttach rows, each replacing the\nclient's row of its id. A model attach's scale, which the client's attach has no field for, is carried by the\neffect name it points to: the name itself when every attach naming it agrees, else a copy with a new id.\nOff: the client's own spell visuals.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailSpellMissiles", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: each retail visual's projectile (the first row of its SpellVisualMissile set: model,\nsound, follow-ground, motion, attachments) and the visual flags the client reads (0x1 0x4 0x8 0x10 0x20 0x40\n0x100), as the client's SpellVisual row holds them. Off: a retail visual has no projectile and no flag (a\nretail visual in place of the client's then loses its projectile).", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailSpellAnimations", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: a retail kit's animation the client could not play as it is: by its AnimKit (no\nanimation of its own) the AnimKit's first segment (AnimKitSegment, by OrderIndex), past the client's\nAnimationData (ids above 505) the first of its retail fallbacks the client has (AnimationData.Fallback; Stand is\nnone), as the client's kit plays it (start and loop animation). Off: only the animations the client's\nAnimationData holds (a retail kit then often plays no cast animation).", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailSpellAttachments", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: the model attaches the client would draw on the unit's feet: an origin (-1) attach a\nretail positioner places on an attachment of the unit (Positioner, PositionerState, PositionerStateEntry: the\nfirst state's source) goes on that attachment, without the positioner's motion or transform; an attach on the\nvirtual attachment 56 (VirtualSpellDirected, which no model holds) goes on 38 (SpellHandDirected). Off: the\nattaches as retail names them.", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailSpellMoments", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: the moments of a retail visual the client would not play: a second kit of a moment\njoins the first (the client plays one kit a moment), a visual without a channel kit plays its precast kit while\nthe spell channels (a spell the client channels and retail does not, Blizzard), a persistent area kit's first\nmodel becomes its world effect (the model the area's dynamic object draws). Off: the first kit of each moment.", 0.0, -1.0, 0.0, "checkbox"},
-        {"RetailLoneKits", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: the kits of the file no visual reaches made too (an export's spell_visual_kits), as kits\nthat last on a unit: the prop kits an emote names (Emotes.SpellVisualKitID: the scroll of 483 STATE_READ, the\nhammer and nail of 887) or that stand for one (the crate 84024), which wxl-modern-m2 plays on a unit in that emote.\nAn effect name only their attaches name, all at one scale, takes that scale (the client's attach has none).\nOff: no kit beyond what the visuals reach (no prop then).", 0.0, -1.0, 0.0, "checkbox"},
+        {"RetailLoneKits", WXL_SETTING_KIND_BOOL, "With RetailSpellVisuals: the kits of the file no visual reaches made too (an export's spell_visual_kits), as kits\nthat last on a unit: the prop kits an emote names (Emotes.SpellVisualKitID: the scroll of 483 STATE_READ, the\nhammer and nail of 887) or that stand for one (the crate 84024), which wxl-modern-m2 plays on a unit in that emote.\nOff: no kit beyond what the visuals reach (no prop then).", 0.0, -1.0, 0.0, "checkbox"},
         {"RetailItemVisuals", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail weapon enchantment visuals the data holds (ItemVisuals, SpellItemEnchantment) made\ninto the client's ItemVisualEffects (one row per retail model), ItemVisuals and SpellItemEnchantment rows: a\nretail visual replaces the client's of its id, an enchantment the client holds takes the retail visual, one only\nretail holds is added with its name and visual. Off: the client's own weapon enchantment visuals.", 0.0, -1.0, 0.0, "checkbox"},
         {"ItemVisualMaxEmitters", WXL_SETTING_KIND_INTEGER, "With RetailItemVisuals: the most particle and ribbon emitters a retail visual may hold over its five weapon\nattachments; a heavier one is left out (the client's row of its id stays). 0: no limit.", 0.0, 200.0, 0.0, "slider"},
         {"RetailParticleColors", WXL_SETTING_KIND_BOOL, "With NativeTables: the retail particle colours the data holds (ParticleColor.db2) joined to the client's\nParticleColor, each replacing the client's row of its id, so a retail item display's ParticleColorID finds its\ncolours (an id the table lacks paints the item's particles green). Off: the client's own ParticleColor.", 0.0, -1.0, 0.0, "checkbox"},
@@ -33,22 +34,23 @@ struct wxl::SettingsTraits<::Db2Settings>
     static void Each(Self& s, F&& f)
     {
         f(kInfos[0], s.NativeTables);
-        f(kInfos[1], s.RetailSpellVisuals);
-        f(kInfos[2], s.RetailSpellMissiles);
-        f(kInfos[3], s.RetailSpellAnimations);
-        f(kInfos[4], s.RetailSpellAttachments);
-        f(kInfos[5], s.RetailSpellMoments);
-        f(kInfos[6], s.RetailLoneKits);
-        f(kInfos[7], s.RetailItemVisuals);
-        f(kInfos[8], s.ItemVisualMaxEmitters);
-        f(kInfos[9], s.RetailParticleColors);
-        f(kInfos[10], s.RetailLights);
-        f(kInfos[11], s.RetailRaces);
-        f(kInfos[12], s.RetailRacesPast32);
-        f(kInfos[13], s.RetailRaceClasses);
-        f(kInfos[14], s.LocalizedTables);
-        f(kInfos[15], s.CustomizationClasslessClass);
-        f(kInfos[16], s.CustomizationClasslessStandIn);
-        f(kInfos[17], s.ListfileFallback);
+        f(kInfos[1], s.RetailDisplayOverrides);
+        f(kInfos[2], s.RetailSpellVisuals);
+        f(kInfos[3], s.RetailSpellMissiles);
+        f(kInfos[4], s.RetailSpellAnimations);
+        f(kInfos[5], s.RetailSpellAttachments);
+        f(kInfos[6], s.RetailSpellMoments);
+        f(kInfos[7], s.RetailLoneKits);
+        f(kInfos[8], s.RetailItemVisuals);
+        f(kInfos[9], s.ItemVisualMaxEmitters);
+        f(kInfos[10], s.RetailParticleColors);
+        f(kInfos[11], s.RetailLights);
+        f(kInfos[12], s.RetailRaces);
+        f(kInfos[13], s.RetailRacesPast32);
+        f(kInfos[14], s.RetailRaceClasses);
+        f(kInfos[15], s.LocalizedTables);
+        f(kInfos[16], s.CustomizationClasslessClass);
+        f(kInfos[17], s.CustomizationClasslessStandIn);
+        f(kInfos[18], s.ListfileFallback);
     }
 };
