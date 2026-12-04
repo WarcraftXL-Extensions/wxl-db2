@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Writes the catalogue (tools/catalog/catalog.lua, map format in tools/catalog/README.md):
+-- Writes the catalogue (tools/catalog/catalog.lua, map format in wxl_docs/extensions/wxl-db2/catalog-generator.md):
 --
 --   luajit tools/catalog/gen.lua --dbd <WoWDBDefs definitions folder> [--root <repo dir>] [--list <tables.lua>]
 --          [--maps <folder of <Table>.lua>] [--check]

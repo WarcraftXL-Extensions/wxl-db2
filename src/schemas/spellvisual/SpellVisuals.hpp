@@ -9,7 +9,8 @@
 // SpellVisualAnim row names) and AnimationData (each animation's fallback) for the animations. The client 3.3.5 holds a visual as one SpellVisual row naming one
 // kit per moment and one projectile, a kit as one SpellVisualKit row (one sound, one animation, effect slots) and its
 // SpellVisualKitModelAttach rows, and the models as SpellVisualEffectName rows by path. Build turns the first into the
-// second, from the visuals the files hold, through what they reach: see the README's table.
+// second, from the visuals the files hold, through what they reach: see
+// wxl_docs/extensions/wxl-db2/retail-conversions.md.
 
 #pragma once
 
@@ -79,7 +80,8 @@ namespace wxl_db2::spellvisual
         std::string m_missileError;
     };
 
-    /// What the translation could not carry, counted (the README lists each).
+    /// What the translation could not carry, counted
+    /// (wxl_docs/extensions/wxl-db2/retail-conversions.md lists each).
     struct Lost
     {
         uint32_t extraKits = 0;        // events whose slot another event already filled (3.3.5: one kit a moment)
@@ -147,7 +149,8 @@ namespace wxl_db2::spellvisual
     /// weapon's (retail -2).
     constexpr int32_t kEffectAttachmentIds[16] = { 20, 34, 19, 21, 22, 17, 23, 24, 25, 15, 16, 37, 38, 22, 47, 48 };
     /// The visual flags the client reads (0x1, 0x4, 0x8, 0x10, 0x20, 0x40, 0x100), the same meaning in both clients:
-    /// 9 296 of the 9 392 visuals both hold have the same flags (README).
+    /// 9 296 of the 9 392 visuals both hold have the same flags
+    /// (wxl_docs/extensions/wxl-db2/retail-conversions.md).
     constexpr uint32_t kClientVisualFlags = 0x17D;
     /// The visual flag that makes the projectile attachments raw attachment ids (set by Build alone).
     constexpr uint32_t kRawAttachments = 0x200;
@@ -169,7 +172,8 @@ namespace wxl_db2::spellvisual
     /// The largest animation id the client's AnimationData holds (3.3.5 AnimationData.dbc: 506 rows, ids 0..505).
     constexpr int32_t kClientAnimMax = 505;
 
-    /// The client's slot of a retail event (StartEvent, TargetType), proven on the visuals both clients hold (README):
+    /// The client's slot of a retail event (StartEvent, TargetType), proven on the visuals both clients hold
+    /// (wxl_docs/extensions/wxl-db2/retail-conversions.md):
     /// the offset of the kit field in SpellVisualRec, or -1 when the client has none.
     int32_t SlotOf(uint32_t startEvent, uint32_t targetType);
 

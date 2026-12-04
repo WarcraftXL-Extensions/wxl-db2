@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- The catalogue: from a table's .dbd block and its map, the declaration the decoder reads
 -- (src/catalog/gen/<Table>.gen.hpp) and the table's C API (src/api/tables/<Table>Api.h); from the list of tables,
--- src/catalog/gen/Catalog.gen.hpp. The map format is in tools/catalog/README.md. The caller puts tools/bindings on
--- package.path (dbd.lua) and this folder (render.lua). Errors are raised as "catalog: <table>: <why>".
+-- src/catalog/gen/Catalog.gen.hpp. The map format is in wxl_docs/extensions/wxl-db2/catalog-generator.md.
+-- The caller puts tools/bindings on package.path (dbd.lua) and this folder (render.lua). Errors are raised as "catalog: <table>: <why>".
 
 local dbd = require("dbd")
 local render = require("render")

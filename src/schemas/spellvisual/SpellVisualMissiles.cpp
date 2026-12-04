@@ -8,7 +8,8 @@
 namespace wxl_db2::spellvisual
 {
     // A visual's projectile: the first row (by id) of its missile set. Proven field by field on the 1 797 visuals
-    // both clients hold with a projectile (README, test wxl-db2-spell-missile-retail).
+    // both clients hold with a projectile (wxl_docs/extensions/wxl-db2/retail-conversions.md,
+    // test wxl-db2-spell-missile-retail).
     void Builder::Missile(const wdc5::Row& r, gen::SpellVisualRec& v)
     {
         const uint32_t setId = visuals.Value(r, "SpellVisualMissileSetID");

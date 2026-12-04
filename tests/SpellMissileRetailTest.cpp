@@ -4,7 +4,8 @@
 //  - the retail visual of Fireball (182402) and of Frostbolt (64829) get a projectile: their missile set's model (an
 //    effect name, its row made with the model's path), sound, follow-ground, attachments as the client's index;
 //  - on the visuals both clients hold with a projectile (the client's SpellVisual.dbc), the rows Build makes from the
-//    retail tables hold the client's own values, field by field (the counts printed are the README's);
+//    retail tables hold the client's own values, field by field (the counts printed are those of
+//    wxl_docs/extensions/wxl-db2/retail-conversions.md);
 //  - a motion the client's SpellMissileMotion lacks is not carried; without the missile table or with the projectiles
 //    off, no visual has one (the build before them).
 //

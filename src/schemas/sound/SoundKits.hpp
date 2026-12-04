@@ -96,7 +96,8 @@ namespace wxl_db2::sound
     /// A FileDataID's path, or null when no table names it.
     using NameFn = const char* (*)(uint32_t fileDataId);
 
-    /// A retail kit as the client holds a kit. See the README's table for each field's source.
+    /// A retail kit as the client holds a kit. See wxl_docs/extensions/wxl-db2/retail-conversions.md
+    /// for each field's source.
     ClientKit Translate(const Kit& kit, NameFn name);
 
     // --- the process's kits, loaded on the first call ---
