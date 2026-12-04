@@ -59,4 +59,4 @@ treats that as "asset not found" rather than a fault.
 
 ## Requirements
 
-WarcraftXL 1.3 on a 3.3.5a client, build **12340**.
+WarcraftXL 1.2 on a 3.3.5a client, build **12340**.
