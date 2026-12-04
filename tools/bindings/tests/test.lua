@@ -67,8 +67,13 @@ local function bind(map)
     local out, errPath = os.tmpname(), os.tmpname()
     local cmd = string.format('"%s" "%s/../bind.lua" --map "%s" --dbd "%s" --layout 0000BB01 --sdk "%s" >"%s" 2>"%s"',
                               lua, here, map, dbdDir, sdk, out, errPath)
+    -- cmd.exe drops the first and the last quote of a command that holds several: one more pair keeps them.
+    if package.config:sub(1, 1) == "\\" then
+        cmd = '"' .. cmd .. '"'
+    end
     local status = os.execute(cmd)
-    local text, err = slurp(out) or "", slurp(errPath) or ""
+    -- Windows writes stdout in text mode: its line ends come back as CRLF.
+    local text, err = (slurp(out) or ""):gsub("\r\n", "\n"), slurp(errPath) or ""
     os.remove(out)
     os.remove(errPath)
     return status == 0 or status == true, text, err

@@ -462,6 +462,10 @@ do
             extra,
             null
         )
+        -- cmd.exe drops the first and the last quote of a command that holds several: one more pair keeps them.
+        if package.config:sub(1, 1) == "\\" then
+            cmd = '"' .. cmd .. '"'
+        end
         local status, _, code = os.execute(cmd)
         if type(status) == "number" then
             return status >= 256 and status / 256 or status

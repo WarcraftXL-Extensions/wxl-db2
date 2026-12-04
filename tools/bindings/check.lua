@@ -21,6 +21,10 @@ for _, t in ipairs(tables) do
                               '--db2 "%s/dbfilesclient/%s.db2" --sdk "%s" ' ..
                               '--out "%s/src/tables/gen/%sBinding.gen.hpp" --check',
                               lua, root, root, t, dbd, db2, t:lower(), sdk, root, t)
+    -- cmd.exe drops the first and the last quote of a command that holds several: one more pair keeps them.
+    if package.config:sub(1, 1) == "\\" then
+        cmd = '"' .. cmd .. '"'
+    end
     local ok = os.execute(cmd)
     if ok ~= 0 and ok ~= true then failed = failed + 1 end
 end
