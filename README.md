@@ -1,3 +1,13 @@
+<div align="center">
+
+<img src="assets/banner.svg" alt="wxl-db2" width="100%">
+
+[![License](https://img.shields.io/badge/license-GPLv3-d49a45?style=flat-square&labelColor=0a0a0a)](LICENSE)
+![Client](https://img.shields.io/badge/client-3.3.5a%20·%2012340-c9ccd1?style=flat-square&labelColor=0a0a0a)
+[![SDK](https://img.shields.io/badge/SDK-1.2-d49a45?style=flat-square&labelColor=0a0a0a)](https://github.com/WarcraftXL/wxl-sdk)
+
+</div>
+
 # wxl-db2
 
 A WarcraftXL client extension that reads the data tables (`.db2` files) of newer clients and serves them to the client and to other extensions.
