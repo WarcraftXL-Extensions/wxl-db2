@@ -37,9 +37,12 @@ if(WXL_LUAJIT)
         ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_DB2_DIR=${WXL_DB2_DIR};WXL_SDK_INCLUDE=${WXL_SDK_INCLUDE_ENV}")
     # The binding writer on its fixture: the SDK header reader and a column filling a list of fields.
     add_test(NAME wxl-db2-bindings-tool COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/bindings/tests/test.lua")
-    # The catalogue generator on its fixture, and the committed catalogue (src/catalog/gen here, wxl/db2 in the SDK's
-    # include folder) against the definitions (skipped without them).
-    add_test(NAME wxl-db2-catalog COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/tests/test.lua")
+    # The catalogue generator on its fixture (its outputs, the maps it refuses, gen.lua's command line and the map files),
+    # and the committed catalogue (src/catalog/gen here, wxl/db2 in the SDK's include folder) against the definitions
+    # (skipped without them).
+    add_test(NAME wxl-db2-catalog-outputs COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/tests/outputs.lua")
+    add_test(NAME wxl-db2-catalog-refusals COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/tests/refusals.lua")
+    add_test(NAME wxl-db2-catalog-inputs COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/tests/inputs.lua")
     add_test(NAME wxl-db2-catalog-check COMMAND "${WXL_LUAJIT}" "${PROJECT_SOURCE_DIR}/tools/catalog/check.lua" "${PROJECT_SOURCE_DIR}")
     set_tests_properties(wxl-db2-catalog-check PROPERTIES SKIP_RETURN_CODE 77
         ENVIRONMENT "WXL_DBD_DIR=${WXL_DBD_DIR};WXL_SDK_INCLUDE=${WXL_SDK_INCLUDE_ENV}")
@@ -147,7 +150,8 @@ wxl_add_unit_test(wxl-db2-catalog-core SOURCES CatalogTest.cpp INCLUDE "${PROJEC
 # The wxl.db2 entry point (src/services/Db2Entry.cpp) on made-up files of real catalogue tables: Table() hands out each
 # table's typed API (status, rows, parent from the relationship block or a field, arrays, strings, a sparse table,
 # structSize truncation, refusals; FindBy and FindAllBy on a table of the test's own), Open() and Prefetch() read a table by its name.
-wxl_add_unit_test(wxl-db2-table-api SOURCES TableApiTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+wxl_add_unit_test(wxl-db2-table-api SOURCES TableApiTest.cpp TableApiTyped.cpp TableApiLookups.cpp TableApiOpen.cpp
+    INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_LOCALE_EN=$ENV{WXL_DB2_LOCALE_EN};WXL_DB2_LOCALE_FR=$ENV{WXL_DB2_LOCALE_FR}")
