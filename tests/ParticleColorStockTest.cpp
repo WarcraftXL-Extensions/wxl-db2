@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ParticleColor beside Wow.exe's own code (the stock image), on real files:
-//  - the replaced load gives Wow.exe's own table from the client's .dbc alone (WXL_PARTICLE_COLOR_DBC: a folder with the
+//  - the wrapped load gives Wow.exe's own table from the client's .dbc alone (WXL_PARTICLE_COLOR_DBC: a folder with the
 //    client's ParticleColor.dbc) when the data holds no retail table, and when RetailParticleColors is off;
 //  - beside the retail table (WXL_PARTICLE_COLOR_DIR: a folder with particlecolor.db2) every retail row is in the
 //    client's table, replacing the client's row of its id (292, 309 and 585 take other colours; 281 keeps the same),

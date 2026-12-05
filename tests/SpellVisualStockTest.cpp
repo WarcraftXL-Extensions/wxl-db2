@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The spell visual tables beside Wow.exe's own code (the stock image), on real files:
-//  - each table's replaced load gives Wow.exe's own table from the client's .dbc alone (WXL_DB2_VISUAL_DBC: the client's
+//  - each table's wrapped load gives Wow.exe's own table from the client's .dbc alone (WXL_DB2_VISUAL_DBC: the client's
 //    DBFilesClient folder, its SpellVisual*.dbc), and beside the retail tables (WXL_DB2_VISUAL_DIR: an export's
 //    dbfilesclient folder with the seven spell visual tables and ModelFilePath) keeps the client's rows of other ids as
 //    Wow.exe loads them and puts the retail rows in place of the client's of their ids;
@@ -128,7 +128,7 @@ namespace
     void Case(const Spec& s, const std::vector<uint8_t>& dbc, T<R>& joined, uintptr_t loadRecords)
     {
         std::unique_ptr<T<R>> wow(new T<R>(loadRecords)), alone(new T<R>(loadRecords));
-        // The .dbc alone: Wow.exe's load, then the replaced load with the retail rows off. (The retail files are not
+        // The .dbc alone: Wow.exe's load, then the wrapped load with the retail rows off. (The retail files are not
         // hidden here: a table the catalogue could not read is refused for the process, so Hidden runs last.)
         reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(s.load)(&wow->db, nullptr, "test", 1);
         tables::ResetSpellVisuals();

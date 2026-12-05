@@ -200,7 +200,7 @@ namespace
         return l;
     }
 
-    /// The client's own .dbc (ids 1, 2, 3) and the DB2, through the replaced load, beside Wow.exe's load of the .dbc.
+    /// The client's own .dbc (ids 1, 2, 3) and the DB2, through the wrapped load, beside Wow.exe's load of the .dbc.
     Loaded Union(const std::vector<uint8_t>& db2, long failAfter = -1)
     {
         files::g_files.clear();

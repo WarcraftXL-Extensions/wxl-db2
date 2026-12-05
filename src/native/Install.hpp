@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The client's table loads replaced by the native ones under the extension's settings (low_level).
+// The client's table loads wrapped under the extension's settings (low_level): the client's own load, the retail rows
+// around it.
 
 #pragma once
 

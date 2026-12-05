@@ -24,7 +24,7 @@ namespace wxl_db2::tables
         Count,
     };
 
-    /// The whole replaced load of a table (`db` the client's WowClientDB<T>): the client's .dbc as the client reads it
+    /// The whole wrapped load of a table (`db` the client's WowClientDB<T>): the client's .dbc as the client reads it
     /// and the DB2's other ids, or the DB2 alone when the archives hold no .dbc.
     void LoadSoundTable(SoundTable table, void* db, const char* file, int32_t line);
 

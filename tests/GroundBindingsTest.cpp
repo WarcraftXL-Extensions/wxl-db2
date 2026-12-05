@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Retail GroundEffectTexture and GroundEffectDoodad DB2 files through the replaced loads, every record field (the
+// Retail GroundEffectTexture and GroundEffectDoodad DB2 files through the wrapped loads, every record field (the
 // doodads' model paths too) against an independent reader's dump (WXL_DB2_DIR, WXL_DB2_ORACLE; skipped without),
 // joined to the client's own .dbc (WXL_DB2_GROUND_DBC) and to a pack's converted ones (WXL_DB2_PACK), with memory.
 

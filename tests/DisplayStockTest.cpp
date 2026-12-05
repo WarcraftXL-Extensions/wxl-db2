@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The display tables and Emotes beside Wow.exe's own code (the stock image), on real files:
-//  - each table's replaced load gives Wow.exe's own table from the client's .dbc alone (WXL_DB2_DISPLAY_DBC: the
+//  - each table's wrapped load gives Wow.exe's own table from the client's .dbc alone (WXL_DB2_DISPLAY_DBC: the
 //    client's DBFilesClient folder), and beside a retail DB2 (WXL_DB2_DISPLAY_DIR: an export's dbfilesclient folder,
 //    with its TextureFilePath, ModelFilePath and TextureFileData tables) keeps the .dbc's rows as Wow.exe loads them and
 //    adds the others; the files' names are checked only when the folder holds TextureFilePath and ModelFilePath;

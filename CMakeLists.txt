@@ -15,7 +15,7 @@ set_target_properties(wxl-db2-decode PROPERTIES
     CXX_STANDARD_REQUIRED ON
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-# The client's tables loaded natively: the bindings, the decoder into the client's records and the replaced loads
+# The client's tables loaded natively: the bindings, the decoder into the client's records and the wrapped loads
 # (the extension installs them; the package lets a stock-image harness call them).
 file(GLOB WXL_DB2_TABLES_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/tables/*.cpp"
                                                "${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp"

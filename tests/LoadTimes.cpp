@@ -125,7 +125,7 @@ namespace
         return reinterpret_cast<NativeLoad>(f);
     }
 
-    /// One replaced load, timed whole, and the digest of what the client's table then holds.
+    /// One wrapped load, timed whole, and the digest of what the client's table then holds.
     void Run(const Load& l)
     {
         Holder t(l.loadRecords);
@@ -242,7 +242,7 @@ namespace
         };
         for (const Load& l : loads)
             Run(l);
-        std::printf("replaced loads: %.2f ms in all\n", g_loadsMs);
+        std::printf("wrapped loads: %.2f ms in all\n", g_loadsMs);
     }
 
     void Services()

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The weapon enchantment visual tables beside Wow.exe's own code (the stock image), on real files:
-//  - each table's replaced load gives Wow.exe's own table from the client's .dbc alone (WXL_ITEM_VISUAL_DBC: the
+//  - each table's wrapped load gives Wow.exe's own table from the client's .dbc alone (WXL_ITEM_VISUAL_DBC: the
 //    client's DBFilesClient folder) when the data holds no retail table: the client's rows stay as Wow.exe loads them;
 //  - beside the retail tables (WXL_ITEM_VISUAL_DIR: a dbfilesclient folder with itemvisuals.db2,
 //    spellitemenchantment.db2 and modelfilepath.db2; WXL_ITEM_VISUAL_MODELS: a folder holding the models by their
@@ -99,7 +99,7 @@ namespace
         reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(s.load)(&wow->db, nullptr, "test", 1);
     }
 
-    /// The replaced load of the .dbc alone (no retail table), against Wow.exe's table: the same table.
+    /// The wrapped load of the .dbc alone (no retail table), against Wow.exe's table: the same table.
     template <class R>
     void Alone(const Spec& s, const std::vector<uint8_t>& dbc, const std::unique_ptr<T<R>>& wow)
     {

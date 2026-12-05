@@ -20,7 +20,7 @@ namespace wxl_db2::tables
     void AddGroundEffectTexture(void* db, const char* file, int32_t line, uint32_t stringBytes);
     void AddGroundEffectDoodad(void* db, const char* file, int32_t line, uint32_t stringBytes);
 
-    /// The whole replaced load of each table: the client's .dbc as the client reads it and the DB2's other ids, or
+    /// The whole wrapped load of each table: the client's .dbc as the client reads it and the DB2's other ids, or
     /// the DB2 alone when the archives hold no .dbc.
     void LoadGroundEffectTextureTable(void* db, const char* file, int32_t line);
     void LoadGroundEffectDoodadTable(void* db, const char* file, int32_t line);

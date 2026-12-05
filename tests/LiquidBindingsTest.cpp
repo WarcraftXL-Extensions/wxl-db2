@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Retail LiquidType and LiquidMaterial DB2 files through the replaced loads, every record field against an
+// Retail LiquidType and LiquidMaterial DB2 files through the wrapped loads, every record field against an
 // independent reader's dump (WXL_DB2_DIR: a folder holding dbfilesclient\; WXL_DB2_ORACLE: the dump folder;
 // skipped without), and the memory each table keeps beside the client's own (WXL_DB2_STOCK_DBC).
 

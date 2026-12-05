@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The ground effect tables' replaced loads beside Wow.exe's own: the client's .dbc byte for byte, made-up DB2 files
+// The ground effect tables' wrapped loads beside Wow.exe's own: the client's .dbc byte for byte, made-up DB2 files
 // joined to it (the client's rows kept), the doodads' models named by FileDataID, and the memory each load keeps.
 
 #include "GroundFixture.hpp"
@@ -67,7 +67,7 @@ namespace
         NativeLoad(*ours);
         std::string why;
         const bool same = Same(*wow, *ours, DbcStrings(dbc), why);
-        Check(same && wow->db.m_numRecords > 0, (std::string(label) + ": the replaced load gives Wow.exe's own table" + (same ? "" : " (" + why + ")")).c_str());
+        Check(same && wow->db.m_numRecords > 0, (std::string(label) + ": the wrapped load gives Wow.exe's own table" + (same ? "" : " (" + why + ")")).c_str());
         std::printf("     %s: %d rows, ids %d-%d, kept %zu bytes (file %zu)\n", label, wow->db.m_numRecords, wow->db.m_minID,
                     wow->db.m_maxID, wow->Kept(DbcStrings(dbc)), dbc.size());
     }

@@ -19,13 +19,13 @@ namespace wxl_db2::tables
     void AddLiquidType(void* db, const char* file, int32_t line, uint32_t stringBytes);
     void AddLiquidMaterial(void* db, const char* file, int32_t line, uint32_t stringBytes);
 
-    /// The whole replaced load of each table: the client's .dbc as the client reads it and the DB2's other ids, or
+    /// The whole wrapped load of each table: the client's .dbc as the client reads it and the DB2's other ids, or
     /// the DB2 alone when the archives hold no .dbc.
     void LoadLiquidTypeTable(void* db, const char* file, int32_t line);
     void LoadLiquidMaterialTable(void* db, const char* file, int32_t line);
 
     /// On a stock image (no static constructor ran): gives wxl::offsets::g_liquidTypeDB and g_liquidMaterialDB
-    /// a table of virtuals whose LoadRecords is Wow.exe's, then loads both through the replaced loads.
+    /// a table of virtuals whose LoadRecords is Wow.exe's, then loads both through the wrapped loads.
     void LoadStockImageLiquidTables(const char* file = "LiquidTables", int32_t line = 0);
 
     /// The last load of each table.

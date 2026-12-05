@@ -15,7 +15,7 @@ wxl_add_stock_test(wxl-db2-liquid-stock SOURCES LiquidStockTest.cpp LINK wxl-db2
 target_include_directories(wxl-db2-liquid-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-liquid-stock PROPERTIES ENVIRONMENT "WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
 
-# The replaced loads on a truncated or damaged DB2, on the stock image: the file refused with its line, the client's own
+# The wrapped loads on a truncated or damaged DB2, on the stock image: the file refused with its line, the client's own
 # table as Wow.exe loads it, no allocation the client could not give (it exits on one), no exception out of the load.
 wxl_add_stock_test(wxl-db2-harden-native SOURCES HardenNativeTest.cpp LINK wxl-db2-tables)
 target_include_directories(wxl-db2-harden-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -247,7 +247,7 @@ set_tests_properties(wxl-db2-light-stock PROPERTIES
 
 # How long each table takes to load on the stock image with real files (WXL_DB2_TIMES_DBC: folders of the client's .dbc
 # files, '|' between them, the first holding a file wins; WXL_DB2_TIMES_DIR: the deployment's dbfilesclient folder), and
-# a digest of what each replaced load serves, to compare two builds (WXL_DB2_TIMES_OUT); skipped without them.
+# a digest of what each wrapped load serves, to compare two builds (WXL_DB2_TIMES_OUT); skipped without them.
 file(GLOB WXL_DB2_TIMES_SRC CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/schemas/appearance/*.cpp"
                                               "${PROJECT_SOURCE_DIR}/src/schemas/light/LightTables.cpp"
                                               "${PROJECT_SOURCE_DIR}/src/schemas/light/LightBlend.cpp"

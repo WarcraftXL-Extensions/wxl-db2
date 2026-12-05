@@ -24,7 +24,7 @@ namespace
             Log::Info("{}", text);
     }
 
-    // One line a table the services and the replaced loads decode (wxl.db2, lighting, appearance, sound kits...): its
+    // One line a table the services and the wrapped loads decode (wxl.db2, lighting, appearance, sound kits...): its
     // file read through the client and its decoding, before the line of what was made from it.
     void LogTableTime(const wxl_db2::LoadTime& t)
     {

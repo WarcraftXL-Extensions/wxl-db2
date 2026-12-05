@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The sound tables and the retail kits beside Wow.exe's own code (the stock image):
-//  - each sound table's replaced load gives Wow.exe's own table from a .dbc alone, and beside a retail DB2 keeps the
+//  - each sound table's wrapped load gives Wow.exe's own table from a .dbc alone, and beside a retail DB2 keeps the
 //    .dbc's rows as Wow.exe loads them and adds the others (WXL_DB2_SOUND_DBC: the client's .dbc files,
 //    WXL_DB2_SOUND_DIR: the 12.1.7 tables, full or a map's export; made-up files without them);
 //  - TerrainType's added rows are found by their id as the client finds a row (its generated id);
