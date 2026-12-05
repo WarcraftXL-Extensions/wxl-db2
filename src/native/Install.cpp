@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The client's table loads wrapped (low_level): each hook's entry runs the client's load through its trampoline and
-// joins the retail rows to it (native/TableLoads.cpp).
+// The client's table loads wrapped (low_level): each entry runs the client's load through the link the core keeps
+// for it and joins the retail rows to it (native/TableLoads.cpp).
 
 #include "native/Install.hpp"
 
@@ -30,7 +30,6 @@ namespace wxl_db2
 {
     namespace
     {
-        wxl::Hook<native::LoadFn> g_tableLoads[static_cast<size_t>(native::Load::Count)];
         wxl::Hook<void(__cdecl*)()> g_spellVisualsInitialize;
         wxl::Hook<void(__cdecl*)(int32_t)> g_transformLights;
         wxl::Hook<decltype(&sound::GetSoundKitDef)> g_getSoundKitDef;
@@ -103,13 +102,14 @@ namespace wxl_db2
             native::LoadFn with;
         };
 
-        /// One table load wrapped: its entry in place of the client's function, which it then calls through the hook's
-        /// trampoline. Unhooked, the entry calls the client's function at its address.
+        /// One table load wrapped: its entry in place of the client's function, attached with native::Link(load) as its
+        /// link, which the core keeps at the next link of the chain and the entry calls. Unhooked, the link stays null
+        /// and the entry calls the client's function at its address.
         void Wrap(const Wrapped& w)
         {
-            auto& hook = g_tableLoads[static_cast<size_t>(w.load)];
-            if (Attach(hook, native::Name(w.load), native::Address(w.load), w.with))
-                native::SetOriginal(w.load, reinterpret_cast<native::LoadFn>(hook.Original()));
+            const char* name = native::Name(w.load);
+            if (!wxl::AttachLink(name, native::Address(w.load), w.with, native::Link(w.load)))
+                wxl::Log::Warn("{}: not hooked", name);
         }
 
         // The wrapped loads' times, in the order the client calls them (StaticDBLoadAll 0x006337D0, its main thread).

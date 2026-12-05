@@ -47,8 +47,9 @@ namespace wxl_db2::native
     const char* Name(Load load);
     uintptr_t Address(Load load);
 
-    /// The client's load an entry calls: the function at Address(load) until a hook there hands its trampoline here.
-    void SetOriginal(Load load, LoadFn original);
+    /// The link an entry calls the client's load through: null (the function at Address(load)) until Install attaches
+    /// there with it as its link; the core then keeps it at the next link of the chain whenever the chain changes.
+    LoadFn& Link(Load load);
 
     // The liquid and ground effect tables: the client's rows, then the retail rows of the ids its files lack; without
     // the client's file, the retail table alone.

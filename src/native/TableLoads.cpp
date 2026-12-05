@@ -243,14 +243,15 @@ namespace wxl_db2::native
         static_assert(static_cast<size_t>(Load::CreatureDisplayInfo) + static_cast<size_t>(DisplayTable::Count) ==
                       static_cast<size_t>(Load::Emotes) + 1, "the display loads follow DisplayTable");
 
-        /// The trampolines Install hands over; null: the client's function at its address, unhooked.
-        LoadFn g_originals[static_cast<size_t>(Load::Count)] = {};
+        /// The links the entries call, the core keeping each at the next link of its chain once attached; null: the
+        /// client's function at its address, unhooked.
+        LoadFn g_links[static_cast<size_t>(Load::Count)] = {};
 
         const Descriptor& Of(Load load) { return kLoads[static_cast<size_t>(load)]; }
 
         LoadFn Original(const Descriptor& d)
         {
-            const LoadFn hooked = g_originals[static_cast<size_t>(d.load)];
+            const LoadFn hooked = g_links[static_cast<size_t>(d.load)];
             return hooked ? hooked : reinterpret_cast<LoadFn>(d.address);
         }
 
@@ -315,9 +316,9 @@ namespace wxl_db2::native
         return Of(load).address;
     }
 
-    void SetOriginal(Load load, LoadFn original)
+    LoadFn& Link(Load load)
     {
-        g_originals[static_cast<size_t>(load)] = original;
+        return g_links[static_cast<size_t>(load)];
     }
 
     void __fastcall WowClientDB_Common_LiquidTypeRec_Load(WowClientDB_Base* self, void*, const char* file, int32_t line)
